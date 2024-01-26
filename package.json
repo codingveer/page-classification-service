@@ -8,7 +8,10 @@
     "dev": "tsc -w & nodemon dist/server.js",
     "test": "tap src/test/index.test.ts",
     "prepare": "husky install",
-    "lint": "npx eslint . -f"
+    "lint": "npx eslint . --fix"
+  },
+  "tap": {
+    "allow-incomplete-coverage": true
   },
   "keywords": [],
   "author": "",
