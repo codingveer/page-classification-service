@@ -3,35 +3,35 @@ import sequence from '../middleware'
 import { AddItem, AllItems, DeleteItem, GetItem, UpdateItem } from '../schema/itemsSchema'
 
 const listAllItemsOptions = {
-  schema: AllItems,
-  preHandler: sequence["getAllItems"],
-  handler: getAllItems
+    schema: AllItems,
+    preHandler: sequence.getAllItems,
+    handler: getAllItems
 }
 
 const getItemOptions = {
-  schema: GetItem,
-  handler: getItem
+    schema: GetItem,
+    handler: getItem
 }
 
 const deleteItemOptions = {
-  schema: DeleteItem,
-  handler: deleteItem
+    schema: DeleteItem,
+    handler: deleteItem
 }
 
 const addItemOptions = {
-  schema: AddItem,
-  handler: addItem
+    schema: AddItem,
+    handler: addItem
 }
 
 const updateItemOptions = {
-  schema: UpdateItem,
-  handler: updateItem
+    schema: UpdateItem,
+    handler: updateItem
 }
 
 export {
-  listAllItemsOptions,
-  getItemOptions,
-  deleteItemOptions,
-  addItemOptions,
-  updateItemOptions
+    listAllItemsOptions,
+    getItemOptions,
+    deleteItemOptions,
+    addItemOptions,
+    updateItemOptions
 }

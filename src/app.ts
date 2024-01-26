@@ -3,7 +3,7 @@ import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './routes/items.route'
 
-async function buildApp(): Promise<FastifyInstance> {
+async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
         logger: true
     })

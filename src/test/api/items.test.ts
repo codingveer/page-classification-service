@@ -3,6 +3,7 @@ import { type Test, test } from 'tap'
 
 const itemRelatedTests = async (app: FastifyInstance): Promise<void> => {
     test('requests the "/items" route and checks the status code', async (t: Test) => {
+        // t.teardown(() => app.close())
         const response = await app.inject({
             method: 'GET',
             url: '/items'
@@ -11,6 +12,7 @@ const itemRelatedTests = async (app: FastifyInstance): Promise<void> => {
     })
 
     test('requests the "/item:id" route and get one document', async (t: Test) => {
+        t.teardown(() => app.close())
         const response = await app.inject({
             method: 'GET',
             url: '/item/2'

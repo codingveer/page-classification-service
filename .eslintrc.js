@@ -1,10 +1,15 @@
 module.exports = {
+    "parser": "@typescript-eslint/parser",
     "env": {
         "browser": true,
         "es2021": true,
         "node": true
     },
-    "extends": "standard-with-typescript",
+    "extends": [
+        "eslint:recommended",
+        "plugin:@typescript-eslint/eslint-recommended",
+        "plugin:@typescript-eslint/recommended"
+    ],
     "overrides": [
         {
             "env": {
@@ -14,25 +19,19 @@ module.exports = {
             parserOptions: {
                 project: "./tsconfig.json",
             },
-            // "parserOptions": {
-            //     "sourceType": "script"
-            // }
         }
     ],
     "parserOptions": {
-        "ecmaVersion": "latest",
+        "ecmaVersion": "2020",
         "sourceType": "module"
     },
     "globals": {
         Atomics: "readonly",
         SharedArrayBuffer: "readonly",
-      },
+    },
     "rules": {
-        "no-unused-vars": [
-            "error",
-            { argsIgnorePattern: "next", ignoreRestSiblings: true },
-        ],
-        // "@typescript-eslint/no-floating-promises": "off",
-        "@typescript-eslint/strict-boolean-expressions": "off"
+        "@typescript-eslint/no-floating-promises": "off",
+        "@typescript-eslint/strict-boolean-expressions": "off",
+        "@typescript-eslint/indent": ["error", 4]
     }
 }

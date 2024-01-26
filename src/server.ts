@@ -6,15 +6,15 @@ configDotenv({ path: envFile })
 
 const PORT = process.env.PORT ?? 5000
 
-async function startServer(): Promise<void> {
-  const app = await buildApp()
+async function startServer (): Promise<void> {
+    const app = await buildApp()
 
-  app.listen({ port: +PORT }, (error) => {
-    if (error) {
-      app.log.error(error)
-      process.exit(1)
-    }
-  })
+    app.listen({ port: +PORT }, (error) => {
+        if (error) {
+            app.log.error(error)
+            process.exit(1)
+        }
+    })
 }
 
 startServer()

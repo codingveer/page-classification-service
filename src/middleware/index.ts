@@ -1,8 +1,8 @@
-import myFirstMiddleware from "./allItemsFirst.middleware";
-import mySecondMiddleware from "./allItemsSecond.middleware";
+import myFirstMiddleware from './allItemsFirst.middleware'
+import mySecondMiddleware from './allItemsSecond.middleware'
 
 const sequence = {
     getAllItems: [myFirstMiddleware, mySecondMiddleware]
 }
 
-export default sequence;
+export default sequence

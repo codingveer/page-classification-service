@@ -1,12 +1,12 @@
 interface RequestParam {
-  id: string
+    id: string
 }
 
 interface RequestBody {
-  item: string
+    item: string
 }
 
 export type {
-  RequestBody,
-  RequestParam
+    RequestBody,
+    RequestParam
 }
