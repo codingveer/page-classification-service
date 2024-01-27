@@ -2,6 +2,8 @@ import fastify, { type FastifyInstance } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './routes/items.route'
+import autoSuggestRoute from './routes/autoSuggest.route'
+import  fastifyCors from '@fastify/cors'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -33,12 +35,18 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(fastifySwagger, swaggerOptions)
     app.register(fastifySwaggerUi, swaggerUiOptions)
 
+    // CORS handling
+    app.register(fastifyCors, {
+        origin: "*"
+    })
+
     // Register routes
     app.get('/', (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
-    })
+    })   
 
-    app.register(itemsRoutes)
+    app.register(itemsRoutes);
+    app.register(autoSuggestRoute);
 
     return app
 }
