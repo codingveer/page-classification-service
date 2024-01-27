@@ -1,5 +1,5 @@
 import buildApp from '../app'
-import itemRelatedTests from './api/items.test'
+import itemRelatedTests from '../modules/items/__tests__/items.test'
 
 (async () => {
     const app = await buildApp()

@@ -1,10 +1,14 @@
-import { addItem, deleteItem, getAllItems, getItem, updateItem } from '../controller/items.controller'
-import sequence from '../middleware'
-import { AddItem, AllItems, DeleteItem, GetItem, UpdateItem } from '../schema/itemsSchema'
+import { addItem, deleteItem, getAllItems, getItem, updateItem } from './items.controller'
+import { AddItem, AllItems, DeleteItem, GetItem, UpdateItem } from './items.schema'
+import myFirstMiddleware from './middleware/itemsFirst.middleware'
+import mySecondMiddleware from './middleware/itemsSecond.middleware'
 
 const listAllItemsOptions = {
     schema: AllItems,
-    preHandler: sequence.getAllItems,
+    preHandler: [
+        myFirstMiddleware,
+        mySecondMiddleware
+    ],
     handler: getAllItems
 }
 

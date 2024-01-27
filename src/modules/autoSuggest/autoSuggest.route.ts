@@ -1,5 +1,5 @@
 import { RouteOptions, type FastifyInstance } from 'fastify'
-import { autoSuggestOptions } from '../options/autoSuggestOptions'
+import { autoSuggestOptions } from './autoSuggest.options'
 
 const autoSuggestRoute = (fastify: FastifyInstance, options: RouteOptions, done: () => void): void => {
     fastify.get('/autoSuggest', autoSuggestOptions)

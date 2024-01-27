@@ -1,5 +1,5 @@
 import { RouteOptions, type FastifyInstance } from 'fastify'
-import { addItemOptions, deleteItemOptions, getItemOptions, listAllItemsOptions, updateItemOptions } from '../options/itemOptions'
+import { addItemOptions, deleteItemOptions, getItemOptions, listAllItemsOptions, updateItemOptions } from './item.options'
 
 const itemRoutes = (fastify: FastifyInstance, options: RouteOptions, done: () => void): void => {
     // Get all items

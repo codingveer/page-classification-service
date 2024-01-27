@@ -1,8 +1,8 @@
 import { type FastifyRequest } from 'fastify'
 import { type FastifyReply } from 'fastify/types/reply'
-import { items, setItems } from '../data/items-data'
+import { items, setItems } from '../../utils/data/items-data'
 import { v4 as uuidv4 } from 'uuid'
-import { type RequestBody, type RequestParam } from '../types/itemQueryTypes'
+import { type RequestBody, type RequestParam } from './items.type'
 
 function getItem (req: FastifyRequest<{ Params: RequestParam }>, reply: FastifyReply): void {
     const { id } = req.params

@@ -1,8 +1,8 @@
 import fastify, { type FastifyInstance } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
-import itemsRoutes from './routes/items.route'
-import autoSuggestRoute from './routes/autoSuggest.route'
+import itemsRoutes from './modules/items/items.route'
+import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
 import  fastifyCors from '@fastify/cors'
 
 async function buildApp (): Promise<FastifyInstance> {

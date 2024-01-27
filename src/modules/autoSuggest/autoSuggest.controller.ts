@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import autoSuggestHandler from "../service/autoSuggest.service";
-import { QueryType } from "../types/autoSuggestTypes";
+import autoSuggestHandler from "./autoSuggest.service";
+import { QueryType } from "./autoSuggest.type";
 
 const autoSuggestionController = async(req: FastifyRequest<{Querystring: QueryType}>, reply: FastifyReply) => {
     const response = await autoSuggestHandler(req)

@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
-import axiosInstance from "../helpers/axiosInstance";
-import { QueryType } from "../types/autoSuggestTypes";
-import autoSuggestDataMapper from "../helpers/autosuggestDataMapper";
+import axiosInstance from "../../utils/helpers/axiosInstance";
+import { QueryType } from "./autoSuggest.type";
+import { autoSuggestDataMapper } from "./autoSuggest.helpers";
 
 const autoSuggestHandler = async(req: FastifyRequest<{Querystring: QueryType}>) => {
     const response = await axiosInstance.get(`/autocomplete/${req.query.q}`);

@@ -1,4 +1,4 @@
-import { AutoSuggestConstructorResponse, Suggestion } from "../types/autoSuggestTypes";
+import { AutoSuggestConstructorResponse, Suggestion } from "./autoSuggest.type";
 
 const autoSuggestDataMapper = (data: AutoSuggestConstructorResponse) => {
     const suggestions:Suggestion[] = [];
@@ -11,4 +11,6 @@ const autoSuggestDataMapper = (data: AutoSuggestConstructorResponse) => {
     return suggestions;
 }
 
-export default autoSuggestDataMapper;
+export  {
+    autoSuggestDataMapper
+}
