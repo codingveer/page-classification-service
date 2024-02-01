@@ -1,7 +1,7 @@
 const Item = {
     type: 'object',
     properties: {
-        id: { type: 'string' },
+        // id: { type: 'number' },
         item: { type: 'string' }
     }
 }

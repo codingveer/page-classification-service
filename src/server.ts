@@ -1,3 +1,4 @@
+import 'newrelic'
 import { configDotenv } from 'dotenv'
 import buildApp from './app'
 

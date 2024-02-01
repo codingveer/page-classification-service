@@ -85,3 +85,8 @@ export interface TotalNumResultsPerSection {
 export interface Suggestion {
     url: string
 }
+
+export interface AutoSuggestRequest {
+    q?: string;
+    size?: number
+}

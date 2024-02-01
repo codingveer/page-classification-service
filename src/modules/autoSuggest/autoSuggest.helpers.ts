@@ -1,8 +1,8 @@
-import { AutoSuggestConstructorResponse, Suggestion } from "./autoSuggest.type";
+import { SearchSuggestion, Suggestion } from "./autoSuggest.type";
 
-const autoSuggestDataMapper = (data: AutoSuggestConstructorResponse) => {
+const autoSuggestDataMapper = (data: SearchSuggestion[]) => {
     const suggestions:Suggestion[] = [];
-    data.sections["Search Suggestions"].forEach(suggestion => {
+    data.forEach(suggestion => {
         suggestions.push({
             url: suggestion.value
         })
