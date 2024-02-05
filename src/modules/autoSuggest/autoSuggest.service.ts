@@ -1,5 +1,4 @@
 import { FastifyRequest } from "fastify";
-import axiosInstance from "../../utils/helpers/axiosInstance";
 import { QueryType } from "./autoSuggest.type";
 import { autoSuggestDataMapper } from "./autoSuggest.helpers";
 import constructorIO from "../../utils/helpers/constructorInstance";

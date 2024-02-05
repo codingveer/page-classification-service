@@ -1,5 +1,5 @@
 import { Section } from "@constructor-io/constructorio-node/src/types";
-import { SearchSuggestion, Suggestion } from "./autoSuggest.type";
+import { Suggestion } from "./autoSuggest.type";
 
 const autoSuggestDataMapper = (data: Section) => {
     const suggestions:Suggestion[] = [];
