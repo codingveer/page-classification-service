@@ -1,0 +1,1 @@
+// import { RouteOptions, type FastifyInstance } from 'fastify'
