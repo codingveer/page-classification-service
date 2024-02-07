@@ -7,9 +7,13 @@ const getVehicle = async (
     req: FastifyRequest<{ Querystring: QueryType }>,
     reply: FastifyReply
 ) => {
-    const data = await vehicleHandler(req);
-  
-    return reply.code(200).send(data);
+    try {
+        const data = await vehicleHandler(req);
+        return reply.code(200).send(data);
+
+    } catch (error) {
+        return reply.code(500).send(error)
+    }
 };
 
 export { getVehicle };

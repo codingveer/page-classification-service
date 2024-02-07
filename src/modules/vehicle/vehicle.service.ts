@@ -1,12 +1,15 @@
 import { FastifyRequest } from "fastify";
 import constructorIO from "../../utils/helpers/constructorInstance";
-import { QueryType, VehicleFilter } from "./vehicle.types";
+import { QueryType, SectionOptions, VehicleFilter } from "./vehicle.types";
 import { BrowseResultData } from "@constructor-io/constructorio-node/src/types";
+import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 
 const vehicleHandler = async (
     req: FastifyRequest<{ Querystring: QueryType }>
 ) => {
     try {
+        // Inject timer to compute vehicle query execution time
+        const injectTimer = recordExecutionTime();
         const { filterName, filterValue, section } = makeVehicleFilter(req.query);
 
         const constructorData = await constructorIO.browse.getBrowseResults(
@@ -15,26 +18,13 @@ const vehicleHandler = async (
             { section: section, resultsPerPage: 100 }
         );
 
-        let results: Partial<BrowseResultData>[] | undefined =
-      constructorData?.response?.results;
+        // Get the vehicle query execution time
+        const { vehicleQueryExecutionTime } = injectTimer(
+            "vehicleQueryExecutionTime"
+        );
 
-        results = results?.map((years: any) => years.value);
-
-        return {
-            _callstatus: {
-                response_time: "string",
-            },
-            _payload: {
-                result: {
-                    [req.query.op]: {
-                        value: results?.join("|"),
-                    },
-                },
-                format: "string",
-                method: "string",
-            },
-        };
-    } catch (error: any) {
+        return formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime)
+    } catch (error) {
         throw new Error(error);
     }
 };
@@ -54,27 +44,40 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
         vehicle: { year, make, model, submodel },
     } = preprocessedQueryString;
 
+    if (!year && !make && !model && !submodel) {
+        const section = op.substring(3);
+        return { filterName: "fitment", filterValue: "all", section };
+    }
+
     if (op === "getYears") {
-        return { filterName: "fitment", filterValue: "all", section: "Years" };
-    }
-
-    if (op === "getMakes" && year) {
-        return { filterName: "years", filterValue: year, section: "Makes" };
-    }
-
-    if (op === "getModels" && year && make && !model) {
         return {
-            filterName: "years_makes",
-            filterValue: `${year}_${make}`,
-            section: "Models",
+            filterName: "fitment",
+            filterValue: "all",
+            section: SectionOptions.Years,
         };
     }
 
-    if (op === "getSubmodels" && year && make && model && !submodel) {
+    if (op === "getMakes" && year) {
+        return {
+            filterName: "years",
+            filterValue: year,
+            section: SectionOptions.Makes,
+        };
+    }
+
+    if (op === "getModels" && year && make) {
+        return {
+            filterName: "years_makes",
+            filterValue: `${year}_${make}`,
+            section: SectionOptions.Models,
+        };
+    }
+
+    if (op === "getSubmodels" && year && make && model) {
         return {
             filterName: "years_makes_models",
             filterValue: `${year}_${make}_${model}`,
-            section: "Submodels",
+            section: SectionOptions.Submodels,
         };
     }
 
@@ -82,11 +85,50 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
         return {
             filterName: "years_makes_models_submodels",
             filterValue: `${year}_${make}_${model}_${submodel}`,
-            section: "Engines",
+            section: SectionOptions.Engines,
         };
     }
 
     throw new Error("Invalid operation or missing parameters");
+};
+
+const formatVehicleResponse = (
+    req: FastifyRequest<{ Querystring: QueryType }>,
+    constructorData: any,
+    response_time: string
+) => {
+    const { pipeDelimited, op } = req.query;
+    const _pipeDelimited: number =
+        pipeDelimited !== undefined ? pipeDelimited : 1;
+
+    const vehicleResults: Partial<BrowseResultData>[] | undefined =
+        constructorData?.response?.results;
+    let values: object[] | string
+    if (_pipeDelimited === 1) {
+        values = vehicleResults?.map((res: any) => res.value).join("|") || ''
+    } else {
+        const resultValues = vehicleResults?.map((res: any) => {
+            return {
+                [op.substring(3, op.length - 1).toLocaleLowerCase()]: res.value,
+            };
+        });
+        values = resultValues || []
+    }
+
+    return {
+        _callstatus: {
+            response_time
+        },
+        _payload: {
+            result: {
+                [op]: {
+                    value: values,
+                },
+            },
+            format: "json",
+            method: req.method,
+        },
+    };
 };
 
 export default vehicleHandler;

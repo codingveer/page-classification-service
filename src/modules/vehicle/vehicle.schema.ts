@@ -1,4 +1,3 @@
-
 enum AllowedKeys {
     getYears = "getYears",
     getMakes = "getMakes",
@@ -6,7 +5,17 @@ enum AllowedKeys {
     getSubmodels = "getSubmodels",
     getEngines = "getEngines",
 }
-const VehicleSchema ={
+
+const operationSchema = {
+    type: "object",
+    properties: {
+        value: {
+            type: ["array", "string"],
+        },
+    },
+};
+
+const VehicleSchema = {
     querystring: {
         type: "object",
         required: ["op"],
@@ -16,6 +25,7 @@ const VehicleSchema ={
             "vehicle[make]": { type: "string" },
             "vehicle[model]": { type: "string" },
             "vehicle[submodel]": { type: "string" },
+            pipeDelimited: { type: "number" }
         },
     },
 
@@ -26,7 +36,7 @@ const VehicleSchema ={
                 _callstatus: {
                     type: "object",
                     properties: {
-                        response_time: { type: "string" },
+                        response_time: { type: "number" },
                     },
                 },
                 _payload: {
@@ -35,36 +45,11 @@ const VehicleSchema ={
                         result: {
                             type: "object",
                             properties: {
-                                [AllowedKeys.getYears]: {
-                                    type: "object",
-                                    properties: {
-                                        value: { type: "string" },
-                                    },
-                                },
-                                [AllowedKeys.getMakes]: {
-                                    type: "object",
-                                    properties: {
-                                        value: { type: "string" },
-                                    },
-                                },
-                                [AllowedKeys.getModels]: {
-                                    type: "object",
-                                    properties: {
-                                        value: { type: "string" },
-                                    },
-                                },
-                                [AllowedKeys.getSubmodels]: {
-                                    type: "object",
-                                    properties: {
-                                        value: { type: "string" },
-                                    },
-                                },
-                                [AllowedKeys.getEngines]: {
-                                    type: "object",
-                                    properties: {
-                                        value: { type: "string" },
-                                    },
-                                },
+                                [AllowedKeys.getYears]: operationSchema,
+                                [AllowedKeys.getMakes]: operationSchema,
+                                [AllowedKeys.getModels]: operationSchema,
+                                [AllowedKeys.getSubmodels]: operationSchema,
+                                [AllowedKeys.getEngines]: operationSchema,
                             },
                         },
                         format: { type: "string" },
@@ -76,6 +61,6 @@ const VehicleSchema ={
     },
 };
 
-export  {
+export {
     VehicleSchema
 };
