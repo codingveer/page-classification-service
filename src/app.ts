@@ -3,6 +3,8 @@ import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
 import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
+import searchRoute from './modules/search/search.route'
+import seoRoute from './modules/seo/seo.route'
 import  fastifyCors from '@fastify/cors'
 
 async function buildApp (): Promise<FastifyInstance> {
@@ -47,6 +49,8 @@ async function buildApp (): Promise<FastifyInstance> {
 
     app.register(itemsRoutes);
     app.register(autoSuggestRoute);
+    app.register(searchRoute);
+    app.register(seoRoute);
 
     return app
 }
