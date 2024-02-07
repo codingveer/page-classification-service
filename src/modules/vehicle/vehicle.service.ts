@@ -18,13 +18,13 @@ const vehicleHandler = async (
             { section: section, resultsPerPage: 100 }
         );
 
-        // Get the vehicle query execution time
+        // ConstructorIO does not return execution time. Therefore we calculate exe time.
         const { vehicleQueryExecutionTime } = injectTimer(
             "vehicleQueryExecutionTime"
         );
 
         return formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime)
-    } catch (error) {
+    } catch (error:any) {
         throw new Error(error);
     }
 };
@@ -45,7 +45,7 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
     } = preprocessedQueryString;
 
     if (!year && !make && !model && !submodel) {
-        const section = op.substring(3);
+        const section = op.substring(3); // ex: getMakes => result: Makes
         return { filterName: "fitment", filterValue: "all", section };
     }
 

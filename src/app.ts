@@ -5,8 +5,8 @@ import itemsRoutes from './modules/items/items.route'
 import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
 import searchRoute from './modules/search/search.route'
 import seoRoute from './modules/seo/seo.route'
-import  fastifyCors from '@fastify/cors'
-import vehicleRoutes from './modules/vehicle/vehicle.route'
+import fastifyCors from '@fastify/cors'
+import vehicleRoute from './modules/vehicle/vehicle.route'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -50,7 +50,7 @@ async function buildApp (): Promise<FastifyInstance> {
 
     app.register(itemsRoutes);
     app.register(autoSuggestRoute);
-    app.register(vehicleRoutes);
+    app.register(vehicleRoute);
     app.register(searchRoute);
     app.register(seoRoute);
 

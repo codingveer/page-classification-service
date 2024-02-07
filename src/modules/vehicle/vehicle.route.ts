@@ -1,7 +1,7 @@
 import { RouteOptions, type FastifyInstance } from "fastify";
 import { vehicleOptions } from "./vehicle.options";
 
-const vehicleRoutes = (
+const vehicleRoute = (
     fastify: FastifyInstance,
     options: RouteOptions,
     done: () => void
@@ -11,4 +11,4 @@ const vehicleRoutes = (
     done();
 };
 
-export default vehicleRoutes;
+export default vehicleRoute;
