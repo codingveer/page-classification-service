@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
 import constructorIO from "../../utils/helpers/constructorInstance";
 import { QueryType, SectionOptions, VehicleFilter } from "./vehicle.types";
-import { BrowseResultData } from "@constructor-io/constructorio-node/src/types";
+import { BrowseResultData, GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 
 const vehicleHandler = async (
@@ -68,23 +68,23 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
     if (op === "getModels" && year && make) {
         return {
             filterName: "years_makes",
-            filterValue: `${year}_${make}`,
+            filterValue: `${year}_${make}`.replace(/ /g, "_").toLowerCase(),
             section: SectionOptions.Models,
         };
     }
 
-    if (op === "getSubmodels" && year && make && model) {
+    if (op === "getSubModels" && year && make && model) {
         return {
             filterName: "years_makes_models",
-            filterValue: `${year}_${make}_${model}`,
+            filterValue: `${year}_${make}_${model}`.replace(/ /g, "_").toLowerCase(),
             section: SectionOptions.Submodels,
         };
     }
 
     if (op === "getEngines" && year && make && model && submodel) {
         return {
-            filterName: "years_makes_models_submodels",
-            filterValue: `${year}_${make}_${model}_${submodel}`,
+            filterName: "years_makes_models_subModels",
+            filterValue: `${year}_${make}_${model}_${submodel}`.replace(/ /g, "_").toLowerCase(),
             section: SectionOptions.Engines,
         };
     }
@@ -94,7 +94,7 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
 const formatVehicleResponse = (
     req: FastifyRequest<{ Querystring: QueryType }>,
-    constructorData: any,
+    constructorData: GetBrowseResultsResponse,
     response_time: string
 ) => {
     const { pipeDelimited, op } = req.query;
@@ -104,10 +104,10 @@ const formatVehicleResponse = (
     const vehicleResults: Partial<BrowseResultData>[] | undefined =
         constructorData?.response?.results;
     let values: object[] | string
-    if (_pipeDelimited === 1) {
-        values = vehicleResults?.map((res: any) => res.value).join("|") || ''
+    if (_pipeDelimited || _pipeDelimited == 1) {
+        values = vehicleResults?.map((res) => res.value).join("|") || ''
     } else {
-        const resultValues = vehicleResults?.map((res: any) => {
+        const resultValues = vehicleResults?.map((res) => {
             return {
                 [op.substring(3, op.length - 1).toLocaleLowerCase()]: res.value,
             };

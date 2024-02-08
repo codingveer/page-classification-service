@@ -2,7 +2,7 @@ enum AllowedKeys {
     getYears = "getYears",
     getMakes = "getMakes",
     getModels = "getModels",
-    getSubmodels = "getSubmodels",
+    getSubModels = "getSubModels",
     getEngines = "getEngines",
 }
 
@@ -25,7 +25,7 @@ const VehicleSchema = {
             "vehicle[make]": { type: "string" },
             "vehicle[model]": { type: "string" },
             "vehicle[submodel]": { type: "string" },
-            pipeDelimited: { type: "number" }
+            pipeDelimited: { type: ["boolean", "number"] }
         },
     },
 
@@ -48,7 +48,7 @@ const VehicleSchema = {
                                 [AllowedKeys.getYears]: operationSchema,
                                 [AllowedKeys.getMakes]: operationSchema,
                                 [AllowedKeys.getModels]: operationSchema,
-                                [AllowedKeys.getSubmodels]: operationSchema,
+                                [AllowedKeys.getSubModels]: operationSchema,
                                 [AllowedKeys.getEngines]: operationSchema,
                             },
                         },
