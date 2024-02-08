@@ -3,6 +3,7 @@ import constructorIO from "../../utils/helpers/constructorInstance";
 import { QueryType, SectionOptions, VehicleFilter } from "./vehicle.types";
 import { BrowseResultData, GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
+import { capitalizeFirstLetter } from "../../utils/helpers";
 
 const vehicleHandler = async (
     req: FastifyRequest<{ Querystring: QueryType }>
@@ -45,8 +46,8 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
     } = preprocessedQueryString;
 
     if (!year && !make && !model && !submodel) {
-        const section = op.substring(3); // ex: getMakes => result: Makes
-        return { filterName: "fitment", filterValue: "all", section };
+        const section = capitalizeFirstLetter(op.split('get')[1])// ex: getSubModels => result: Submodels
+        return { filterName: "fitment", filterValue: "all", section: section };
     }
 
     if (op === "getYears") {
