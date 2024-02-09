@@ -6,6 +6,14 @@ export enum SectionOptions {
     Engines = "Engines",
 }
 
+export enum AllowedOpKeys {
+    getYears = "getYears",
+    getMakes = "getMakes",
+    getModels = "getModels",
+    getSubModels = "getSubModels",
+    getEngines = "getEngines",
+}
+
 export interface QueryType {
     op: string;
     'vehicle[year]': string;

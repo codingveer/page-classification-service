@@ -1,10 +1,4 @@
-enum AllowedKeys {
-    getYears = "getYears",
-    getMakes = "getMakes",
-    getModels = "getModels",
-    getSubModels = "getSubModels",
-    getEngines = "getEngines",
-}
+import {AllowedOpKeys} from './vehicle.types'
 
 const operationSchema = {
     type: "object",
@@ -45,11 +39,11 @@ const VehicleSchema = {
                         result: {
                             type: "object",
                             properties: {
-                                [AllowedKeys.getYears]: operationSchema,
-                                [AllowedKeys.getMakes]: operationSchema,
-                                [AllowedKeys.getModels]: operationSchema,
-                                [AllowedKeys.getSubModels]: operationSchema,
-                                [AllowedKeys.getEngines]: operationSchema,
+                                [AllowedOpKeys.getYears]: operationSchema,
+                                [AllowedOpKeys.getMakes]: operationSchema,
+                                [AllowedOpKeys.getModels]: operationSchema,
+                                [AllowedOpKeys.getSubModels]: operationSchema,
+                                [AllowedOpKeys.getEngines]: operationSchema,
                             },
                         },
                         format: { type: "string" },
