@@ -1,6 +1,6 @@
 import { FastifyRequest } from "fastify";
 import constructorIO from "../../utils/helpers/constructorInstance";
-import { AllowedOpKeys, QueryType, SectionOptions, VehicleFilter } from "./vehicle.types";
+import { AllowedOpKeys, QueryType, SectionOptions, VehicleBrowseFilterNames, VehicleFilter } from "./vehicle.types";
 import { BrowseResultData, GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 import { capitalizeFirstLetter } from "../../utils/helpers";
@@ -16,10 +16,10 @@ const vehicleHandler = async (
         const constructorData = await constructorIO.browse.getBrowseResults(
             filterName,
             filterValue,
-            { section: section, resultsPerPage: 100 }
+            { section: section, resultsPerPage: 200 }
         );
-
-        // ConstructorIO does not return execution time. Therefore we calculate exe time.
+        
+        //Calculate time taken for execution
         const { vehicleQueryExecutionTime } = injectTimer(
             "vehicleQueryExecutionTime"
         );
@@ -47,21 +47,20 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
     if (!year && !make && !model && !submodel) {
         const section = capitalizeFirstLetter(op.split('get')[1])// ex: getSubModels => result: Submodels
-        return { filterName: "fitment", filterValue: "all", section: section };
+        return { filterName: VehicleBrowseFilterNames.fitment, filterValue: "all", section: section };
     }
 
     if (op === AllowedOpKeys.getYears) {
         return {
-            filterName: "fitment",
+            filterName: VehicleBrowseFilterNames.fitment,
             filterValue: "all",
             section: SectionOptions.Years,
         };
     }
 
     if (op === AllowedOpKeys.getMakes && year) {
-        console.log("coming here")
         return {
-            filterName: "years",
+            filterName: VehicleBrowseFilterNames.years,
             filterValue: year,
             section: SectionOptions.Makes,
         };
@@ -69,7 +68,7 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
     if (op === AllowedOpKeys.getModels && year && make) {
         return {
-            filterName: "years_makes",
+            filterName: VehicleBrowseFilterNames.years_makes,
             filterValue: `${year}_${make}`.replace(/ /g, "_").toLowerCase(),
             section: SectionOptions.Models,
         };
@@ -77,7 +76,7 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
     if (op === AllowedOpKeys.getSubModels && year && make && model) {
         return {
-            filterName: "years_makes_models",
+            filterName: VehicleBrowseFilterNames.years_makes_models,
             filterValue: `${year}_${make}_${model}`.replace(/ /g, "_").toLowerCase(),
             section: SectionOptions.Submodels,
         };
@@ -85,7 +84,7 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
     if (op === AllowedOpKeys.getEngines && year && make && model && submodel) {
         return {
-            filterName: "years_makes_models_subModels",
+            filterName: VehicleBrowseFilterNames.years_makes_models_subModels,
             filterValue: `${year}_${make}_${model}_${submodel}`.replace(/ /g, "_").toLowerCase(),
             section: SectionOptions.Engines,
         };

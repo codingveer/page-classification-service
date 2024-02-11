@@ -1,4 +1,4 @@
-import {AllowedOpKeys} from './vehicle.types'
+import { AllowedOpKeys } from './vehicle.types'
 
 const operationSchema = {
     type: "object",
@@ -52,6 +52,13 @@ const VehicleSchema = {
                 },
             },
         },
+        400: {
+            type: 'object',
+            properties: {
+                message: { type: 'string' },
+                error: { type: "string"}
+            }
+        }
     },
 };
 

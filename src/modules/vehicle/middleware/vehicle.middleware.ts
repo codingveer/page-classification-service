@@ -3,7 +3,7 @@ import {
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
-import { QueryType } from "../vehicle.types";
+import { AllowedOpKeys, QueryType } from "../vehicle.types";
 
 const vehicleMiddleware = (
     req: FastifyRequest<{ Querystring: QueryType }>,
@@ -11,7 +11,11 @@ const vehicleMiddleware = (
     done: DoneFuncWithErrOrRes
 ) => {
     if (req.query.op === "") {
-        reply.code(400).send({ error: "op query parameter is missing." });
+        reply.code(400).send({ message: "op query parameter is missing." });
+    }
+    
+    if (!Object.values(AllowedOpKeys).includes(req.query.op as AllowedOpKeys)) {
+        reply.code(400).send({ error: "Wrong input of op query parameter"})
     }
 
     done();
