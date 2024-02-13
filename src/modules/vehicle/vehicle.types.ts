@@ -11,7 +11,7 @@ export enum VehicleBrowseFilterNames {
     years = "years",
     years_makes = "years_makes",
     years_makes_models = "years_makes_models",
-    years_makes_models_subModels = "years_makes_models_subModels"
+    years_makes_models_submodels = "years_makes_models_submodels"
 }
 
 export enum SectionOptions {

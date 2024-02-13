@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
-import constructorIO from "../../utils/helpers/constructorInstance";
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { AllowedOpKeys, QueryType, SectionOptions, VehicleBrowseFilterNames, VehicleFilter } from "./vehicle.types";
-import { BrowseResultData, GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
+import { GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 import { capitalizeFirstLetter } from "../../utils/helpers";
 
@@ -12,20 +12,21 @@ const vehicleHandler = async (
         // Inject timer to compute vehicle query execution time
         const injectTimer = recordExecutionTime();
         const { filterName, filterValue, section } = makeVehicleFilter(req.query);
-        
-        const constructorData = await constructorIO.browse.getBrowseResults(
+
+        const CIO = constructorInstance("key_EAgI680RVl4w8C4T");
+        const constructorData = await CIO.browse.getBrowseResults(
             filterName,
             filterValue,
             { section: section, resultsPerPage: 200 }
         );
-        
-        //Calculate time taken for execution
-        const { vehicleQueryExecutionTime } = injectTimer(
-            "vehicleQueryExecutionTime"
-        );
 
-        return formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime)
-    } catch (error:any) {
+        //Calculate time taken for execution
+        const { vehicleQueryExecutionTime } = injectTimer("vehicleQueryExecutionTime");
+
+        const formattedResponse = formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime);
+
+        return formattedResponse;
+    } catch (error: any) {
         throw new Error(error);
     }
 };
@@ -50,85 +51,73 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
         return { filterName: VehicleBrowseFilterNames.fitment, filterValue: "all", section: section };
     }
 
-    if (op === AllowedOpKeys.getYears) {
-        return {
-            filterName: VehicleBrowseFilterNames.fitment,
-            filterValue: "all",
-            section: SectionOptions.Years,
-        };
+    switch (op) {
+        case AllowedOpKeys.getYears:
+            return {
+                filterName: VehicleBrowseFilterNames.fitment,
+                filterValue: "all",
+                section: SectionOptions.Years,
+            };
+        case AllowedOpKeys.getMakes:
+            return {
+                filterName: VehicleBrowseFilterNames.years,
+                filterValue: formatFilterValue(year),
+                section: SectionOptions.Makes,
+            };
+        case AllowedOpKeys.getModels:
+            return {
+                filterName: VehicleBrowseFilterNames.years_makes,
+                filterValue: formatFilterValue(`${year}_${make}`),
+                section: SectionOptions.Models,
+            };
+        case AllowedOpKeys.getSubModels:
+            return {
+                filterName: VehicleBrowseFilterNames.years_makes_models,
+                filterValue: formatFilterValue(`${year}_${make}_${model}`),
+                section: SectionOptions.Submodels,
+            };
+        case AllowedOpKeys.getEngines:
+            return {
+                filterName: VehicleBrowseFilterNames.years_makes_models_submodels,
+                filterValue: formatFilterValue(`${year}_${make}_${model}_${submodel}`),
+                section: SectionOptions.Engines,
+            };
+        default:
+            throw new Error("Invalid operation or missing parameters");
     }
-
-    if (op === AllowedOpKeys.getMakes && year) {
-        return {
-            filterName: VehicleBrowseFilterNames.years,
-            filterValue: year,
-            section: SectionOptions.Makes,
-        };
-    }
-
-    if (op === AllowedOpKeys.getModels && year && make) {
-        return {
-            filterName: VehicleBrowseFilterNames.years_makes,
-            filterValue: `${year}_${make}`.replace(/ /g, "_").toLowerCase(),
-            section: SectionOptions.Models,
-        };
-    }
-
-    if (op === AllowedOpKeys.getSubModels && year && make && model) {
-        return {
-            filterName: VehicleBrowseFilterNames.years_makes_models,
-            filterValue: `${year}_${make}_${model}`.replace(/ /g, "_").toLowerCase(),
-            section: SectionOptions.Submodels,
-        };
-    }
-
-    if (op === AllowedOpKeys.getEngines && year && make && model && submodel) {
-        return {
-            filterName: VehicleBrowseFilterNames.years_makes_models_subModels,
-            filterValue: `${year}_${make}_${model}_${submodel}`.replace(/ /g, "_").toLowerCase(),
-            section: SectionOptions.Engines,
-        };
-    }
-
-    throw new Error("Invalid operation or missing parameters");
 };
+
+//Replace spaces with double underscores "__"
+const formatFilterValue = (filterValue: string) => filterValue.replace(/ /g, "__").toLowerCase();
 
 const formatVehicleResponse = (
     req: FastifyRequest<{ Querystring: QueryType }>,
     constructorData: GetBrowseResultsResponse,
     response_time: string
 ) => {
-    const { pipeDelimited, op } = req.query;
-    const _pipeDelimited: number =
-        pipeDelimited !== undefined ? pipeDelimited : 1;
+    const { pipeDelimited = 1, op } = req.query;
 
-    const vehicleResults: Partial<BrowseResultData>[] | undefined =
-        constructorData?.response?.results;
-    let values: object[] | string
-    if (_pipeDelimited || _pipeDelimited == 1) {
-        values = vehicleResults?.map((res) => res.value).join("|") || ''
+    const vehicleResults = constructorData?.response?.results || [];
+
+    let mappedValues: object[] | string;
+    
+    if (pipeDelimited) {
+        mappedValues = vehicleResults.map(res => res.value).join("|");
     } else {
-        const resultValues = vehicleResults?.map((res) => {
-            return {
-                [op.substring(3, op.length - 1).toLocaleLowerCase()]: res.value,
-            };
-        });
-        values = resultValues || []
+        mappedValues = vehicleResults.map(res => ({
+            [op.substring(3, op.length - 1).toLowerCase()]: res.value
+        }));
     }
-
+ 
     return {
-        _callstatus: {
-            response_time
-        },
+        _callstatus: { response_time },
         _payload: {
             result: {
-                [op]: {
-                    value: values,
-                },
+                [op]: { value: mappedValues }
             },
             format: "json",
-            method: req.method,
-        },
+            method: req.method
+        }
     };
 };
 
