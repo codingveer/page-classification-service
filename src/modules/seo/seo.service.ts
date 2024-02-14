@@ -1,44 +1,38 @@
 import { FastifyRequest } from "fastify";
 import { ISeoRequest, AllowedSeoOpTypes } from "./seo.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
-import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 import { GetBrowseFacetOptionsResponse } from "@constructor-io/constructorio-node/src/types";
+
+const __DEAD_MAKES__ = [] = []
+const __DEAD_BRANDS__: string[] = []
 
 const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>) => {
     try {
-        const injectTimer = recordExecutionTime();
         const CIO = constructorInstance("key_ez5f1M8x2Vg8qhEv");
-        const constructorData = await CIO.browse.getBrowseFacetOptions(
-            'part'
-        );
-        console.log(constructorData)
-        return constructorData
+        let constructorData
+        if (req.query.op !== AllowedSeoOpTypes.Make) {
+            constructorData = await CIO.browse.getBrowseFacetOptions(
+                req.query.op
+            );
+        } else {
+            // constructorData = await CIO.browse.getBrowseResults(
+            //     'fitment',
+            //     'all',
+            //     { section: 'makes', resultsPerPage: 200 }
+            // );
+            return {
+                data: {
+                    listing: []
+                }
+            }
+        }
 
-
+        return formatSeoResponse(req, constructorData);
     } catch (error: any) {
         throw new Error(error);
     }
-
-    // const response = await constructorIO.search.getSearchResults(req.query.q)
-    // switch (req.query.op) {
-    //     case AllowedSeoOpTypes.Parts:
-    //         return { [AllowedSeoOpTypes.Parts]: [] };
-    //     case AllowedSeoOpTypes.Brands:
-    //         return { [AllowedSeoOpTypes.Brands]: [] };
-    //     case AllowedSeoOpTypes.Makes:
-    //         return { [AllowedSeoOpTypes.Makes]: [] };
-    // }
-    // const formattedResponse = seoDataMapper(seoSuggestions)
-    // return formattedResponse
 }
 
-
-/**
- * Manipulates special chars to form "link"
- *
- * @param {object} str
- * @returns {string}
- */
 const formLink = (str: string): string => {
     return str.toLowerCase()
         .replace(/ /g, "-")
@@ -47,45 +41,59 @@ const formLink = (str: string): string => {
         .replace(/[-]+/g, "-");
 };
 
-
 const formatSeoResponse = (
     req: FastifyRequest<{ Querystring: ISeoRequest }>,
     constructorData: GetBrowseFacetOptionsResponse
 ) => {
-    let formattedvalues: object[] = [{}]
+    const { op, pruned = "", } = req.query
+    let formattedResponse: object[] = [{}]
 
-    const facets = constructorData.data.response.facets[0].options
-    facets.map((data) => {
-        return {
-            text: data.value,
-            link: `/${formLink(data.value)}`,
-        }
-    })
+    const facetOptions = constructorData?.response?.facets
+    let seoResponse = facetOptions?.length ? facetOptions[0].options : []
+
+    switch (op) {
+        case AllowedSeoOpTypes.Brand:
+            // when pruned is added as a query parameter, then we are filtering out the pruned make and brand from the seoResponse.
+            // In the searchapi code __DEAD_BRANDS__ and __DEAD_MAKES__ are fetched from miscellenios index
+            if (pruned === "false") {
+                seoResponse = op === "brand"
+                    ? seoResponse.filter((item: string) => !__DEAD_BRANDS__.includes(item))
+                    : seoResponse;
+            }
+            formattedResponse = seoResponse.map((data: any) => {
+                return {
+                    text: data.value,
+                    link: `/${formLink(data.value)}`,
+                    pruned: op === "brand"
+                        ? __DEAD_BRANDS__.includes(data.value)
+                        : undefined,
+                }
+            })
+            break;
+
+        case AllowedSeoOpTypes.Part:
+            formattedResponse = seoResponse.map((data: any) => {
+                return {
+                    text: data.value,
+                    link: `/${formLink(data.value)}`
+                }
+            })
+            break;
+
+        case AllowedSeoOpTypes.Make:
+            formattedResponse = []
+            break;
+
+        default:
+            formattedResponse = []
+            break;
+    }
 
     return {
         data: {
-            listing: formattedvalues
+            listing: formattedResponse
         }
     }
-
-    //     "data": {
-    //         "response": {
-    //             "facets": [
-    //                 {
-    //                     "display_name": "part",
-    //                     "name": "part",
-    //                     "type": "multiple",
-    //                     "options": [
-
 }
 
-// {
-//   "data": {
-//     "listing": [
-//       {
-//         "text": "034 Motorsport",
-//         "link": "/034-motorsport",
-//         "pruned": true
-//       },
-
-export default seoHandler
+export default seoHandler;

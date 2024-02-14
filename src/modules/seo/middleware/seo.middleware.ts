@@ -6,11 +6,11 @@ const seoMiddleware = (
     reply: FastifyReply,
     done: DoneFuncWithErrOrRes): void => {
 
-    if (req.query.op === "" && !Object.values(AllowedSeoOpTypes)?.includes(req.query.op as AllowedSeoOpTypes)) {
-        reply.code(500).send({ error: 'Invalid "op" query parameter...' });
+    if (req.query.op === "" || !Object.values(AllowedSeoOpTypes)?.includes(req.query.op as AllowedSeoOpTypes)) {
+        reply.code(400).send({ message: 'Bad Request - invalid op!!' });
     }
-    
+
     done()
 }
 
-export default seoMiddleware
+export default seoMiddleware;

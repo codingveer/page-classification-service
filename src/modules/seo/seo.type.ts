@@ -1,13 +1,14 @@
 export interface ISeoRequest {
     op: string,
     pruned?: string,
+    //In searchapi wos is used to ad some filter in elasticsearch query
     wos?: string
 }
 
 export enum AllowedSeoOpTypes {
-    Parts = "part",
-    Brands = "brand",
-    Makes = "make"
+    Part = "part",
+    Brand = "brand",
+    Make = "make"
 }
 
 export interface IHeaders {

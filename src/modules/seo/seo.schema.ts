@@ -32,8 +32,15 @@ const SeoSchema = {
                 }
             },
             // required: ['data']
+        },
+        400: {
+            type: 'object',
+            properties: {
+                message: { type: 'string' },
+                error: { type: "string" }
+            }
         }
     }
 }
 
-export {    SeoSchema };
+export { SeoSchema }
