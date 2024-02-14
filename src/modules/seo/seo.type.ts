@@ -1,25 +1,21 @@
-interface ISeoRequest {
-    op: string
+export interface ISeoRequest {
+    op: string,
+    pruned?: string,
+    wos?: string
 }
 
-export enum OpTypes {
-    Parts = "parts",
-    Brands = "brands",
-    Makes = "makes"
+export enum AllowedSeoOpTypes {
+    Parts = "part",
+    Brands = "brand",
+    Makes = "make"
 }
 
-interface IHeaders {
+export interface IHeaders {
     'h-Custom': string;
 }
 
-interface IReply {
+export interface IReply {
     200: { success: boolean };
     302: { url: string };
     '4xx': { error: string };
-}
-
-export type {
-    ISeoRequest,
-    IHeaders,
-    IReply
 }

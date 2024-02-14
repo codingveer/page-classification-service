@@ -9,7 +9,7 @@ import { seoOptions } from './seo.options'
  * @param done 
  */
 const seoRoute = (fastify: FastifyInstance, options: RouteOptions, done: () => void): void => {
-    fastify.get('/seo', seoOptions)
+    fastify.get('/eseo', seoOptions)
 
     done()
 }
