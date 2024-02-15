@@ -4,8 +4,9 @@ import fastifySwaggerUi from '@fastify/swagger-ui'
 import fastifyQS from 'fastify-qs'
 import itemsRoutes from './modules/items/items.route'
 import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
+import searchRoute from './modules/search/search.route'
+import seoRoute from './modules/seo/seo.route'
 import  fastifyCors from '@fastify/cors'
-import searchRouter from './modules/search/search.route'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -50,7 +51,8 @@ async function buildApp (): Promise<FastifyInstance> {
 
     app.register(itemsRoutes);
     app.register(autoSuggestRoute);
-    app.register(searchRouter);
+    app.register(searchRoute);
+    app.register(seoRoute);
 
     return app
 }
