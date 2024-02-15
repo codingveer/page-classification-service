@@ -1,0 +1,269 @@
+export interface SearchResponse {
+    response?: Response;
+    result_id?: string;
+    request?: Request;
+}
+
+export interface Request {
+    num_results_per_page?: number;
+    sort_by?: string;
+    sort_order?: string;
+    term?: Term;
+    page?: number;
+    fmt_options?: FmtOptions;
+    section?: string;
+    features?: { [key: string]: boolean };
+    feature_variants?: FeatureVariants;
+    searchandized_items?: SearchandizedItems;
+}
+
+export interface FeatureVariants {
+    query_items?: string;
+    a_a_test?: null;
+    auto_generated_refined_query_rules?: string;
+    manual_searchandizing?: null;
+    personalization?: string;
+    filter_items?: string;
+    use_reranker_service_for_search?: null;
+    use_reranker_service_for_browse?: null;
+    use_reranker_service_for_all?: null;
+    custom_autosuggest_ui?: null;
+    disable_test_only_global_rules_search?: null;
+    disable_test_only_global_rules_browse?: null;
+}
+
+export interface FmtOptions {
+    groups_start?: string;
+    groups_max_depth?: number;
+    show_hidden_facets?: boolean;
+    show_hidden_fields?: boolean;
+    show_protected_facets?: boolean;
+}
+
+export interface SearchandizedItems {
+}
+
+export interface Term {
+    Brake?: string; 
+    Brakes?: string; 
+}
+
+export interface Response {
+    result_sources?: ResultSources;
+    facets?: ResponseFacet[];
+    groups?: Group[];
+    results?: Result[];
+    sort_options?: SortOption[];
+    refined_content?: string[];
+    total_num_results?: number;
+    features?: Feature[];
+}
+
+export interface ResponseFacet {
+    display_name: string;
+    name: string;
+    type?: Type;
+    options: Option[];
+    hidden?: boolean;
+    data?: SearchandizedItems;
+    status?: SearchandizedItems;
+    min?: number;
+    max?: number;
+}
+
+export interface Option {
+    status?: string;
+    count: string;
+    display_name: string;
+    value: string;
+    data?: SearchandizedItems | null;
+    range?: Array<number | string>;
+}
+
+export interface Type {
+    Multiple?: string; 
+    Range?: string; 
+}
+
+export interface Feature {
+    feature_name?: string;
+    display_name?: string;
+    enabled?: boolean;
+    variant?: Variant | null;
+}
+
+export interface Variant {
+    name?: string;
+    display_name?: string;
+}
+
+export interface Group {
+    group_id?: string;
+    display_name?: string;
+    count?: number;
+    data?: SearchandizedItems;
+    children?: Group[];
+    parents?: Parent[];
+}
+
+export interface Parent {
+    display_name?: string;
+    group_id?: string;
+}
+
+export interface ResultSources {
+    token_match?: Match;
+    embeddings_match?: Match;
+}
+
+export interface Match {
+    count?: number;
+}
+
+export interface Result {
+    matched_terms?: Term[];
+    data: Data;
+    value: string;
+    is_slotted: boolean;
+    labels: SearchandizedItems;
+}
+
+export interface Data {
+    id: string;
+    url: string;
+    price: number;
+    part: string;
+    sku: string;
+    brand: string;
+    image_url: string;
+    sku_title: string;
+    group_ids: string[];
+    description: string;
+    facets: DataFacet[];
+    productdetails: Productdetails;
+}
+
+
+
+export interface DataFacet {
+    name: string;
+    values: string[] | number[];
+}
+
+export interface Name {
+    Brand?: string;
+    Price?: string;
+}
+
+export interface Productdetails {
+    Series?: Series;
+    Warranty?: Warranty;
+    QuantitySold?: QuantitySold;
+    Prop65Warning?: string;
+    AnticipatedShipOutTime?: AnticipatedShipOutTime;
+    Condition?: string;
+    ProductFit?: ProductFit;
+    Adjustability?: string;
+    RecommendedUse?: string;
+    ReplacesOENumber?: string;
+    InterchangePartNumber?: string;
+    Material?: string;
+    Type?: string;
+    Notes?: string;
+    Includes?: string;
+    DiscFinish?: string;
+    DiscDesign?: string;
+}
+
+export interface AnticipatedShipOutTime {
+    The1516BusinessDays?: string, 
+    The23BusinessDays?: string, 
+}
+
+export interface ProductFit {
+    DirectFit?: string,
+}
+
+export interface QuantitySold {
+    SoldIndividually?: string,
+    The1ArmSet?: string,
+    The2WheelSet?: string,
+}
+
+export interface Series {
+    BeckArnleyOEReplacement?: string; 
+    OEReplacementSeries?: string; 
+}
+
+export interface Warranty {
+    The1YearOr12000MileBeckArnleyLimitedWarranty?: string; 
+    The1YearOr12000MileCrownLimitedWarranty?: string; 
+    The3YearOr50000MileBeckArnleyLimitedWarranty?: string; 
+}
+
+export interface SortOption {
+    sort_by?: string;
+    display_name?: string;
+    sort_order?: string;
+    status?: string;
+}
+
+export interface SearchRequest {
+    q: string;
+    refinements?: {
+        [key: string]: string;
+    };
+    size?: number;
+    itemsperpage?: string;
+    currentpage?: string;
+    sort?: string;
+}
+
+export interface ItemResponse {
+    id?: string;
+    productImageUrl?: string;
+    skuTitle?: string;
+    productUri?: string;
+    topLevelCategory?: string;
+    category?: string;
+    subCategory?: string;
+    part?: string;
+    sku?: string;
+    brand?: string;
+    pricing?: Pricing;
+    productAttributes?: ProductAttribute[];
+}
+
+export interface Pricing {
+    regular_price?: number;
+}
+
+export interface ProductAttribute {
+    label?: string;
+    value?: string;
+}
+
+export interface SelectedRefinement {
+    link: string,
+    name: string,
+    treat: string,
+    value: string
+}
+
+export interface AvailableRefinement {
+    text: string,
+    numRec: string,
+    value: string,
+    link: string;
+}
+
+export interface AvailableSection {
+    name: string;
+    values: AvailableRefinement[];
+}
+
+export interface Refinement {
+    selected: SelectedRefinement[];
+    available: AvailableSection[]; 
+}
+

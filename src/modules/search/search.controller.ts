@@ -1,0 +1,15 @@
+import { FastifyReply, FastifyRequest } from "fastify";
+import searchHandler from "./search.service";
+import { SearchRequest } from "./search.type";
+
+const searchController = async(req: FastifyRequest<{Querystring: SearchRequest}>, reply: FastifyReply) => {
+    try {
+        const response = await searchHandler(req)
+        reply.code(200).send(response);
+    } catch(error) {
+        reply.code(500).send(error)
+    }
+
+}
+
+export default searchController;
