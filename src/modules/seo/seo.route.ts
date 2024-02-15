@@ -14,4 +14,4 @@ const seoRoute = (fastify: FastifyInstance, options: RouteOptions, done: () => v
     done()
 }
 
-export default seoRoute
+export default seoRoute;

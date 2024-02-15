@@ -1,7 +1,7 @@
 export interface ISeoRequest {
     op: string,
+    //declared the params just to have in the API. Not used anywhere
     pruned?: string,
-    //In searchapi wos is used to ad some filter in elasticsearch query
     wos?: string
 }
 

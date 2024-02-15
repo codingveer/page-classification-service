@@ -1,7 +1,13 @@
 import { type DoneFuncWithErrOrRes, type FastifyReply, type FastifyRequest } from 'fastify'
 import { AllowedSeoOpTypes, ISeoRequest } from '../seo.type'
 
-const seoMiddleware = (
+/**
+ * 
+ * @param req 
+ * @param reply 
+ * @param done 
+ */
+const seoValidator = (
     req: FastifyRequest<{ Querystring: ISeoRequest }>,
     reply: FastifyReply,
     done: DoneFuncWithErrOrRes): void => {
@@ -13,4 +19,4 @@ const seoMiddleware = (
     done()
 }
 
-export default seoMiddleware;
+export default seoValidator;

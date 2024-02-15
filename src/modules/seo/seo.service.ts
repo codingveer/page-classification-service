@@ -3,11 +3,15 @@ import { ISeoRequest, AllowedSeoOpTypes } from "./seo.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { GetBrowseFacetOptionsResponse } from "@constructor-io/constructorio-node/src/types";
 
-const __DEAD_MAKES__ = [] = []
-const __DEAD_BRANDS__: string[] = []
-
-const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>) => {
+/**
+ * 
+ * @param req 
+ * @returns 
+ */
+const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Promise<object> => {
     try {
+        //Brands and Parts are fetched from facet options and
+        //Makes are fetched from fitment selector index
         const CIO = constructorInstance("key_ez5f1M8x2Vg8qhEv");
         let constructorData
         if (req.query.op !== AllowedSeoOpTypes.Make) {
@@ -33,6 +37,11 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>) => 
     }
 }
 
+/**
+ * 
+ * @param str 
+ * @returns 
+ */
 const formLink = (str: string): string => {
     return str.toLowerCase()
         .replace(/ /g, "-")
@@ -41,38 +50,35 @@ const formLink = (str: string): string => {
         .replace(/[-]+/g, "-");
 };
 
+/**
+ * 
+ * @param req 
+ * @param constructorData 
+ * @returns 
+ */
 const formatSeoResponse = (
     req: FastifyRequest<{ Querystring: ISeoRequest }>,
     constructorData: GetBrowseFacetOptionsResponse
 ) => {
-    const { op, pruned = "", } = req.query
+    const { op } = req.query
     let formattedResponse: object[] = [{}]
 
     const facetOptions = constructorData?.response?.facets
-    let seoResponse = facetOptions?.length ? facetOptions[0].options : []
+    const seoResponse = facetOptions?.length ? facetOptions[0].options : []
 
     switch (op) {
         case AllowedSeoOpTypes.Brand:
-            // when pruned is added as a query parameter, then we are filtering out the pruned make and brand from the seoResponse.
-            // In the searchapi code __DEAD_BRANDS__ and __DEAD_MAKES__ are fetched from miscellenios index
-            if (pruned === "false") {
-                seoResponse = op === "brand"
-                    ? seoResponse.filter((item: string) => !__DEAD_BRANDS__.includes(item))
-                    : seoResponse;
-            }
-            formattedResponse = seoResponse.map((data: any) => {
+            formattedResponse = seoResponse.map((data: { value: string }) => {
                 return {
                     text: data.value,
                     link: `/${formLink(data.value)}`,
-                    pruned: op === "brand"
-                        ? __DEAD_BRANDS__.includes(data.value)
-                        : undefined,
+                    pruned: false, // Hardcoded as it is needed in the response
                 }
             })
             break;
 
         case AllowedSeoOpTypes.Part:
-            formattedResponse = seoResponse.map((data: any) => {
+            formattedResponse = seoResponse.map((data: { value: string }) => {
                 return {
                     text: data.value,
                     link: `/${formLink(data.value)}`
