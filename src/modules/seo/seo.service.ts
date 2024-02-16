@@ -19,6 +19,7 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
                 req.query.op
             );
         } else {
+            //This will be uncommented while working on Makes
             // constructorData = await CIO.browse.getBrowseResults(
             //     'fitment',
             //     'all',
@@ -78,12 +79,7 @@ const formatSeoResponse = (
             break;
 
         case AllowedSeoOpTypes.Part:
-            formattedResponse = seoResponse.map((data: { value: string }) => {
-                return {
-                    text: data.value,
-                    link: `/${formLink(data.value)}`
-                }
-            })
+            formattedResponse = []
             break;
 
         case AllowedSeoOpTypes.Make:
