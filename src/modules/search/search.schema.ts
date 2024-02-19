@@ -56,6 +56,10 @@ const ProductItem = {
                 regular_price: { type: 'number' }
             }
         },
+        fitNotes: {
+            type: 'array',
+            // items: FitNotes
+        },
         productAttributes: {
             type: 'array',
             items: ProductAttribute

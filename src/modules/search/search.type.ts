@@ -44,8 +44,8 @@ export interface SearchandizedItems {
 }
 
 export interface Term {
-    Brake?: string; 
-    Brakes?: string; 
+    Brake?: string;
+    Brakes?: string;
 }
 
 export interface Response {
@@ -81,8 +81,8 @@ export interface Option {
 }
 
 export interface Type {
-    Multiple?: string; 
-    Range?: string; 
+    Multiple?: string;
+    Range?: string;
 }
 
 export interface Feature {
@@ -176,8 +176,8 @@ export interface Productdetails {
 }
 
 export interface AnticipatedShipOutTime {
-    The1516BusinessDays?: string, 
-    The23BusinessDays?: string, 
+    The1516BusinessDays?: string,
+    The23BusinessDays?: string,
 }
 
 export interface ProductFit {
@@ -191,14 +191,14 @@ export interface QuantitySold {
 }
 
 export interface Series {
-    BeckArnleyOEReplacement?: string; 
-    OEReplacementSeries?: string; 
+    BeckArnleyOEReplacement?: string;
+    OEReplacementSeries?: string;
 }
 
 export interface Warranty {
-    The1YearOr12000MileBeckArnleyLimitedWarranty?: string; 
-    The1YearOr12000MileCrownLimitedWarranty?: string; 
-    The3YearOr50000MileBeckArnleyLimitedWarranty?: string; 
+    The1YearOr12000MileBeckArnleyLimitedWarranty?: string;
+    The1YearOr12000MileCrownLimitedWarranty?: string;
+    The3YearOr50000MileBeckArnleyLimitedWarranty?: string;
 }
 
 export interface SortOption {
@@ -232,6 +232,15 @@ export interface ItemResponse {
     brand?: string;
     pricing?: Pricing;
     productAttributes?: ProductAttribute[];
+    fitNotes?: FitNote[] | [] 
+}
+
+export interface FitNote {
+    engine: string;
+    make: string;
+    model: string;
+    submodel: string;
+    year: string;
 }
 
 export interface Pricing {
@@ -264,6 +273,6 @@ export interface AvailableSection {
 
 export interface Refinement {
     selected: SelectedRefinement[];
-    available: AvailableSection[]; 
+    available: AvailableSection[];
 }
 

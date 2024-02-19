@@ -1,6 +1,6 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
 import splitWordByCapitalLetters from "../../utils/helpers/splitWordByCapitalLetters";
-import { AvailableRefinement, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest } from "./search.type";
+import { AvailableRefinement, DataFacet, FitNote, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 
 const searchDataMapper = (data: Result[]) => {
@@ -10,6 +10,8 @@ const searchDataMapper = (data: Result[]) => {
         const groupIds = item.data.group_ids[0].split('>')
         const regularPrice = item?.data?.facets ? item.data.facets.filter((value) => value.name === 'price')[0]?.values[0] : 0
         const productAttributes = productAttributesMapper(item?.data?.productdetails)
+        const fitNotesRawDetails = item?.data?.facets.find(facet => facet.name === 'fitment')
+        const fitNotes = fitNotesRawDetails ? getFitNotes(fitNotesRawDetails) : []
 
         productIds.push(item?.data?.id)
         formattedResponse.push({
@@ -26,6 +28,7 @@ const searchDataMapper = (data: Result[]) => {
             pricing: {
                 regular_price: item?.data?.price || +regularPrice,
             },
+            fitNotes,
             productAttributes
         })
     });
@@ -209,6 +212,24 @@ const getPriceMapping = (value: string) => {
         default:
             return 'Less than 50$' 
     }
+}
+
+const getFitNotes = (rawFitNotes: DataFacet) => {
+    const fitNotes: FitNote[] = [];
+
+    rawFitNotes.values.forEach((value: string | number) => {
+        const entries = String(value).replace(/__/g, "-").split('_');
+        if(entries.length >= 5) {
+            fitNotes.push({
+                year: entries[0].replace(/-/g, ' '),
+                make: entries[1].replace(/-/g, ' '), 
+                model: entries[2].replace(/-/g, ' '),
+                submodel: entries[3].replace(/-/g, ' '),
+                engine: entries[4].replace(/-/g, ' '),
+            })
+        }
+    })
+    return fitNotes
 }
 
 export  {
