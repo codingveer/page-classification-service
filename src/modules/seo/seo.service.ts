@@ -1,5 +1,5 @@
 import { FastifyRequest } from "fastify";
-import { ISeoRequest, AllowedSeoOpTypes } from "./seo.type";
+import { ISeoRequest, AllowedSeoOpTypes, ISeoDataFormat } from "./seo.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { GetBrowseFacetOptionsResponse } from "@constructor-io/constructorio-node/src/types";
 
@@ -51,6 +51,16 @@ const formLink = (str: string): string => {
         .replace(/[-]+/g, "-");
 };
 
+const getFormattedSeoResp = (seoData: {value: string}[], op: string): ISeoDataFormat[] => {
+    return seoData.map((data: { value: string; }): ISeoDataFormat => (op === "brand"? 
+        {
+            text: data.value, link: `/${formLink(data.value)}`, pruned: false
+        } : {
+            text: data.value, link: `/${formLink(data.value)}`
+        })
+    );
+}
+
 /**
  * 
  * @param req 
@@ -69,19 +79,13 @@ const formatSeoResponse = (
 
     switch (op) {
         case AllowedSeoOpTypes.Brand:
-            formattedResponse = seoResponse.map((data: { value: string }) => {
-                return {
-                    text: data.value,
-                    link: `/${formLink(data.value)}`,
-                    pruned: false, // Hardcoded as it is needed in the response
-                }
-            })
+            formattedResponse = getFormattedSeoResp(seoResponse, op);
             break;
 
         case AllowedSeoOpTypes.Part:
-            formattedResponse = []
+            formattedResponse = getFormattedSeoResp(seoResponse, op);
             break;
-
+    
         case AllowedSeoOpTypes.Make:
             formattedResponse = []
             break;
