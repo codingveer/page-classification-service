@@ -15,7 +15,7 @@ const searchDataMapper = (data: Result[]) => {
         formattedResponse.push({
             id: item?.data?.id,
             productImageUrl: item?.data?.image_url,
-            skuTitle: item?.data?.sku_title,
+            skuTitle: item?.data?.sku_title || 'some random titl',
             productUri: item.data?.url,
             topLevelCategory: groupIds[0].split('-').join(" "),
             category: groupIds[1].split('-').join(" "),

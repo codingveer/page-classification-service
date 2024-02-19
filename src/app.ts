@@ -5,9 +5,12 @@ import fastifyQS from 'fastify-qs'
 import itemsRoutes from './modules/items/items.route'
 import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
 import searchRoute from './modules/search/search.route'
+import compositeSearchRoute from './modules/compositeSearch/compositeSearch.route'
 import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
+import preloadMiddleware from './modules/search/helpers/preload'
+import response from './modules/search/helpers/response'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -45,6 +48,14 @@ async function buildApp (): Promise<FastifyInstance> {
     })
     app.register(fastifyQS, {})
 
+    app.addHook('preHandler', (request: any, reply: any, done: any) => {
+        // Your middleware-like logic here
+        console.log('Global preHandler hook executed');
+        response(request, reply, done)
+        preloadMiddleware(request, reply, done)
+        done();
+      });
+
     // Register routes
     app.get('/', (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
@@ -54,6 +65,7 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(autoSuggestRoute);
     app.register(vehicleRoute);
     app.register(searchRoute);
+    app.register(compositeSearchRoute);
     app.register(seoRoute);
 
     return app

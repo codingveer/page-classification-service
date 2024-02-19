@@ -13,7 +13,8 @@ const vehicleHandler = async (
         const injectTimer = recordExecutionTime();
         const { filterName, filterValue, section } = makeVehicleFilter(req.query);
 
-        const CIO = constructorInstance(process.env.CONSTRUCTOR_VEHICLE_API_KEY);
+        const CIO = constructorInstance(process.env.CONSTRUCTOR_VEHICLE_API_KEY || 'key_EAgI680RVl4w8C4T');
+        // debugger
         const constructorData = await CIO.browse.getBrowseResults(
             filterName,
             filterValue,
