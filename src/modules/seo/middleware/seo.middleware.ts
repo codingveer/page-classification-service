@@ -12,7 +12,7 @@ const seoValidator = (
     reply: FastifyReply,
     done: DoneFuncWithErrOrRes): void => {
 
-    if (req.query.op === "" || !Object.values(AllowedSeoOpTypes)?.includes(req.query.op as AllowedSeoOpTypes)) {
+    if (!Object.values(AllowedSeoOpTypes).includes(req.query?.op as AllowedSeoOpTypes)) {
         reply.code(400).send({ message: 'Bad Request - invalid op!!' });
     }
 
