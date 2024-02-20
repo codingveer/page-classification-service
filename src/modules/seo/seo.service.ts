@@ -1,7 +1,10 @@
 import { FastifyRequest } from "fastify";
 import { ISeoRequest, AllowedSeoOpTypes, ISeoDataFormat } from "./seo.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
-import { GetBrowseResultsResponse, GetBrowseResultsResponseData } from "@constructor-io/constructorio-node/src/types";
+import {
+    GetBrowseResultsResponse,
+    GetBrowseResultsResponseData
+} from "@constructor-io/constructorio-node/src/types";
 
 /**
  * 
@@ -50,7 +53,7 @@ const formLink = (str: string): string => {
  * @returns ISeoDataFormat[]
  */
 const getFormattedSeoResp = (seoData: { value: string }[], op: string): ISeoDataFormat[] => {
-     return seoData.map((data: { value: string }): ISeoDataFormat => (
+    return seoData.map((data: { value: string }): ISeoDataFormat => (
         op === "brand" || op === "make" ?
             {
                 text: data.value,
@@ -60,7 +63,7 @@ const getFormattedSeoResp = (seoData: { value: string }[], op: string): ISeoData
                 text: data.value,
                 link: `/${formLink(data.value)}`
             }
-        )
+    )
     );
 }
 
