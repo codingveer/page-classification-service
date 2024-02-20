@@ -12,19 +12,13 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     try {
         //Brands and Parts are fetched from facet options and
         //Makes are fetched from fitment selector index
-        const CIO = constructorInstance("key_ez5f1M8x2Vg8qhEv");
+        const CIO = constructorInstance("key_4rqb86yvgWiFMTWA")
         let constructorData
         if (req.query.op !== AllowedSeoOpTypes.Make) {
             constructorData = await CIO.browse.getBrowseFacetOptions(
                 req.query.op
             );
         } else {
-            //This will be uncommented while working on Makes
-            // constructorData = await CIO.browse.getBrowseResults(
-            //     'fitment',
-            //     'all',
-            //     { section: 'makes', resultsPerPage: 200 }
-            // );
             return {
                 data: {
                     listing: []
