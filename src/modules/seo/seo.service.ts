@@ -9,27 +9,23 @@ import { GetBrowseFacetOptionsResponse } from "@constructor-io/constructorio-nod
  * @returns 
  */
 const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Promise<object> => {
-    try {
-        //Brands and Parts are fetched from facet options and
-        //Makes are fetched from fitment selector index
-        const CIO = constructorInstance("key_4rqb86yvgWiFMTWA")
-        let constructorData
-        if (req.query.op !== AllowedSeoOpTypes.Make) {
-            constructorData = await CIO.browse.getBrowseFacetOptions(
-                req.query.op
-            );
-        } else {
-            return {
-                data: {
-                    listing: []
-                }
+    //Brands and Parts are fetched from facet options and
+    //Makes are fetched from fitment selector index
+    const CIO = constructorInstance("key_4rqb86yvgWiFMTWA")
+    let constructorData
+    if (req.query.op !== AllowedSeoOpTypes.Make) {
+        constructorData = await CIO.browse.getBrowseFacetOptions(
+            req.query.op
+        );
+    } else {
+        return {
+            data: {
+                listing: []
             }
         }
-
-        return formatSeoResponse(req, constructorData);
-    } catch (error: any) {
-        throw new Error(error);
     }
+
+    return formatSeoResponse(req, constructorData);
 }
 
 /**
