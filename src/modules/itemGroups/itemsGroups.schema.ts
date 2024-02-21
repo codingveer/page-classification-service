@@ -38,6 +38,19 @@ const topcategorydata =
         },
     }
 }
+const partcategorydata =
+{
+    type: 'array',
+    items: {
+        type: 'object',
+        properties: {
+            text: { type: 'string' },
+            url: { type: 'string' },
+            image: { type: 'string' }
+        },
+        //   required: ['text', 'link', 'pruned']
+    },
+}
 const SubCategorySchema = {
     querystring: {
         type: "object",
@@ -55,7 +68,8 @@ const SubCategorySchema = {
                     properties: {
                         ["categories"]: categorydata,
                         ["navigationCategories"] :topcategorydata,
-                        ["header"]:headerdata
+                        ["categoryParts"]:partcategorydata,
+                        ["header"]:headerdata,
                     },
                 }
             },

@@ -4,12 +4,27 @@ import { IQuerystring,Categoires,TopLevelCategoires } from "./itemGroups.type";
 
 const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }>,constructorData: GetBrowseResultsResponse) => {
     try{
-    const { topLevel } = req.query;
+    const topLevel  = req.query.topLevel;
+    const secondLevel = req.query.secondLevel;
     const imageUrl= "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/";
     const categoryResults: Partial<Group>[] | undefined =
         constructorData?.response?.groups;
     const resultValues = categoryResults?.map((res) => {
-        if (topLevel) {
+        if(topLevel && secondLevel){
+
+            const partcategories:Categoires[] = [];
+            res.children?.forEach(subcategory => {
+                subcategory.children?.forEach(partcategory=>{
+                    partcategories.push({
+                        text: partcategory.display_name,
+                        url : "/"+seoEncode(partcategory.display_name),
+                        image : encodeImage(partcategory.display_name,imageUrl)
+                    })
+                })
+                
+            });
+            return {"categoryParts":partcategories,"header":secondLevel};
+        }else if (topLevel) {
             const categories:Categoires[] = [];
             res.children?.forEach(subcategory => {
                 categories.push({

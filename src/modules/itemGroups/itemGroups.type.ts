@@ -1,5 +1,6 @@
 export interface IQuerystring {
     topLevel?: string,
+    secondLevel?:string
 }
 export interface Categoires {
     text: string,
