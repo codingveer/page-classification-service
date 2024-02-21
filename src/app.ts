@@ -7,6 +7,7 @@ import searchRoute from './modules/search/search.route'
 import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
+import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -53,6 +54,7 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(vehicleRoute);
     app.register(searchRoute);
     app.register(seoRoute);
+    app.register(itemGroupsRoutes);
 
     return app
 }
