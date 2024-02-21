@@ -9,7 +9,11 @@ const categorydata =
             image: { type: 'string' }
         },
         //   required: ['text', 'link', 'pruned']
-    }
+    },
+}
+const headerdata =
+{
+    type:'string'
 }
 const topcategorydata =
 {
@@ -51,11 +55,10 @@ const SubCategorySchema = {
                     properties: {
                         ["categories"]: categorydata,
                         ["navigationCategories"] :topcategorydata,
+                        ["header"]:headerdata
                     },
-                    // required: ['listing']
                 }
             },
-            // required: ['data']
         },
         400: {
             type: 'object',

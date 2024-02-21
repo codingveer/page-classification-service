@@ -20,7 +20,7 @@ const subCategoryDataMapper = (
                     image : encodeImage(subcategory.display_name,imageUrl)
                 })
             });
-            return {"categories":categories};
+            return {"categories":categories,"header":topLevel};
         }else{
             const Topcategories:TopLevelCategoires[] = [];
            
