@@ -1,6 +1,6 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
 import splitWordByCapitalLetters from "../../utils/helpers/splitWordByCapitalLetters";
-import { AvailableRefinement, DataFacet, FitNote, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest } from "./search.type";
+import { AvailableRefinement, DataFacet, FacetType, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 
 const searchDataMapper = (data: Result[]) => {
@@ -10,7 +10,7 @@ const searchDataMapper = (data: Result[]) => {
         const groupIds = item.data.group_ids[0].split('>')
         const regularPrice = item?.data?.facets ? item.data.facets.filter((value) => value.name === 'price')[0]?.values[0] : 0
         const productAttributes = productAttributesMapper(item?.data?.productdetails)
-        const fitNotesRawDetails = item?.data?.facets.find(facet => facet.name === 'fitment')
+        const fitNotesRawDetails = item?.data?.facets ? item.data.facets.find(facet => facet.name === 'fitment') : '' 
         const fitNotes = fitNotesRawDetails ? getFitNotes(fitNotesRawDetails) : []
 
         productIds.push(item?.data?.id)
@@ -22,7 +22,7 @@ const searchDataMapper = (data: Result[]) => {
             topLevelCategory: groupIds[0].split('-').join(" "),
             category: groupIds[1].split('-').join(" "),
             subCategory: groupIds[2].split('-').join(" "),
-            part: item?.data?.part || '',
+            part: item?.value || '',
             sku: "TRWTXH0872",
             brand: item?.data?.brand || '',
             pricing: {
@@ -37,14 +37,15 @@ const searchDataMapper = (data: Result[]) => {
 }
 
 const refinementMapping = (req: FastifyRequest<{Querystring: SearchRequest}>, facets: ResponseFacet[]) => {
-    const refinement: Refinement = {
+    const refinements: Refinement = {
         available: [],
         selected: []
     }
+    const partInfo = {isPartSelected: false, partValue: ''}
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements) : []
 
-    const currentUrl = req.url.split('?')[1];
+    const currentUrl = restructuringURL(req.url)
     facets.forEach((facet) => {
         if(facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -61,7 +62,7 @@ const refinementMapping = (req: FastifyRequest<{Querystring: SearchRequest}>, fa
                     text: splitWordByCapitalLetters(option.display_name),
                     numRec: option.count,
                     value: option.value,
-                    link: `?${currentUrl}&refinements[${[facet.name]}]=${option.value}`
+                    link: `${currentUrl}&refinements[${[facet.name]}]=${option.value}`
                 })
             })
 
@@ -73,32 +74,22 @@ const refinementMapping = (req: FastifyRequest<{Querystring: SearchRequest}>, fa
                 if(selectedRefinementKeys.includes(facetDetails.name)) {
                     const refinementsCopy = {...req.query.refinements}
                     delete refinementsCopy[facetDetails.name]
-                    const filteredRefinements = filterMapper(refinementsCopy, 'refinements') 
-                    link = `?q=${req.query.q}${filteredRefinements ? `&${filteredRefinements}` : ''}`
+                    const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
+                    const vehicleDetails = req?.query?.vehicle as FacetType || {}
+                    const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
+                    link = `/search?q=${req.query.q}${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
                     value = req.query.refinements[facetDetails.name]
                 }
-                if(facetDetails.name === 'part') {
-                    link = '/'
-                    treat = 'redirect'
-                    if(selectedRefinementKeys.includes('brand') && req.query?.refinements?.brand) {
-                        link =  `?q=${req.query.refinements.brand}`
-                        treat = 'append'
-                    } 
+                if(facetDetails.name === 'Part') {
+                    partInfo.partValue = req.query?.refinements?.Part
+                    partInfo.isPartSelected = true
                 }
-                if(facetDetails.name === 'brand') {
-                    link = '/';
-                    treat = 'redirect'
-                    if(selectedRefinementKeys.includes('part') && req.query?.refinements?.part) {
-                        link = `?q=${req.query.refinements.part}`
-                        treat = 'append'
-                    }
-                }
-                if(facetDetails.name === 'price') {
+                if(['Price', 'price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value) 
                 }
 
-                refinement.selected.push({
+                refinements.selected.push({
                     link,
                     "name": splitWordByCapitalLetters(facetDetails.name) ,
                     treat,
@@ -106,11 +97,11 @@ const refinementMapping = (req: FastifyRequest<{Querystring: SearchRequest}>, fa
                 })
             } else {
                 facetDetails.name = splitWordByCapitalLetters(facetDetails.name) 
-                refinement.available.push(facetDetails);
+                refinements.available.push(facetDetails);
             }
         }})
 
-    return refinement
+    return {refinements, partInfo}
 }
 
 const filterMapper = (refinements: { [x: string]: string } , type: string) => {
@@ -159,12 +150,24 @@ const getSortingDetails = (sort?: string) => {
     return sortingOption
 }
 
+const restructuringURL = (urlString: string) => {
+    let queryParams: string | string[] = urlString.split('?')[1];
+    
+    queryParams = queryParams.split('&').filter(param => param !== 'q=mirror');
+    queryParams.unshift('q=mirror'); 
+    const newUrlString = `?${queryParams.join('&')}`;
+
+    return newUrlString
+}
 
 const getFinalSearchResponse = (req: FastifyRequest<{Querystring: SearchRequest}>, response: SearchResponse) => {
     const searchSuggestions = response.response.results
-    const refinements = refinementMapping(req, response?.response?.facets)
+    const { refinements, partInfo} = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds } = searchDataMapper(searchSuggestions);
     const searchTerm = response?.request?.term?.split('_').join(' ') || ''
+    const selectedVehicle = req?.query?.vehicle ?  getVehicle(req.query.vehicle) : {}
+    const isVehicleFit = formattedResponse?.length 
+    const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
 
     const finalResponse = {
         data: 
@@ -180,13 +183,13 @@ const getFinalSearchResponse = (req: FastifyRequest<{Querystring: SearchRequest}
                             productsPerPage: response.request.num_results_per_page
                         },
                         sortBy: response.request.sort_by,
-                        selectedPart: '',
+                        selectedPart,
                         selectedBrand: '',
                         selectedKeyword: searchTerm,
-                        selectedVehicle: [],
+                        selectedVehicle,
                         vehicleKeyword: false,
-                        searchKeyword: response.request.term,
-                        isVehicleFit: false,
+                        searchKeyword: searchTerm,
+                        isVehicleFit,
                         productIds
                     }
             }
@@ -215,7 +218,7 @@ const getPriceMapping = (value: string) => {
 }
 
 const getFitNotes = (rawFitNotes: DataFacet) => {
-    const fitNotes: FitNote[] = [];
+    const fitNotes: Vehicle[] = [];
 
     rawFitNotes.values.forEach((value: string | number) => {
         const entries = String(value).replace(/__/g, "-").split('_');
@@ -232,10 +235,41 @@ const getFitNotes = (rawFitNotes: DataFacet) => {
     return fitNotes
 }
 
+const getVehicle = (vehicleDetails: VehicleFilter) => {
+    const vehicle: Vehicle = {
+        year: vehicleDetails.year,
+        make: vehicleDetails.make,
+        model: vehicleDetails.model
+    }
+
+    if(vehicleDetails.submodel) {
+        vehicle.submodel = vehicleDetails.submodel 
+    }
+    if (vehicleDetails.cylinders && vehicleDetails.liter) {
+        vehicle.engine = `${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`
+    }
+
+    return vehicle
+}
+
+const replaceSpaceByDoubleUnderscore = (value?: string) => {
+    if(!value) {
+        return ''
+    }
+    return value.replace(/ /g, "__")
+}
+
+const createFitmentFilter = (vehicle: VehicleFilter) => {
+    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`
+
+    return {fitment} 
+}
+
 export  {
     searchDataMapper,
     refinementMapping,
     filterMapper,
     getSortingDetails,
-    getFinalSearchResponse
+    getFinalSearchResponse,
+    createFitmentFilter
 }

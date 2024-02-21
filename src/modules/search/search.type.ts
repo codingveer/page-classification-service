@@ -141,6 +141,7 @@ export interface Data {
     description: string;
     facets: DataFacet[];
     productdetails: Productdetails;
+    value?: string;
 }
 
 
@@ -210,13 +211,16 @@ export interface SortOption {
 
 export interface SearchRequest {
     q: string;
-    refinements?: {
-        [key: string]: string;
-    };
+    refinements?: FacetType; 
     size?: number;
     itemsperpage?: string;
     currentpage?: string;
     sort?: string;
+    vehicle?: Vehicle
+}
+
+export interface FacetType {
+    [key: string]: string;
 }
 
 export interface ItemResponse {
@@ -232,15 +236,16 @@ export interface ItemResponse {
     brand?: string;
     pricing?: Pricing;
     productAttributes?: ProductAttribute[];
-    fitNotes?: FitNote[] | [] 
+    fitNotes?: Vehicle[] | [] 
+    value?: string;
 }
 
-export interface FitNote {
-    engine: string;
-    make: string;
-    model: string;
-    submodel: string;
-    year: string;
+export interface Vehicle {
+    engine?: string;
+    make?: string;
+    model?: string;
+    submodel?: string;
+    year?: string;
 }
 
 export interface Pricing {
@@ -274,5 +279,19 @@ export interface AvailableSection {
 export interface Refinement {
     selected: SelectedRefinement[];
     available: AvailableSection[];
+}
+
+export interface VehicleFilter extends Partial<Vehicle> {
+    cylinders?: string;
+    liter?: string
+}
+
+export enum VehicleFields {
+    YEAR = 'year',
+    MAKE = 'make',
+    MODEL = 'model',
+    SUB_MODEL = 'submodel',
+    CYLINDERS = 'cylinders',
+    LITER = 'liter'
 }
 

@@ -58,7 +58,6 @@ const ProductItem = {
         },
         fitNotes: {
             type: 'array',
-            // items: FitNotes
         },
         productAttributes: {
             type: 'array',
@@ -66,6 +65,14 @@ const ProductItem = {
         }
     }
 };
+
+const Vehicle  = {
+    make: { type: 'string' },
+    model: { type: 'string' },
+    year: { type: 'string' },
+    submodel: { type: 'string' },
+    engine: { type: 'string' }
+}
 
 
 const Product = {
@@ -102,8 +109,8 @@ const Product = {
         selectedBrand: { type: 'string' },
         selectedKeyword: { type: 'string' },
         selectedVehicle: {
-            type: 'array',
-            items: {}
+            type: 'object',
+            properties: Vehicle
         },
         vehicleKeyword: { type: 'boolean' },
         searchKeyword: { type: 'string' },
