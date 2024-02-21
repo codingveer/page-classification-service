@@ -2,10 +2,8 @@ import { FastifyRequest } from "fastify";
 import { Group,GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import { IQuerystring,Categoires,TopLevelCategoires } from "./itemGroups.type";
 
-const subCategoryDataMapper = (
-    req: FastifyRequest<{ Querystring: IQuerystring }>,
-    constructorData: GetBrowseResultsResponse
-) => {
+const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }>,constructorData: GetBrowseResultsResponse) => {
+    try{
     const { topLevel } = req.query;
     const imageUrl= "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/";
     const categoryResults: Partial<Group>[] | undefined =
@@ -44,6 +42,9 @@ const subCategoryDataMapper = (
     });
         
     return resultValues[0];
+}catch (error: any) {
+    throw new Error(error);
+}
 };
 
 
