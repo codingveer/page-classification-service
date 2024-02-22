@@ -13,7 +13,7 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
             if (topLevel && secondLevel) {
 
                 const partcategories: Categoires[] =[]
-                 res.children?.map(subcategory => {
+                res.children?.map(subcategory => {
                     subcategory.children?.map(partcategory => {
                         partcategories.push({
                             text: partcategory.display_name,
@@ -26,7 +26,7 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                 return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
             } else if (topLevel) {
                 const categories: Categoires[] =[]
-                 res.children?.map(subcategory => {
+                res.children?.map(subcategory => {
                     categories.push( {
                         text: subcategory.display_name,
                         url: "/" + seoEncode(subcategory.display_name),
