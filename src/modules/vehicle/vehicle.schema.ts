@@ -15,10 +15,15 @@ const VehicleSchema = {
         required: ["op"],
         properties: {
             op: { type: "string" },
-            "vehicle[year]": { type: "string" },
-            "vehicle[make]": { type: "string" },
-            "vehicle[model]": { type: "string" },
-            "vehicle[submodel]": { type: "string" },
+            vehicle: {
+                type: 'object',
+                properties: {
+                    year: { type: 'string' },
+                    make: { type: 'string' },
+                    model: { type: 'string' },
+                    submodel: { type: 'string' }
+                }
+            },
             pipeDelimited: { type: ["boolean", "number"] }
         },
     },
@@ -56,7 +61,7 @@ const VehicleSchema = {
             type: 'object',
             properties: {
                 message: { type: 'string' },
-                error: { type: "string"}
+                error: { type: "string" }
             }
         }
     },
