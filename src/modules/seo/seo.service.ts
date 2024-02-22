@@ -1,19 +1,107 @@
 import { FastifyRequest } from "fastify";
-// import axiosInstance from "../../utils/helpers/axiosInstance";
-import { ISeoRequest, OpTypes } from "./seo.type";
-// import { seoDataMapper } from "./seo.helpers";
-// import constructorIO from "../../utils/helpers/constructorInstance";
+import { ISeoRequest, AllowedSeoOpTypes, ISeoDataFormat } from "./seo.type";
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import {
+    GetBrowseResultsResponse,
+    GetBrowseResultsResponseData
+} from "@constructor-io/constructorio-node/src/types";
 
-const seoHandler = async(req: FastifyRequest<{Querystring: ISeoRequest}>) => {
-    // const response = await constructorIO.search.getSearchResults(req.query.q)
-    switch(req.query.op)
-    {
-        case OpTypes.Parts: return {[OpTypes.Parts]:[]};
-        case OpTypes.Brands: return {[OpTypes.Brands]:[]};
-        case OpTypes.Makes: return {[OpTypes.Makes]:[]};
+/**
+ * 
+ * @param req 
+ * @returns 
+ */
+const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Promise<object> => {
+    //Brands and Parts are fetched from facet options and
+    //Makes are fetched from fitment selector index
+    const apiKey = req.query.op === AllowedSeoOpTypes.Make
+        ? process.env.CONSTRUCTOR_VEHICLE_API_KEY
+        : process.env.CONSTRUCTOR_PROD_API_KEY;
+
+    const CIO = constructorInstance(apiKey);
+    let constructorData
+    if (req.query.op !== AllowedSeoOpTypes.Make) {
+        constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op);
+    } else {
+        constructorData = await CIO.browse.getBrowseResults(
+            'fitment',
+            'all',
+            { section: 'Makes', resultsPerPage: 200 }
+        );
     }
-    // const formattedResponse = seoDataMapper(seoSuggestions)
-    // return formattedResponse
+
+    return formatSeoResponse(req, constructorData);
 }
 
-export default seoHandler
+/**
+ * 
+ * @param str 
+ * @returns 
+ */
+const formLink = (str: string): string => {
+    return str.toLowerCase()
+        .replace(/ /g, "-")
+        .replace(/\//g, "-")
+        .replace(/&/g, "-and-")
+        .replace(/[-]+/g, "-");
+};
+
+/**
+ * 
+ * @param seoData 
+ * @param op 
+ * @returns ISeoDataFormat[]
+ */
+const getFormattedSeoResp = (seoData: { value: string }[], op: string): ISeoDataFormat[] => {
+    return seoData.map((data: { value: string }): ISeoDataFormat => (
+        op === "brand" || op === "make" ?
+            {
+                text: data.value,
+                link: `/${formLink(data.value)}`,
+                pruned: false
+            } : {
+                text: data.value,
+                link: `/${formLink(data.value)}`
+            }
+    )
+    );
+}
+
+/**
+ * 
+ * @param req 
+ * @param constructorData 
+ * @returns 
+ */
+const formatSeoResponse = (
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
+    constructorData: GetBrowseResultsResponse | GetBrowseResultsResponseData
+) => {
+    const { op } = req.query
+    let formattedResponse: object[] = [{}]
+    let seoResponse;
+
+    switch (op) {
+        case AllowedSeoOpTypes.Brand:
+        case AllowedSeoOpTypes.Part:
+            seoResponse = constructorData?.response?.facets?.[0]?.options || [];
+            formattedResponse = getFormattedSeoResp(seoResponse, op);
+            break;
+
+        case AllowedSeoOpTypes.Make:
+            seoResponse = constructorData?.response?.results || [];
+            formattedResponse = getFormattedSeoResp(seoResponse, op);
+            break;
+
+        default:
+            break;
+    }
+
+    return {
+        data: {
+            listing: formattedResponse
+        }
+    }
+}
+
+export default seoHandler;

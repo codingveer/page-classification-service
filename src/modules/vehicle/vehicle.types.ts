@@ -24,10 +24,12 @@ export enum SectionOptions {
 
 export interface QueryType {
     op: string;
-    'vehicle[year]': string;
-    'vehicle[make]': string;
-    'vehicle[model]': string;
-    'vehicle[submodel]': string;
+    vehicle: {
+        year: string,
+        make: string,
+        model: string,
+        submodel: string,
+    }
     pipeDelimited: number;
 }
 
