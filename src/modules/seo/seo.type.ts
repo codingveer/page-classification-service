@@ -20,3 +20,9 @@ export interface IReply {
     302: { url: string };
     '4xx': { error: string };
 }
+
+export interface ISeoDataFormat {
+    text: string,
+    link: string,
+    pruned?: boolean,
+}
