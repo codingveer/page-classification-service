@@ -1,19 +1,91 @@
 import { FastifyRequest } from "fastify";
-// import axiosInstance from "../../utils/helpers/axiosInstance";
-import { ISeoRequest, OpTypes } from "./seo.type";
-// import { seoDataMapper } from "./seo.helpers";
-// import constructorIO from "../../utils/helpers/constructorInstance";
+import { ISeoRequest, AllowedSeoOpTypes } from "./seo.type";
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import { GetBrowseFacetOptionsResponse } from "@constructor-io/constructorio-node/src/types";
 
-const seoHandler = async(req: FastifyRequest<{Querystring: ISeoRequest}>) => {
-    // const response = await constructorIO.search.getSearchResults(req.query.q)
-    switch(req.query.op)
-    {
-        case OpTypes.Parts: return {[OpTypes.Parts]:[]};
-        case OpTypes.Brands: return {[OpTypes.Brands]:[]};
-        case OpTypes.Makes: return {[OpTypes.Makes]:[]};
+/**
+ * 
+ * @param req 
+ * @returns 
+ */
+const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Promise<object> => {
+    //Brands and Parts are fetched from facet options and
+    //Makes are fetched from fitment selector index
+    const CIO = constructorInstance("key_4rqb86yvgWiFMTWA")
+    let constructorData
+    if (req.query.op !== AllowedSeoOpTypes.Make) {
+        constructorData = await CIO.browse.getBrowseFacetOptions(
+            req.query.op
+        );
+    } else {
+        return {
+            data: {
+                listing: []
+            }
+        }
     }
-    // const formattedResponse = seoDataMapper(seoSuggestions)
-    // return formattedResponse
+
+    return formatSeoResponse(req, constructorData);
 }
 
-export default seoHandler
+/**
+ * 
+ * @param str 
+ * @returns 
+ */
+const formLink = (str: string): string => {
+    return str.toLowerCase()
+        .replace(/ /g, "-")
+        .replace(/\//g, "-")
+        .replace(/&/g, "-and-")
+        .replace(/[-]+/g, "-");
+};
+
+/**
+ * 
+ * @param req 
+ * @param constructorData 
+ * @returns 
+ */
+const formatSeoResponse = (
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
+    constructorData: GetBrowseFacetOptionsResponse
+) => {
+    const { op } = req.query
+    let formattedResponse: object[] = [{}]
+
+    const facetOptions = constructorData?.response?.facets
+    const seoResponse = facetOptions?.length ? facetOptions[0].options : []
+
+    switch (op) {
+        case AllowedSeoOpTypes.Brand:
+            formattedResponse = seoResponse.map((data: { value: string }) => {
+                return {
+                    text: data.value,
+                    link: `/${formLink(data.value)}`,
+                    pruned: false, // Hardcoded as it is needed in the response
+                }
+            })
+            break;
+
+        case AllowedSeoOpTypes.Part:
+            formattedResponse = []
+            break;
+
+        case AllowedSeoOpTypes.Make:
+            formattedResponse = []
+            break;
+
+        default:
+            formattedResponse = []
+            break;
+    }
+
+    return {
+        data: {
+            listing: formattedResponse
+        }
+    }
+}
+
+export default seoHandler;

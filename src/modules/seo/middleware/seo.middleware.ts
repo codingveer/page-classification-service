@@ -1,12 +1,22 @@
 import { type DoneFuncWithErrOrRes, type FastifyReply, type FastifyRequest } from 'fastify'
-import {OpTypes, ISeoRequest} from '../seo.type'
+import { AllowedSeoOpTypes, ISeoRequest } from '../seo.type'
 
-const seoMiddleware = (_req: FastifyRequest<{Querystring: ISeoRequest}>, _reply: FastifyReply, done: DoneFuncWithErrOrRes): void => {    
-    if(_req?.query?.op === "" && !Object.values(OpTypes)?.includes(_req.query.op as OpTypes)) {
-        _reply.code(500).send({ error: 'Invalid "op" query parameter...' });
+/**
+ * 
+ * @param req 
+ * @param reply 
+ * @param done 
+ */
+const seoValidator = (
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
+    reply: FastifyReply,
+    done: DoneFuncWithErrOrRes): void => {
+
+    if (req.query.op === "" || !Object.values(AllowedSeoOpTypes)?.includes(req.query.op as AllowedSeoOpTypes)) {
+        reply.code(400).send({ message: 'Bad Request - invalid op!!' });
     }
-    console.log("Valid op..")
+
     done()
 }
 
-export default seoMiddleware
+export default seoValidator;
