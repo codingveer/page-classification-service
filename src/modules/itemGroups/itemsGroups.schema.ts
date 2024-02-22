@@ -1,3 +1,4 @@
+import { AllowedCategoryKeys } from "./itemGroups.type"
 const categorydata =
 {
     type: 'array',
@@ -66,10 +67,10 @@ const SubCategorySchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        ["categories"]: categorydata,
-                        ["navigationCategories"] :topcategorydata,
-                        ["categoryParts"]:partcategorydata,
-                        ["header"]:headerdata,
+                        [AllowedCategoryKeys.categories]: categorydata,
+                        [AllowedCategoryKeys.navigationCategories] :topcategorydata,
+                        [AllowedCategoryKeys.categoryParts]:partcategorydata,
+                        [AllowedCategoryKeys.header]:headerdata,
                     },
                 }
             },

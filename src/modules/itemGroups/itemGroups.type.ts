@@ -12,3 +12,9 @@ export interface TopLevelCategoires {
     url: string,
     categories: Categoires[];
 }
+export enum AllowedCategoryKeys {
+    categories = "categories",
+    navigationCategories = "navigationCategories",
+    categoryParts = "categoryParts",
+    header = "header",
+}
