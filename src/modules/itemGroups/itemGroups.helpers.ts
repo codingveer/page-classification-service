@@ -24,16 +24,18 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                 });
                 return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
             } else if (topLevel) {
-                const categories: Categoires[] |undefined=res.children?.map(subcategory => {
-                    return{
+                const categories: Categoires[]= []
+                res.children?.forEach(subcategory => {
+                    categories.push({
                         text: subcategory.display_name,
                         url: "/" + seoEncode(subcategory.display_name),
                         image: encodeImage(subcategory.display_name, imageUrl)
-                    };
+                    });
                 })
                 return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
             } else { 
-                const Topcategories: TopLevelCategoires[]|undefined = res.children?.map(topcategory => {
+                const Topcategories: TopLevelCategoires[]=[]
+                 res.children?.forEach(topcategory => {
                     const categories: Categoires[] = topcategory.children.map(subcategory => {
                         return {
                             text: subcategory.display_name,
@@ -41,11 +43,11 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                             image: encodeImage(subcategory.display_name, imageUrl)
                         }
                     })
-                    return{
+                    Topcategories.push({
                         text: topcategory.display_name,
                         url: "/" + seoEncode(topcategory.display_name),
                         categories: categories
-                    }
+                    });
                 });
                 return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
             }
