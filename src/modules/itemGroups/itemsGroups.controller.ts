@@ -10,19 +10,5 @@ const browseGroupsContoller = async(req: FastifyRequest<{Querystring: IQuerystri
     } catch(error) {
         reply.code(500).send(error)
     }
-
-
 }
-
-const browseTopLevelContoller = async(req: FastifyRequest<{Querystring: IQuerystring}>, reply: FastifyReply) => {
-    try {
-        const response = await browsGroupsHandler(req)
-        reply.code(200).send(response);
-    } catch(error) {
-        reply.code(500).send(error)
-    }
-
-
-}
-export { browseGroupsContoller,browseTopLevelContoller
-};
+export { browseGroupsContoller};

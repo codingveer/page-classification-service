@@ -12,32 +12,28 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
         const resultValues = categoryResults?.map((res) => {
             if (topLevel && secondLevel) {
 
-                const partcategories: Categoires[] =[]
-                res.children?.map(subcategory => {
-                    subcategory.children?.map(partcategory => {
+                const partcategories: Categoires[]=[]
+                res.children?.forEach(subcategory => {
+                    subcategory.children?.forEach(partcategory => {
                         partcategories.push({
                             text: partcategory.display_name,
                             url: "/" + seoEncode(partcategory.display_name),
                             image: encodeImage(partcategory.display_name, imageUrl)
                         })
                     })
-
                 });
                 return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
             } else if (topLevel) {
-                const categories: Categoires[] =[]
-                res.children?.map(subcategory => {
-                    categories.push( {
+                const categories: Categoires[] |undefined=res.children?.map(subcategory => {
+                    return{
                         text: subcategory.display_name,
                         url: "/" + seoEncode(subcategory.display_name),
                         image: encodeImage(subcategory.display_name, imageUrl)
-                    });
+                    };
                 })
                 return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
-            } else {
-                const Topcategories: TopLevelCategoires[] = [];
-
-                res.children?.map(topcategory => {
+            } else { 
+                const Topcategories: TopLevelCategoires[]|undefined = res.children?.map(topcategory => {
                     const categories: Categoires[] = topcategory.children.map(subcategory => {
                         return {
                             text: subcategory.display_name,
@@ -45,24 +41,20 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                             image: encodeImage(subcategory.display_name, imageUrl)
                         }
                     })
-                    Topcategories.push({
+                    return{
                         text: topcategory.display_name,
                         url: "/" + seoEncode(topcategory.display_name),
                         categories: categories
-                    })
-                    //console.log(subcategory.children)
+                    }
                 });
                 return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
             }
         });
-
         return resultValues[0];
     } catch (error: any) {
         throw new Error(error);
     }
 };
-
-
 
 const seoEncode = (content = "") => {
     let str = content.toString().trim().toLowerCase();
@@ -102,6 +94,7 @@ const seoEncode = (content = "") => {
 
     return str;
 };
+
 const encodeImage = (text = "", imageUrl = "") => {
     let src = text.toString().trim().toLowerCase();
     src = src.replace(/&/g, "-and-");

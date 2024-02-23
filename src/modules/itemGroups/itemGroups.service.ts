@@ -3,7 +3,6 @@ import constructorIO from "../../utils/helpers/constructorInstance";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 
-
 const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
     try{
         const constructorData = await constructorIO.browse.getBrowseGroups({
@@ -17,10 +16,6 @@ const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}
         return subCategoryDataMapper(req,constructorData);
     }catch (error: any) {
         throw new Error(error);
-    }
-
-   
+    }  
 }
-
-  
 export default browsGroupsHandler

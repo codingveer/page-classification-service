@@ -9,7 +9,6 @@ const categorydata =
             url: { type: 'string' },
             image: { type: 'string' }
         },
-        //   required: ['text', 'link', 'pruned']
     },
 }
 const headerdata =
@@ -33,7 +32,6 @@ const topcategorydata =
                         url: { type: 'string' },
                         image: { type: 'string' }
                     },
-                    //   required: ['text', 'link', 'pruned']
                 }
             }
         },
@@ -49,7 +47,6 @@ const partcategorydata =
             url: { type: 'string' },
             image: { type: 'string' }
         },
-        //   required: ['text', 'link', 'pruned']
     },
 }
 const SubCategorySchema = {
@@ -84,7 +81,5 @@ const SubCategorySchema = {
         }
     }
 }
-
-
 
 export { SubCategorySchema}
