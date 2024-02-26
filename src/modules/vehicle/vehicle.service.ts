@@ -30,7 +30,7 @@ const vehicleHandler = async (
 const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
     const {
         op,
-        vehicle: { year, make, model, submodel },
+        vehicle: { year = '', make = '', model = '', submodel = '' } = {},
     } = queryString;
 
     if (!year && !make && !model && !submodel) {
