@@ -14,7 +14,7 @@ const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}
             }
         });
         return subCategoryDataMapper(req,constructorData);
-    }catch (error: any) {
+    }catch (error) {
         throw new Error(error);
     }  
 }
