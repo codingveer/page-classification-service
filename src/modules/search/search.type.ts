@@ -44,8 +44,8 @@ export interface SearchandizedItems {
 }
 
 export interface Term {
-    Brake?: string; 
-    Brakes?: string; 
+    Brake?: string;
+    Brakes?: string;
 }
 
 export interface Response {
@@ -81,8 +81,8 @@ export interface Option {
 }
 
 export interface Type {
-    Multiple?: string; 
-    Range?: string; 
+    Multiple?: string;
+    Range?: string;
 }
 
 export interface Feature {
@@ -141,6 +141,9 @@ export interface Data {
     description: string;
     facets: DataFacet[];
     productdetails: Productdetails;
+    value?: string;
+    mfrNumber: string;
+    isUniversal: string;
 }
 
 
@@ -176,8 +179,8 @@ export interface Productdetails {
 }
 
 export interface AnticipatedShipOutTime {
-    The1516BusinessDays?: string, 
-    The23BusinessDays?: string, 
+    The1516BusinessDays?: string,
+    The23BusinessDays?: string,
 }
 
 export interface ProductFit {
@@ -191,14 +194,14 @@ export interface QuantitySold {
 }
 
 export interface Series {
-    BeckArnleyOEReplacement?: string; 
-    OEReplacementSeries?: string; 
+    BeckArnleyOEReplacement?: string;
+    OEReplacementSeries?: string;
 }
 
 export interface Warranty {
-    The1YearOr12000MileBeckArnleyLimitedWarranty?: string; 
-    The1YearOr12000MileCrownLimitedWarranty?: string; 
-    The3YearOr50000MileBeckArnleyLimitedWarranty?: string; 
+    The1YearOr12000MileBeckArnleyLimitedWarranty?: string;
+    The1YearOr12000MileCrownLimitedWarranty?: string;
+    The3YearOr50000MileBeckArnleyLimitedWarranty?: string;
 }
 
 export interface SortOption {
@@ -210,13 +213,16 @@ export interface SortOption {
 
 export interface SearchRequest {
     q: string;
-    refinements?: {
-        [key: string]: string;
-    };
+    refinements?: FacetType; 
     size?: number;
     itemsperpage?: string;
     currentpage?: string;
     sort?: string;
+    vehicle?: Vehicle
+}
+
+export interface FacetType {
+    [key: string]: string;
 }
 
 export interface ItemResponse {
@@ -232,10 +238,30 @@ export interface ItemResponse {
     brand?: string;
     pricing?: Pricing;
     productAttributes?: ProductAttribute[];
+    fitNotes?: Vehicle[] | [] 
+    value?: string;
+    mfrNumber?: string;
+    isUniversal?: boolean;
+}
+
+export interface Vehicle {
+    engine?: string;
+    make?: string;
+    model?: string;
+    submodel?: string;
+    year?: string;
 }
 
 export interface Pricing {
-    regular_price?: number;
+    regularPrice: number;
+    corePrice: number;
+    handling: number;
+    listPrice: number;
+    saveAmount: number;
+    savePercent:number;
+    shipping: number;
+    shippingFactor: number;
+    specialPrice:number;
 }
 
 export interface ProductAttribute {
@@ -264,6 +290,20 @@ export interface AvailableSection {
 
 export interface Refinement {
     selected: SelectedRefinement[];
-    available: AvailableSection[]; 
+    available: AvailableSection[];
+}
+
+export interface VehicleFilter extends Partial<Vehicle> {
+    cylinders?: string;
+    liter?: string
+}
+
+export enum VehicleFields {
+    YEAR = 'year',
+    MAKE = 'make',
+    MODEL = 'model',
+    SUB_MODEL = 'submodel',
+    CYLINDERS = 'cylinders',
+    LITER = 'liter'
 }
 

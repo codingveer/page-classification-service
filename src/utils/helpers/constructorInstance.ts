@@ -6,7 +6,7 @@ const constructorIO = new ConstructorIOClient({
 
 export const constructorInstance =(apiKey?: string) => {
     const CIO = new ConstructorIOClient({
-        apiKey: apiKey ||'key_4rqb86yvgWiFMTWA',
+        apiKey: apiKey ||'key_EAgI680RVl4w8C4T',
     });
     return CIO
 }

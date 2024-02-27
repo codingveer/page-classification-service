@@ -24,7 +24,6 @@
     "axios": "^1.6.7",
     "dotenv": "^16.4.1",
     "fastify": "^4.25.2",
-    "fastify-qs": "^4.0.2",
     "fastify-swagger": "^5.2.0",
     "http-status-codes": "^2.3.0",
     "is-url": "^1.2.4",

@@ -1,7 +1,6 @@
 import fastify, { type FastifyInstance } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
-import fastifyQS from 'fastify-qs'
 import itemsRoutes from './modules/items/items.route'
 import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
 import searchRoute from './modules/search/search.route'
@@ -28,7 +27,7 @@ async function buildApp (): Promise<FastifyInstance> {
                 description: 'My Description.',
                 version: '1.0.0'
             },
-            host: 'localhost:8010',
+            host: 'localhost:8005',
             schemes: ['http', 'https'],
             consumes: ['application/json'],
             produces: ['application/json'],
@@ -49,7 +48,6 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(fastifyCors, {
         origin: "*"
     })
-    app.register(fastifyQS, {})
 
     app.addHook('preHandler', (request: any, reply: any, done: any) => {
         // Your middleware-like logic here
