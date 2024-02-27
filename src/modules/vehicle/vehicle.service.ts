@@ -8,43 +8,30 @@ import { capitalizeFirstLetter } from "../../utils/helpers";
 const vehicleHandler = async (
     req: FastifyRequest<{ Querystring: QueryType }>
 ) => {
-    try {
-        // Inject timer to compute vehicle query execution time
-        const injectTimer = recordExecutionTime();
-        const { filterName, filterValue, section } = makeVehicleFilter(req.query);
+    // Inject timer to compute vehicle query execution time
+    const injectTimer = recordExecutionTime();
+    const { filterName, filterValue, section } = makeVehicleFilter(req.query);
 
-        const CIO = constructorInstance(process.env.CONSTRUCTOR_VEHICLE_API_KEY);
-        const constructorData = await CIO.browse.getBrowseResults(
-            filterName,
-            filterValue,
-            { section: section, resultsPerPage: 200 }
-        );
+    const CIO = constructorInstance(process.env.CONSTRUCTOR_VEHICLE_API_KEY);
+    const constructorData = await CIO.browse.getBrowseResults(
+        filterName,
+        filterValue,
+        { section: section, resultsPerPage: 200 }
+    );
 
-        //Calculate time taken for execution
-        const { vehicleQueryExecutionTime } = injectTimer("vehicleQueryExecutionTime");
+    //Calculate time taken for execution
+    const { vehicleQueryExecutionTime } = injectTimer("vehicleQueryExecutionTime");
 
-        const formattedResponse = formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime);
+    const formattedResponse = formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime);
 
-        return formattedResponse;
-    } catch (error: any) {
-        throw new Error(error);
-    }
+    return formattedResponse;
 };
 
 const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
-    const preprocessedQueryString = {
-        op: queryString.op,
-        vehicle: {
-            year: queryString["vehicle[year]"],
-            make: queryString["vehicle[make]"],
-            model: queryString["vehicle[model]"],
-            submodel: queryString["vehicle[submodel]"],
-        },
-    };
     const {
         op,
-        vehicle: { year, make, model, submodel },
-    } = preprocessedQueryString;
+        vehicle: { year = '', make = '', model = '', submodel = '' } = {},
+    } = queryString;
 
     if (!year && !make && !model && !submodel) {
         const section = capitalizeFirstLetter(op.split('get')[1])// ex: getSubModels => result: Submodels
@@ -100,7 +87,7 @@ const formatVehicleResponse = (
     const vehicleResults = constructorData?.response?.results || [];
 
     let mappedValues: object[] | string;
-    
+
     if (pipeDelimited) {
         mappedValues = vehicleResults.map(res => res.value).join("|");
     } else {
@@ -108,7 +95,7 @@ const formatVehicleResponse = (
             [op.substring(3, op.length - 1).toLowerCase()]: res.value
         }));
     }
- 
+
     return {
         _callstatus: { response_time },
         _payload: {
