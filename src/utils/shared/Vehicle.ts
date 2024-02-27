@@ -4,8 +4,7 @@ import TIMEOUTS from './timeouts';
 import { seoEncode } from './seoEncode';
 import  urls from './urls';
 import operationalKeys from './operationalKeys';
-
-// import VehicleTransformer from '../transformers/VehicleTransformer';
+import VehicleTransformer from './VehicleTransformer';
 
 export default class Vehicle extends ApiService {
   transformer: any;
@@ -14,7 +13,7 @@ export default class Vehicle extends ApiService {
    */
   constructor() {
     super();
-    // this.transformer = new VehicleTransformer();
+    this.transformer = new VehicleTransformer();
     this.http = this._getClient(`${TIMEOUTS.CATALOG_2}`);
   }
 
@@ -28,7 +27,7 @@ export default class Vehicle extends ApiService {
       try {
         const query = this._yearsQuery();
 
-        this._getELS(this.elasticUrl, urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformer, 'elsYears'))
+        this._getELS("http://localhost:8005", urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformer, 'elsYears'))
           .then(result => resolve(result))
           .catch(error => reject(error));
       } catch (error) {
@@ -36,7 +35,7 @@ export default class Vehicle extends ApiService {
       }
     });
 
-    return fn;
+    return fn();
   }
 
   /**
@@ -60,7 +59,7 @@ export default class Vehicle extends ApiService {
       const { year, make, model } = data;
       let pageType = 'year_make_model';
       let method = 'getElasticShopByParts';
-      let options = {
+      let options:any = {
         year,
         make,
         model,

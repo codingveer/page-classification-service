@@ -7,7 +7,7 @@ import Widgets from '../../utils/shared/widgets';
 import { getUpdatedPricing } from '../../utils/shared/updatedPricing'; 
 import Metas from '../../utils/shared/metas';
 import Meta from '../../utils/shared/Meta';
-// import Vehicle from './helpers/Vehicle';
+import Vehicle from '../../utils/shared/Vehicle';
 
 export default class SearchController extends BaseController {
   /**
@@ -24,7 +24,7 @@ export default class SearchController extends BaseController {
     this.products = new Products();
     this.breadcrumb = new Breadcrumb();
     this.widgets = new StrapiWidget();
-    // this.vehicles = new Vehicle();
+    this.vehicles = new Vehicle();
     this.metas = new Meta();
   }
 
@@ -47,7 +47,7 @@ export default class SearchController extends BaseController {
       years,
     ]): any => {
       const { redirect } = products;
-// debugger
+
       if (products && products.items && realtimePrice) {
         products.items.forEach((product, idx) => {
           const id = product.id;
@@ -89,7 +89,7 @@ _aggregatedSearch(domain, request): any {
   const metas = this.metas.setDomain(domain);
   const products = this.products.setDomain(domain);
   const breadcrumb = this.breadcrumb.setDomain(domain);
-  // const vehicles = this.vehicles.setDomain(domain);
+  const vehicles = this.vehicles.setDomain(domain);
   const widgets = this.widgets.setDomain(domain);
   const productPromise = products.elsSearch(query, 'search');
 
@@ -111,15 +111,7 @@ _aggregatedSearch(domain, request): any {
       }),
     ));
 
-  const years = [
-    2024, 2023, 2022, 2021, 2020,
-    2019, 2018, 2017, 2016, 2015,
-    2014, 2013, 2012, 2011, 2010,
-    2009, 2008, 2007, 2006, 2005,
-    2004, 2003, 2002, 2001, 2000,
-    1999, 1998, 1997, 1996, 1995,
-    1994, 1993, 1992, 1991, 1990
-  ];
+  const years = vehicles.elsYears();
 
   return [
     metas.getByPage(Metas.SEARCH, query),
