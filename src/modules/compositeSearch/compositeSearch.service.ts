@@ -5,12 +5,9 @@ import Breadcrumbs from '../../utils/shared/breadcrumbs';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Widgets from '../../utils/shared/widgets';
 import { getUpdatedPricing } from '../../utils/shared/updatedPricing'; 
-import preloadMiddleware from '../../utils/shared/preload';
-import { error } from 'console';
-
+import Metas from '../../utils/shared/metas';
+import Meta from '../../utils/shared/Meta';
 // import Vehicle from './helpers/Vehicle';
-// import Meta from './helpers/Meta';
-// import Metas from './helpers/metas';
 
 export default class SearchController extends BaseController {
   /**
@@ -21,7 +18,6 @@ export default class SearchController extends BaseController {
   vehicles: any;
   metas: any;
   widgets: any;
-  // getDomain: any
   constructor() {
     super();
 
@@ -29,7 +25,7 @@ export default class SearchController extends BaseController {
     this.breadcrumb = new Breadcrumb();
     this.widgets = new StrapiWidget();
     // this.vehicles = new Vehicle();
-    // this.metas = new Meta();
+    this.metas = new Meta();
   }
 
   /**
@@ -40,11 +36,6 @@ export default class SearchController extends BaseController {
    * @access public
    * @return Object
    */
-  // async search(request, response) {
-  //   const domain = this.getDomain(request);
-  //   const res =  await this._aggregatedSearch(domain, request)
-  //   return res
-  // }
   async search(request, response) {
     const domain = this.getDomain(request);
     const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
@@ -91,29 +82,11 @@ export default class SearchController extends BaseController {
     })
 
     return response.withData(result);
-    // return result
   }
 
-  
-
- 
-//  async  _aggregatedSearch(domain, request) {
-//     const { query } = request;
-//     const products = this.products.setDomain(domain);
-//     const productPromise = await products.elsSearch(query, 'search');
-//     return productPromise 
-//   }
-//  /**
-//    * Aggregate service calls for Search.
-//    *
-//    * @param String $domain
-//    * @param Object $request
-//    * @access public
-//    * @return Array
-//    */
 _aggregatedSearch(domain, request): any {
   const { query } = request;
-  // const metas = this.metas.setDomain(domain);
+  const metas = this.metas.setDomain(domain);
   const products = this.products.setDomain(domain);
   const breadcrumb = this.breadcrumb.setDomain(domain);
   // const vehicles = this.vehicles.setDomain(domain);
@@ -123,8 +96,6 @@ _aggregatedSearch(domain, request): any {
   const rtpiPromise = productPromise
     .then(productList => products._getUpdatedPrices(productList.productIds, domain))
     .catch((error) => {
-      // Logger.error(error);
-
       return {};
     });
 
@@ -140,7 +111,6 @@ _aggregatedSearch(domain, request): any {
       }),
     ));
 
-  // const years = vehicles.elsYears();
   const years = [
     2024, 2023, 2022, 2021, 2020,
     2019, 2018, 2017, 2016, 2015,
@@ -150,39 +120,10 @@ _aggregatedSearch(domain, request): any {
     1999, 1998, 1997, 1996, 1995,
     1994, 1993, 1992, 1991, 1990
   ];
-  const metas = {
-    "title": "CarParts.com - Discount Auto Body Parts Online, Cheap Aftermarket Parts",
-    "tags": [
-      {
-        "properties": [
-          {
-            "key": "charset",
-            "value": "utf-8"
-          }
-        ]
-      },
-      {
-        "properties": [
-          {
-            "key": "name",
-            "value": "description"
-          },
-          {
-            "key": "content",
-            "value": "Shop for discount auto parts at CarParts.com - the cheapest online source for all your aftermarket parts and accessories needs..."
-          }
-        ]
-      }
-    ]
-  }
 
-  // const allWidgets = 
-  const widget = widgets.getByPage(Widgets.SEARCH)
-
-// debugger
   return [
-    metas,
-    widget,
+    metas.getByPage(Metas.SEARCH, query),
+    widgets.getByPage(Widgets.SEARCH),
     productPromise,
     rtpiPromise,
     breadcrumbs,
