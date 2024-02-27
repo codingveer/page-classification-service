@@ -1,7 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import searchHandler from "./search.service";
 import { SearchRequest } from "./search.type";
-import SearchController from "./search.composite.controller";
+import SearchController from "../compositeSearch/compositeSearch.service";
 
 const searchController = async(req: FastifyRequest<{Querystring: SearchRequest}>, reply: FastifyReply) => {
     try {

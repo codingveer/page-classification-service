@@ -8,8 +8,8 @@ import compositeSearchRoute from './modules/compositeSearch/compositeSearch.rout
 import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
-import preloadMiddleware from './modules/search/helpers/preload'
-import response from './modules/search/helpers/response'
+import preloadMiddleware from './utils/shared/preload'
+import response from './utils/shared/response'
 import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 

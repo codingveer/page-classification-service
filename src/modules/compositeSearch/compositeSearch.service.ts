@@ -1,11 +1,11 @@
-import BaseController from './helpers/BaseController';
-import Products from './helpers/Products';
-import Breadcrumb from './helpers/Breadcrumb';
-import Breadcrumbs from './helpers/breadcrumbs';
-import StrapiWidget from './helpers/StrapiWidget';
-import Widgets from './helpers/widgets';
-import { getUpdatedPricing } from './helpers/updatedPricing'; 
-import preloadMiddleware from './helpers/preload';
+import BaseController from '../../utils/shared/BaseController';
+import Products from '../../utils/shared/Products';
+import Breadcrumb from '../../utils/shared/Breadcrumb';
+import Breadcrumbs from '../../utils/shared/breadcrumbs';
+import StrapiWidget from '../../utils/shared/StrapiWidget';
+import Widgets from '../../utils/shared/widgets';
+import { getUpdatedPricing } from '../../utils/shared/updatedPricing'; 
+import preloadMiddleware from '../../utils/shared/preload';
 import { error } from 'console';
 
 // import Vehicle from './helpers/Vehicle';
