@@ -11,10 +11,13 @@ import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
 import preloadMiddleware from './modules/search/helpers/preload'
 import response from './modules/search/helpers/response'
+import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
+import qs from 'qs'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
-        logger: true
+        logger: true,
+        querystringParser: str => qs.parse(str)
     })
 
     // Swagger Options
@@ -67,6 +70,7 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(searchRoute);
     app.register(compositeSearchRoute);
     app.register(seoRoute);
+    app.register(itemGroupsRoutes);
 
     return app
 }

@@ -1,11 +1,11 @@
 
 import seoController from './seo.controller'
-// import { seoSchema } from './seo.schema'
-import seoMiddleware from './middleware/seo.middleware'
+import { SeoSchema } from './seo.schema'
+import seoValidator from './middleware/seo.middleware'
 
 const seoOptions = {
-    // schema: seoSchema,
-    preHandler: [seoMiddleware],
+    schema: SeoSchema,
+    preHandler: seoValidator,
     handler: seoController
 }
 
