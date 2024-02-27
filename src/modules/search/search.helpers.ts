@@ -6,12 +6,15 @@ import { FastifyRequest } from "fastify/types/request";
 const searchDataMapper = (data: Result[]) => {
     const formattedResponse: ItemResponse[] = [];
     const productIds: string[] = []
+    let allUniversal: boolean | string = true;
     data.forEach((item: Result) => {
         const groupIds = item.data.group_ids[0].split('>')
         const regularPrice = item?.data?.facets ? item.data.facets.filter((value) => value.name === 'price')[0]?.values[0] : 0
         const productAttributes = productAttributesMapper(item?.data?.productdetails)
         const fitNotesRawDetails = item?.data?.facets ? item.data.facets.find(facet => facet.name === 'fitment') : '' 
         const fitNotes = fitNotesRawDetails ? getFitNotes(fitNotesRawDetails) : []
+        const isUniversal = !!item?.data?.isUniversal;
+        allUniversal = isUniversal ? isUniversal : false
 
         productIds.push(item?.data?.id)
         formattedResponse.push({
@@ -23,17 +26,27 @@ const searchDataMapper = (data: Result[]) => {
             category: groupIds[1].split('-').join(" "),
             subCategory: groupIds[2].split('-').join(" "),
             part: item?.value || '',
-            sku: "TRWTXH0872",
+            sku: item?.data?.sku || '',
             brand: item?.data?.brand || '',
+            mfrNumber: item?.data?.mfrNumber || '',
+            isUniversal,
             pricing: {
-                regular_price: item?.data?.price || +regularPrice,
+                regularPrice: item?.data?.price || +regularPrice,
+                corePrice: 0,
+                handling: 0,
+                listPrice: 58.74,
+                saveAmount: 19.25,
+                savePercent: 33,
+                shipping: 0,
+                shippingFactor: 3,
+                specialPrice: 0
             },
             fitNotes,
             productAttributes
         })
     });
 
-    return {formattedResponse, productIds}
+    return {formattedResponse, productIds, allUniversal}
 }
 
 const refinementMapping = (req: FastifyRequest<{Querystring: SearchRequest}>, facets: ResponseFacet[]) => {
@@ -163,11 +176,13 @@ const restructuringURL = (urlString: string) => {
 const getFinalSearchResponse = (req: FastifyRequest<{Querystring: SearchRequest}>, response: SearchResponse) => {
     const searchSuggestions = response.response.results
     const { refinements, partInfo} = refinementMapping(req, response?.response?.facets)
-    const { formattedResponse, productIds } = searchDataMapper(searchSuggestions);
+    const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions);
     const searchTerm = response?.request?.term?.split('_').join(' ') || ''
     const selectedVehicle = req?.query?.vehicle ?  getVehicle(req.query.vehicle) : {}
-    const isVehicleFit = formattedResponse?.length 
+    const isVehicleSelected = Object.keys(selectedVehicle).length 
+    const isVehicleFit = formattedResponse?.length && !allUniversal && isVehicleSelected
     const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
+    const allUniversalFlag = isVehicleSelected ? allUniversal : false
 
     const finalResponse = {
         data: 
@@ -187,6 +202,7 @@ const getFinalSearchResponse = (req: FastifyRequest<{Querystring: SearchRequest}
                         selectedBrand: '',
                         selectedKeyword: searchTerm,
                         selectedVehicle,
+                        allUniversal: allUniversalFlag || '',
                         vehicleKeyword: false,
                         searchKeyword: searchTerm,
                         isVehicleFit,

@@ -49,11 +49,21 @@ const ProductItem = {
         subCategory: { type: 'string' },
         part: { type: 'string' },
         sku: { type: 'string' },
+        mfrNumber: { type: 'string'},
+        isUniversal: { type: 'boolean' },
         brand: { type: 'string' },
         pricing: {
             type: 'object',
             properties: {
-                regular_price: { type: 'number' }
+                regularPrice: { type: 'number' },
+                corePrice: { type: 'number' },
+                handling: { type: 'number' },
+                listPrice: { type: 'number' },
+                savePercent: { type: 'number' },
+                saveAmount: { type: 'number' },
+                shippingFactor: { type: 'number' },
+                shipping: { type: 'number' },
+                specialPrice: { type: 'number' },
             }
         },
         fitNotes: {
@@ -113,6 +123,7 @@ const Product = {
             properties: Vehicle
         },
         vehicleKeyword: { type: 'boolean' },
+        allUniversal: { type: 'boolean' },
         searchKeyword: { type: 'string' },
         isVehicleFit: { type: 'boolean' },
         productIds: {

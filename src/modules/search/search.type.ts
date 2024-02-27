@@ -142,6 +142,8 @@ export interface Data {
     facets: DataFacet[];
     productdetails: Productdetails;
     value?: string;
+    mfrNumber: string;
+    isUniversal: string;
 }
 
 
@@ -238,6 +240,8 @@ export interface ItemResponse {
     productAttributes?: ProductAttribute[];
     fitNotes?: Vehicle[] | [] 
     value?: string;
+    mfrNumber?: string;
+    isUniversal?: boolean;
 }
 
 export interface Vehicle {
@@ -249,7 +253,15 @@ export interface Vehicle {
 }
 
 export interface Pricing {
-    regular_price?: number;
+    regularPrice: number;
+    corePrice: number;
+    handling: number;
+    listPrice: number;
+    saveAmount: number;
+    savePercent:number;
+    shipping: number;
+    shippingFactor: number;
+    specialPrice:number;
 }
 
 export interface ProductAttribute {
