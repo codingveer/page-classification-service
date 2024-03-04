@@ -6,7 +6,7 @@ export const production = {
     MY_ACCOUNT: 13500,
     BRAINTREE: 13501,
     ORDER: 13502,
-    ORDER_2: 6002,
+    ORDER_2: 10000,//6002
     QUOTE_2: 10500,
     SEO: 23000,
     ORDER_PROXY: 903000, // 15 mins
@@ -48,7 +48,7 @@ export const production = {
     RESELLER: 6000,
     BLOGS: 6000,
     CATALOG: 6001,
-    CATALOG_2: 6002,
+    CATALOG_2: 10000,//6002
     MY_ACCOUNT: 13500,
     BRAINTREE: 13501,
     ORDER: 13502,

@@ -22,13 +22,14 @@ export default class ApiService {
       ELASTIC_GATEWAY,
       IS_BOT,
     } = process.env;
+    console.log("ELASTIC_GATEWAY :",ELASTIC_GATEWAY)
 
     this.domain = null;
     this.http = this._getClient();
     this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
     this.securedUrl = `${SECURE_URL_GATEWAY}`;
     this.headers = { apiKey: API_GATEWAY_KEY };
-    this.elasticUrl = `${ELASTIC_GATEWAY}`;
+    this.elasticUrl = `http://localhost:8005`;
     this.isBot = IS_BOT === '1';
   }
 

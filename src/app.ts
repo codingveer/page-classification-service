@@ -12,6 +12,7 @@ import preloadMiddleware from './utils/shared/preload'
 import response from './utils/shared/response'
 import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
+import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
 
 async function buildApp (): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -69,6 +70,7 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(compositeSearchRoute);
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
+    app.register(compositeSeoRoute);
 
     return app
 }
