@@ -37,7 +37,7 @@ export default class Page extends SeoApiService {
    * @returns {Object<Promise>}
    */
   getData(uri, tid) {
-    const params = {
+    const params: any = {
       site: this.getDomain(),
       request_url: uri,
       tid,

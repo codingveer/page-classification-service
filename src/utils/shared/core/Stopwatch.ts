@@ -1,4 +1,6 @@
 export default class Stopwatch {
+  _time: any;
+
   /**
    * Create instance of Stopwatch.
    */

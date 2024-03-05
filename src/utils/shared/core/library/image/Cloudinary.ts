@@ -3,12 +3,8 @@ import BaseFormatter from './BaseFormatter';
 import { ApiError } from '../../../errors';
 
 export default class Cloudinary extends BaseFormatter {
-
-  helper: any;
-  http: any;
-
   /** @inheritdoc */
-  url(text, domain, opts = {}) {
+  url(text, domain, opts: any = {}) {
     if (!this.helper.isString(text)) {
       return null;
     }

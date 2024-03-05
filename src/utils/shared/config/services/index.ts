@@ -6,6 +6,7 @@ import cache from './cache';
 import operationKeys from './operation-keys';
 // import overrides from './overrides';
 // import pages from './pages';
+// @ts-ignore
 import searchParams from './search-params';
 import urls from './urls';
 // import widgets from './widgets';

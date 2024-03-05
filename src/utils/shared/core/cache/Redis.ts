@@ -13,6 +13,10 @@ export class RedisError extends Error {
   }
 }
 export default class Redis extends CacheClient {
+  client: any;
+  prefix: string;
+  _closed: boolean;
+
   /**
    * Create Redis cache client instance.
    *
@@ -34,7 +38,7 @@ export default class Redis extends CacheClient {
    * @returns {Object}
    */
   _create(options) {
-    const opts = {
+    const opts: any = {
       store: redis,
       host: options.host,
       port: options.port,
@@ -45,7 +49,7 @@ export default class Redis extends CacheClient {
       opts.password = options.password;
     }
 
-    const cache = manager.caching(opts);
+    const cache: any = manager.caching(opts);
     const client = cache.store.getClient();
 
     client.on('ready', () => {

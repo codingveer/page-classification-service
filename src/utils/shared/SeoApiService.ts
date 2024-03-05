@@ -48,7 +48,7 @@ export default class SeoApiService extends ApiService {
       return new ApiError('Payload is empty please check the parameters.');
     }
 
-    let result = {};
+    let result: any = {};
 
     if (resultKey instanceof Array) {
       const res = data._payload.result;
@@ -83,7 +83,7 @@ export default class SeoApiService extends ApiService {
   _extractStaticContentData(results) {
     // Get Static Pages
     if (typeof results.data.PolicyDescription !== 'undefined') {
-      const staticContents = {
+      const staticContents: any = {
         text: results.data.PolicyDescription,
       };
 
@@ -101,7 +101,7 @@ export default class SeoApiService extends ApiService {
 
     // Get Contents
     if (typeof results.data.block !== 'undefined') {
-      const data = {
+      const data: any = {
         makes: null,
         brands: null,
         parts: null,

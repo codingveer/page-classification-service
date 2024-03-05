@@ -1,4 +1,7 @@
 export default class ApiError extends Error {
+  code: any;
+  status: any;
+
   /**
    * Overrides default Error constructor to
    * add our custom "code" and http "status" property.

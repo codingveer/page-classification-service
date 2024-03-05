@@ -54,6 +54,7 @@ export default class CategoryTransformer {
       const sub: any = { text: name };
 
       sub.link = `/${seoEncode(name)}`;
+      // @ts-ignore
       sub.categories = this._transformCategories(set, name, domain, maxResult);
 
       result.push(sub);

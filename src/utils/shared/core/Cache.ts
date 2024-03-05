@@ -5,6 +5,7 @@ import config from '../config/cache';
 
 export class Cache {
 
+  client: any;
   _drivers: any;
   _createdClients: any;
 
@@ -192,7 +193,7 @@ export class Cache {
    */
   forgetByPattern(pattern = '*', host) {
     if (host) {
-      return this.getClient(host).forgetByPattern(pattern);
+      return this.getClient().forgetByPattern(pattern);
     }
 
     return this.getClient().forgetByPattern(pattern);

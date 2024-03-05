@@ -4,17 +4,13 @@ import BaseFormatter from './BaseFormatter';
 import { ApiError } from '../../../errors';
 
 export default class Scene7 extends BaseFormatter {
-
-  helper: any;
-  http: any;
-
   /** @inheritdoc */
-  url(text, domain, opts = {}) {
+  url(text, domain?, opts: any = {}) {
     if (!this.helper.isString(text)) {
       return null;
     }
 
-    const query = { defaultImage: 'noimage' };
+    const query: any = { defaultImage: 'noimage' };
     const baseUrl = this.helper.getImageBaseUrl(domain);
     const { width, height } = opts;
 

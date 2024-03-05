@@ -4,6 +4,9 @@ import { isString } from 'lodash';
 import { encodeToLower, getImageBaseUrl } from '../../helpers';
 
 export default class BaseFormatter {
+  helper: { isString: any; encodeToLower: (text: any) => string; getImageBaseUrl: (domain: any) => string; };
+  http: axios.AxiosInstance;
+  
   /**
    * Create BaseFormatter instance.
    */

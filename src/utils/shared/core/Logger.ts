@@ -5,8 +5,8 @@ const DEBUG = process.env.NODE_ENV !== 'production';
 
 class Logger {
 
-  logger: any;
-  logTransports: any;
+  static logger: any;
+  static logTransports: any;
 
   /**
    * Instance getter for the logger

@@ -11,6 +11,13 @@ import CategoryTransformer from '../shared/transformers/CategoryTransformer';
 import Vehicle from './Vehicle';
 
 export default class Seo extends SeoApiService {
+  cache: any;
+  vehicleTransformer: VehicleTransformer;
+  brandsTransformer: BrandTransformer;
+  seoTransformer: SeoTransformer;
+  categoryTransformer: CategoryTransformer;
+  vehicles: Vehicle
+
   /** @interitdoc */
   constructor() {
     super();
@@ -21,6 +28,7 @@ export default class Seo extends SeoApiService {
     this.seoTransformer = new SeoTransformer();
     this.categoryTransformer = new CategoryTransformer();
     this.vehicles = new Vehicle();
+    // @ts-ignore
     this.http = this._getClient(TIMEOUTS.CATALOG_2);
   }
 
@@ -125,7 +133,7 @@ export default class Seo extends SeoApiService {
    *
    * @returns {Object<Promise>}
    */
-  _getTopItems(limit, pageType, transformer, pageAttr) {
+  _getTopItems(limit, pageType, transformer, pageAttr?) {
     const domain = this.getDomain();
 
     return this._get(

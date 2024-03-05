@@ -6,8 +6,6 @@ import { urls, cache } from '../shared/config/services';
 import operationKeys from '../shared/config/services/operation-keys';
 import CatalogTransformer from '../shared/transformers/CatalogTransformer';
 import CacheInstance from '../shared/core/Cache';
-import seoHandler from '../../modules/seo/seo.service';
-
 
 export default class Catalog extends SeoApiService {
 
@@ -21,6 +19,7 @@ export default class Catalog extends SeoApiService {
     super();
 
     this.catalogTransformer = new CatalogTransformer();
+    // @ts-ignore
     this.http = this._getClient(TIMEOUTS.CATALOG_2);
     this.cache = CacheInstance;
   }

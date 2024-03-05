@@ -358,7 +358,7 @@ class Formatter {
    *
    * @return array
    */
-  mapSingle(collection, key, domain, options) {
+  mapSingle(collection, key, domain, options?) {
     const self = this;
     const parts = [];
     const urlPrefix = _.get(options, 'url.prefix', '');
