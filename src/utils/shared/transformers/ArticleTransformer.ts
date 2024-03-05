@@ -1,10 +1,10 @@
 import {
     template, set, slice, get, pick, map, split, size, clone, each, replace, indexOf, trim,
   } from 'lodash';
-  import { templates as imageTemplates } from '../../shared/config/services/articles';
-  import { desktopTemplates as desktopImageTemplates } from '../../shared/config/services/heroshot';
-  import { mobileTemplates as mobileImageTemplates } from '../../shared/config/services/heroshot-mobile';
-  import { cloudTemplates as cloudImageTemplates } from '../../shared/config/services/cloud';
+  import { templates as imageTemplates } from '../../shared/configs/services/articles';
+  import { desktopTemplates as desktopImageTemplates } from '../../shared/configs/services/heroshot';
+  import { mobileTemplates as mobileImageTemplates } from '../../shared/configs/services/heroshot-mobile';
+  import { cloudTemplates as cloudImageTemplates } from '../../shared/configs/services/cloud';
   
   export default class ArticleTranformer {
     pageTypes: any;

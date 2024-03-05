@@ -1,6 +1,6 @@
 import _ from 'lodash';
 import { ApiError } from './errors';
-import errors from './config/errors';
+import errors from './configs/errors';
 import { makeError } from './errors/make';
 import ApiService from './ApiService';
 

@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import Redis from './cache/Redis';
 import Null from './cache/Null';
-import config from '../config/cache';
+import config from '../configs/cache';
 
 export class Cache {
 

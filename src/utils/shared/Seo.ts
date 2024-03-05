@@ -1,9 +1,9 @@
 import queryString from 'qs';
 import CacheInstance from '../shared/core/Cache';
-import TIMEOUTS from '../shared/config/timeouts';
+import TIMEOUTS from '../shared/configs/timeouts';
 import SeoApiService from './SeoApiService';
-import urls from '../shared/config/services/urls';
-import { operationKeys, cache } from '../shared/config/services';
+import urls from '../shared/configs/services/urls';
+import { operationKeys, cache } from '../shared/configs/services';
 import VehicleTransformer from '../shared/transformers/VehicleTransformer';
 import BrandTransformer from '../shared/transformers/BrandTransformer';
 import SeoTransformer from '../shared/transformers/SeoTransformer';

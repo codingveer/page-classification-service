@@ -1,7 +1,7 @@
 import { forEach, isUndefined, pick } from 'lodash';
 import HTTP from 'http-status-codes';
 import ApiError from './classes/ApiError';
-import errors from '../config/errors';
+import errors from '../configs/errors';
 import NoResultError from './classes/NoResultError';
 import Logger from '../core/Logger';
 

@@ -1,4 +1,4 @@
-import serviceRoute from '../../../config/services/urls';
+import serviceRoute from '../../../configs/services/urls';
 import { CustomError } from './CustomError';
 
 

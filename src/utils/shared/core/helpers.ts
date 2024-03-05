@@ -6,7 +6,7 @@ import {
   toString,
   replace,
 } from 'lodash';
-import { VEHICLE_PARAMS, FILTER_PARAMS } from '../config/services/search-params';
+import { VEHICLE_PARAMS, FILTER_PARAMS } from '../configs/services/search-params';
 
 import {
   ApiError,

@@ -1,7 +1,7 @@
 import { plural } from 'pluralize';
 import ApiService from './ApiService';
-import TIMEOUTS from '../shared/config/timeouts';
-import urls  from '../shared/config/services/urls';
+import TIMEOUTS from '../shared/configs/timeouts';
+import urls  from '../shared/configs/services/urls';
 import MetaTransformer from './MetaTransformer';
 
 export default class Meta extends ApiService {

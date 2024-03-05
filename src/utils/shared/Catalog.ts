@@ -1,9 +1,9 @@
 import { _ } from 'lodash';
 import queryString from 'qs';
 import SeoApiService from './SeoApiService';
-import TIMEOUTS from '../shared/config/timeouts';
-import { urls, cache } from '../shared/config/services';
-import operationKeys from '../shared/config/services/operation-keys';
+import TIMEOUTS from '../shared/configs/timeouts';
+import { urls, cache } from '../shared/configs/services';
+import operationKeys from '../shared/configs/services/operation-keys';
 import CatalogTransformer from '../shared/transformers/CatalogTransformer';
 import CacheInstance from '../shared/core/Cache';
 
@@ -38,7 +38,7 @@ export default class Catalog extends SeoApiService {
       const transform = this._transformerWithImage(this.catalogTransformer, 'getListing');
       const query = `op=${pageType}`;
 
-      this._getELS(this.elasticUrl, urls.ELS_LISTING, query, transform)
+      this._getELS("http://localhost:8005", urls.ELS_LISTING, query, transform)
         .then(result => resolve(result))
         .catch(error => reject(error));
     });

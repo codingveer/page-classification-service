@@ -9,8 +9,8 @@ import {
 } from 'http-status-codes';
 import CacheInstance from '../shared/core/Cache';
 import SeoApiService from './SeoApiService';
-import TIMEOUTS from '../shared/config/timeouts';
-import { urls, cache } from '../shared/config/services';
+import TIMEOUTS from '../shared/configs/timeouts';
+import { urls, cache } from '../shared/configs/services';
 import PageTransformer from '../shared/transformers/PageTransformer';
 import { PageError } from '../shared/errors/classes/api';
 import Logger from '../shared/core/Logger';
