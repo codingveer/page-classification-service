@@ -1,6 +1,4 @@
 import  ConstructorIOClient from '@constructor-io/constructorio-node';
-import { UserParameters } from '@constructor-io/constructorio-node/src/types';
-import { networkInterfaces } from 'os';
 const constructorIO = new ConstructorIOClient({
     apiKey: 'key_4rqb86yvgWiFMTWA',
 });
