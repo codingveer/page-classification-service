@@ -35,7 +35,7 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                 return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
             } else { 
                 const Topcategories: TopLevelCategoires[]=[]
-                 res.children?.forEach(topcategory => {
+                res.children?.forEach(topcategory => {
                     const categories: Categoires[] = topcategory.children.map(subcategory => {
                         return {
                             text: subcategory.display_name,

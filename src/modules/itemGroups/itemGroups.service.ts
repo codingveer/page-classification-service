@@ -5,7 +5,6 @@ import { constructorInstance } from "../../utils/helpers/constructorInstance";
 const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
     try{
         const key  = process.env.CONSTRUCTOR_API_KEY
-        console.log(key)
         const coInstance = constructorInstance(key);
         const constructorData = await coInstance.browse.getBrowseGroups({
             filters: {
