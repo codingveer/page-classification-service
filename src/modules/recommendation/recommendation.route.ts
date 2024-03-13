@@ -8,10 +8,10 @@ import { recommendationOptions } from './recommendation.options';
  * @param options 
  * @param done 
  */
-const seoRoute = (fastify: FastifyInstance, options: RouteOptions, done: () => void): void => {
-    fastify.get('/recommendation/:podname', recommendationOptions)
+const recommendationRoute = (fastify: FastifyInstance, options: RouteOptions, done: () => void): void => {
+    fastify.get('/recommendation/:podName', recommendationOptions);
 
     done()
 }
 
-export default seoRoute;
+export default recommendationRoute;

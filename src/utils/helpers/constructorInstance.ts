@@ -1,12 +1,20 @@
-import  ConstructorIOClient from '@constructor-io/constructorio-node';
+import ConstructorIOClient from '@constructor-io/constructorio-node';
 
 const constructorIO = new ConstructorIOClient({
     apiKey: 'key_4rqb86yvgWiFMTWA',
 });
 
-export const constructorInstance =(apiKey?: string) => {
+export const constructorInstance = (
+    apiKey: string,
+    apiToken: string,
+    securityToken: string,
+    serviceUrl?: string
+) => {
     const CIO = new ConstructorIOClient({
-        apiKey: apiKey ||'key_4rqb86yvgWiFMTWA',
+        apiKey: apiKey || 'key_4rqb86yvgWiFMTWA',
+        apiToken,
+        securityToken,
+        serviceUrl: serviceUrl || 'https://ac.cnstrc.com'
     });
     return CIO
 }
