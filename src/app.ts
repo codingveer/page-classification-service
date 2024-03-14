@@ -8,6 +8,7 @@ import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
 import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
+import recommendationRoute from './modules/recommendation/recommendation.route'
 import qs from 'qs'
 
 async function buildApp (): Promise<FastifyInstance> {
@@ -46,6 +47,9 @@ async function buildApp (): Promise<FastifyInstance> {
         origin: "*"
     })
 
+    // Register the fastify-cookie plugin
+    app.register(require('fastify-cookie'));
+
     // Register routes
     app.get('/', (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
@@ -57,6 +61,7 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(searchRoute);
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
+    app.register(recommendationRoute);
 
     return app
 }
