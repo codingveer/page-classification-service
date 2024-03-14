@@ -8,7 +8,6 @@ import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
 import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
-import recommendationRoute from './modules/recommendation/recommendation.route'
 import qs from 'qs'
 
 async function buildApp (): Promise<FastifyInstance> {
@@ -58,7 +57,6 @@ async function buildApp (): Promise<FastifyInstance> {
     app.register(searchRoute);
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
-    app.register(recommendationRoute);
 
     return app
 }
