@@ -4,7 +4,7 @@ import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
     try{
-        const key  = process.env.CONSTRUCTOR_API_KEY
+        const key  = process.env.CONSTRUCTOR_API_KEY||''
         const coInstance = constructorInstance(key);
         const constructorData = await coInstance.browse.getBrowseGroups({
             filters: {
