@@ -5,9 +5,9 @@ const constructorIO = new ConstructorIOClient({
 });
 
 export const constructorInstance = (
-    apiKey: string,
-    apiToken: string,
-    securityToken: string,
+    apiKey: string | undefined,
+    apiToken?: string,
+    securityToken?: string,
     serviceUrl?: string
 ) => {
     const CIO = new ConstructorIOClient({

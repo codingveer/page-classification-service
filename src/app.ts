@@ -47,6 +47,9 @@ async function buildApp (): Promise<FastifyInstance> {
         origin: "*"
     })
 
+    // Register the fastify-cookie plugin
+    app.register(require('fastify-cookie'));
+
     // Register routes
     app.get('/', (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
