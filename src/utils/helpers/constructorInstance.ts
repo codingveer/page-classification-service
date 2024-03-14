@@ -4,17 +4,12 @@ const constructorIO = new ConstructorIOClient({
     apiKey: 'key_4rqb86yvgWiFMTWA',
 });
 
-export const constructorInstance = (
-    apiKey: string | undefined,
-    apiToken?: string,
-    securityToken?: string,
-    serviceUrl?: string
-) => {
+export const constructorInstance = (    apiKey: string) => {
     const CIO = new ConstructorIOClient({
-        apiKey: apiKey || 'key_4rqb86yvgWiFMTWA',
-        apiToken,
-        securityToken,
-        serviceUrl: serviceUrl || 'https://ac.cnstrc.com'
+        apiKey,
+        apiToken: apiKey,
+        securityToken: process.env.CONSTRUCTOR_SECURITY_TOKEN,
+        serviceUrl: process.env.CONSTRUCTOR_SERVICE_URL
     });
     return CIO
 }
