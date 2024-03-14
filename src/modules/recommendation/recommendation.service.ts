@@ -13,10 +13,46 @@ const recommendationHandler = async (
         Params: IRecommendationRequestParams
     }>,
 ): Promise<object> => {
-    const { podName } = req.params;
-    
-    const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY);
-    const constructorData = await CIO.recommendations.getRecommendations(podName)
+
+    const {
+        userId = '',
+        term = '',
+        itemId = '',
+        strategy,
+        filterName = '',
+        filterValue = ''
+    } = req.query
+
+    const {
+        CONSTRUCTOR_PROD_API_KEY: apiKey = '',
+        SECURITY_TOKEN: securityToken = '',
+        SERIVCE_URL: serviceUrl = ''
+    } = process.env;
+
+    const CIO = constructorInstance(
+        apiKey,
+        securityToken,
+        serviceUrl
+    );
+
+   
+    const {
+        ConstructorioID_client_id,
+        ConstructorioID_session_id
+    } = req.cookies;
+
+    console.log("cookies : ", req.cookies)
+
+    const userParameters = {
+        sessionId: parseInt(ConstructorioID_session_id),
+        clientId: ConstructorioID_client_id,
+        userId: userId,
+        userIp: req.ip,
+        userAgent: req.headers['user-agent']
+    }
+    const constructorData = await CIO.recommendations.getRecommendations(
+        req.params.podName, { section: 'Products' }, userParameters
+    )
 
     return constructorData
 }
