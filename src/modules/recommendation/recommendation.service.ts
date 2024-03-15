@@ -9,7 +9,6 @@ const recommendationHandler = async (
         Params: IRecommendationRequestParams
     }>,
 ) => {
-
     const {
         ConstructorioID_client_id,
         ConstructorioID_session_id
@@ -28,7 +27,7 @@ const recommendationHandler = async (
     const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(
         req.params.podName,
-        parameters,
+        { ...parameters, numResults: 20 },
         userParameters
     )
 
