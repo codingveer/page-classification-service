@@ -1,7 +1,8 @@
 import recommendationController from "./recommendation.controller"
+import { recommendationSchema } from './recommendation.schema';
 
 const recommendationOptions = {
-    // schema: ,
+    schema: recommendationSchema,
     // preHandler: ,
     handler: recommendationController
 }

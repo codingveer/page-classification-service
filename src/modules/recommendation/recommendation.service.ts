@@ -1,27 +1,14 @@
 import { FastifyRequest } from "fastify";
 import { IRecommendationRequestParams, IRecommendationRequestQS } from "./recommendation.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import { formatResponse, makeFilterParameters } from "./recommendation.helper";
 
-/**
- * 
- * @param req 
- * @returns 
- */
 const recommendationHandler = async (
     req: FastifyRequest<{
         Querystring: IRecommendationRequestQS,
         Params: IRecommendationRequestParams
     }>,
-): Promise<object> => {
-
-    const {
-        userId = '',
-        term = '',
-        itemId = '',
-        strategy,
-        filterName = '',
-        filterValue = ''
-    } = req.query
+) => {
 
     const {
         ConstructorioID_client_id,
@@ -31,17 +18,21 @@ const recommendationHandler = async (
     const userParameters = {
         sessionId: parseInt(ConstructorioID_session_id),
         clientId: ConstructorioID_client_id,
-        userId: userId,
+        userId: req.query.userId || '',
         userIp: req.ip,
         userAgent: req.headers['user-agent']
     }
 
+    const parameters = makeFilterParameters(req.query);
+
     const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(
-        req.params.podName, { section: 'Products' }, userParameters
+        req.params.podName,
+        parameters,
+        userParameters
     )
 
-    return constructorData
+    return formatResponse(constructorData);
 }
 
 export default recommendationHandler;
