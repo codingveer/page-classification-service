@@ -1,11 +1,12 @@
 import { FastifyRequest } from "fastify";
-import constructorIO from "../../utils/helpers/constructorInstance";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
-
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
 const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
     try{
-        const constructorData = await constructorIO.browse.getBrowseGroups({
+        const key  = process.env.CONSTRUCTOR_API_KEY
+        const coInstance = constructorInstance(key);
+        const constructorData = await coInstance.browse.getBrowseGroups({
             filters: {
                 group_id: req.query.topLevel
             },

@@ -1,12 +1,15 @@
-import  ConstructorIOClient from '@constructor-io/constructorio-node';
+import ConstructorIOClient from '@constructor-io/constructorio-node';
 
 const constructorIO = new ConstructorIOClient({
     apiKey: 'key_4rqb86yvgWiFMTWA',
 });
 
-export const constructorInstance =(apiKey?: string) => {
+export const constructorInstance = (    apiKey: string) => {
     const CIO = new ConstructorIOClient({
-        apiKey: apiKey ||'key_4rqb86yvgWiFMTWA',
+        apiKey,
+        apiToken: apiKey,
+        securityToken: process.env.CONSTRUCTOR_SECURITY_TOKEN,
+        serviceUrl: process.env.CONSTRUCTOR_SERVICE_URL
     });
     return CIO
 }
