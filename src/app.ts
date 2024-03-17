@@ -55,7 +55,7 @@ async function buildApp (): Promise<FastifyInstance> {
         response(request, reply, done)
         preloadMiddleware(request, reply, done)
         done();
-      });
+    });
 
     // Register routes
     app.get('/', (req, reply) => {

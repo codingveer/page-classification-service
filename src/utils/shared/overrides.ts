@@ -31,5 +31,5 @@ export default {
     anonymous: 'anonymous',
     accesstoken: 'access_token',
     buffereta: 'buffereta',
-  };
+};
   

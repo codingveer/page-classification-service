@@ -122,7 +122,7 @@ function customMethods() {
             let responseStatus = HTTP.OK;
             const { data, errors } = result;
 
-            let dataNode = data || {};
+            const dataNode = data || {};
             const nodeCount = Object.keys(dataNode).length;
             const errorCount = (errors && errors.length) || 0;
 
@@ -199,7 +199,7 @@ function customMethods() {
 // Add custom response methods
 export default (request, response, next) => {
     Object.assign(response, customMethods());
-// debugger
+    // debugger
     const { query } = request;
 
     // record debug data when debug is enabled.

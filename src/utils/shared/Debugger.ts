@@ -4,8 +4,8 @@ class Debugger {
      * Create debugger instance.
      */
     constructor() {
-      this.reset();
-      this._data
+        this.reset();
+        this._data
     }
   
     /**
@@ -17,10 +17,10 @@ class Debugger {
      * @returns {Debugger}
      */
     collect(data) {
-      // Shallow merge
-      this._data = { ...this._data, ...data };
+        // Shallow merge
+        this._data = { ...this._data, ...data };
   
-      return this;
+        return this;
     }
   
     /**
@@ -29,9 +29,9 @@ class Debugger {
      * @returns {Debugger}
      */
     reset() {
-      this._data = {};
+        this._data = {};
   
-      return this;
+        return this;
     }
   
     /**
@@ -41,9 +41,9 @@ class Debugger {
      * @returns {Object}
      */
     data() {
-      return this._data;
+        return this._data;
     }
-  }
+}
   
-  export default new Debugger();
+export default new Debugger();
   

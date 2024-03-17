@@ -5,16 +5,16 @@ import ShippingOptions from './shippingOptions.helper';
 export default class ShippingOptionsController extends BaseController {
     shippingOptions: any;
     authentication: any;
-  /**
+    /**
    * Create controller instance.
    */
-  constructor() {
-    super();
-    this.shippingOptions = new ShippingOptions();
+    constructor() {
+        super();
+        this.shippingOptions = new ShippingOptions();
     // this.authentication = new Authentication();
-  }
+    }
 
-  /**
+    /**
    * Function to get default option set.
    *
    * @param {Object} request
@@ -22,26 +22,26 @@ export default class ShippingOptionsController extends BaseController {
    *
    * @return {Object} response
    */
-  async getEstimatedDeliveryDates(request, response) {
-    const { authentication } = this;
-    const parameters = {
-      ...response.locals,
-    };
-    // const orderId = await authentication.getOrderId(parameters);
-    // this.shippingOptions.setOrderId(orderId);
-    const result = await this.shippingOptions.getEstimatedDeliveryDates(request.query);
+    async getEstimatedDeliveryDates(request, response) {
+        const { authentication } = this;
+        const parameters = {
+            ...response.locals,
+        };
+        // const orderId = await authentication.getOrderId(parameters);
+        // this.shippingOptions.setOrderId(orderId);
+        const result = await this.shippingOptions.getEstimatedDeliveryDates(request.query);
 
-    return response.withData(result);
-  }
+        return response.withData(result);
+    }
 
-//   async getEstimatedDeliveryDatesInBatch(request, response) {
-//     const { authentication } = this;
-//     const parameters = {
-//       ...response.locals,
-//     };
-//     const orderId = await authentication.getOrderId(parameters);
-//     this.shippingOptions.setOrderId(orderId);
-//     const result = await this.shippingOptions.getEstimatedDeliveryDatesInBatch(request.body);
+    //   async getEstimatedDeliveryDatesInBatch(request, response) {
+    //     const { authentication } = this;
+    //     const parameters = {
+    //       ...response.locals,
+    //     };
+    //     const orderId = await authentication.getOrderId(parameters);
+    //     this.shippingOptions.setOrderId(orderId);
+    //     const result = await this.shippingOptions.getEstimatedDeliveryDatesInBatch(request.body);
 
 //     return response.withData(result);
 //   }

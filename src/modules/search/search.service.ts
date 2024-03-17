@@ -4,7 +4,7 @@ import constructorIO from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 
 const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) => {
-    const resultsPerPage = +(req?.query?.itemsperpage || 15)
+    const resultsPerPage = +(req?.query?.itemperpage || 15)
     const {sortBy, sortOrder} = getSortingDetails(req?.query?.sort);
     const page = +(req?.query?.currentpage || 1)
     const fitmentFilter = req?.query?.vehicle ? createFitmentFilter(req.query.vehicle) : {}

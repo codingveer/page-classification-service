@@ -15,5 +15,5 @@ export default function decode(text = '') {
     src = src.replace(/_/g, ' ');
   
     return src;
-  }
+}
   

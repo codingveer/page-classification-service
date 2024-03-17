@@ -144,6 +144,7 @@ export interface Data {
     value?: string;
     mfrNumber: string;
     isUniversal: string;
+    pricing:  ActualPriceCasing;
 }
 
 
@@ -213,9 +214,9 @@ export interface SortOption {
 
 export interface SearchRequest {
     q: string;
-    refinements?: FacetType; 
+    refinements?: FacetType;
     size?: number;
-    itemsperpage?: string;
+    itemperpage?: string;
     currentpage?: string;
     sort?: string;
     vehicle?: Vehicle
@@ -238,7 +239,7 @@ export interface ItemResponse {
     brand?: string;
     pricing?: Pricing;
     productAttributes?: ProductAttribute[];
-    fitNotes?: Vehicle[] | [] 
+    fitNotes?: Vehicle[] | []
     value?: string;
     mfrNumber?: string;
     isUniversal?: boolean;
@@ -258,10 +259,21 @@ export interface Pricing {
     handling: number;
     listPrice: number;
     saveAmount: number;
-    savePercent:number;
+    savePercent: number;
     shipping: number;
     shippingFactor: number;
-    specialPrice:number;
+    specialPrice: number;
+}
+
+export interface ActualPriceCasing {
+    handling: string;
+    shipping: string;
+    core_price: string;
+    list_price: string;
+    save_amount: number;
+    special_price: string;
+    regular_price: string;
+    shipping_factor: string;
 }
 
 export interface ProductAttribute {
@@ -307,3 +319,11 @@ export enum VehicleFields {
     LITER = 'liter'
 }
 
+export interface Fitnotes {
+    fnotes?: string;
+    engine?: string;
+    submodel?: string;
+    year: string;
+    make: string;
+    model: string;
+}

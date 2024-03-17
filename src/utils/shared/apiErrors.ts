@@ -1,6 +1,6 @@
 export default class ApiError extends Error {
-  code: any;
-  status: any;
+    code: any;
+    status: any;
     /**
      * Overrides default Error constructor to
      * add our custom "code" and http "status" property.
@@ -11,11 +11,11 @@ export default class ApiError extends Error {
      * @param {...any} args default args
      */
     constructor(message, code = 500, status = 500, ...args) {
-      super(message, ...args);
+        super(message, ...args);
   
-      this.code = code;
-      this.status = status;
-      this.name = this.constructor.name;
+        this.code = code;
+        this.status = status;
+        this.name = this.constructor.name;
     }
   
     /**
@@ -24,7 +24,7 @@ export default class ApiError extends Error {
      * @returns {Integer}
      */
     getStatus() {
-      return this.status;
+        return this.status;
     }
   
     /**
@@ -33,7 +33,7 @@ export default class ApiError extends Error {
      * @returns {Integer}
      */
     getCode() {
-      return this.code;
+        return this.code;
     }
-  }
+}
   

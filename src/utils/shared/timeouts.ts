@@ -28,10 +28,10 @@ export const production = {
     INVENTORY: 5001,
     AUTHENTICATION: 5002,
     FORM: {
-      CONTACT_US: 7000,
-      FEEDBACK: 7001,
-      SUBSCRIBE: 7002,
-      LOW_PRICE_GUARANTEE: 7003,
+        CONTACT_US: 7000,
+        FEEDBACK: 7001,
+        SUBSCRIBE: 7002,
+        LOW_PRICE_GUARANTEE: 7003,
     },
     PRODUCT_TOOLS: 5005,
     KITS: 5000,
@@ -42,9 +42,9 @@ export const production = {
     POPULAR_PRODUCTS: 800,
     CUSTOMER_QUESTIONS: 800,
     FEATURE_CONFIG: 1000,
-  };
+};
   
-  export const dev = {
+export const dev = {
     RESELLER: 6000,
     BLOGS: 6000,
     CATALOG: 6001,
@@ -74,10 +74,10 @@ export const production = {
     INVENTORY: 5003,
     AUTHENTICATION: 5004,
     FORM: {
-      CONTACT_US: 7000,
-      FEEDBACK: 7001,
-      SUBSCRIBE: 7002,
-      LOW_PRICE_GUARANTEE: 7003,
+        CONTACT_US: 7000,
+        FEEDBACK: 7001,
+        SUBSCRIBE: 7002,
+        LOW_PRICE_GUARANTEE: 7003,
     },
     PRODUCT_TOOLS: 3000,
     KITS: 5000,
@@ -88,15 +88,15 @@ export const production = {
     POPULAR_PRODUCTS: 800,
     CUSTOMER_QUESTIONS: 800,
     FEATURE_CONFIG: 2000,
-  };
+};
   
-  function getEnvTimeouts() {
+function getEnvTimeouts() {
     if (process.env.NODE_ENV === 'production') {
-      return production;
+        return production;
     }
   
     return dev;
-  }
+}
   
-  export default getEnvTimeouts();
+export default getEnvTimeouts();
   

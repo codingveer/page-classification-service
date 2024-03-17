@@ -12,106 +12,106 @@ const replaceImageFilter = (href, filter) => href && href.replace(/\/image\/uplo
  */
 const preloadHeroshots = (data) => {
     // debugger
-  const banners = [];
-  const widgets = data?.widgets;
-  // debugger
-  const merchandiseBanners = widgets.filter(x => x.widget === 'MerchandiseBanner' && x.aboveFold);
-// debugger
-  merchandiseBanners.forEach((banner) => {
-    const bannerImgs = banner?.apiDetails.sources ?? [];
-    const defaultImage = banner?.apiDetails?.defaultImg;
+    const banners = [];
+    const widgets = data?.widgets;
+    // debugger
+    const merchandiseBanners = widgets.filter(x => x.widget === 'MerchandiseBanner' && x.aboveFold);
+    // debugger
+    merchandiseBanners.forEach((banner) => {
+        const bannerImgs = banner?.apiDetails.sources ?? [];
+        const defaultImage = banner?.apiDetails?.defaultImg;
 
-    bannerImgs.forEach(
-      (imgObj) => {
-        // @see This is a replicated function from FE (MerchandiseBanner) for
-        //  generating DPR values
-        const minW = imgObj.minWidth ? `(min-width: ${imgObj.minWidth})` : '';
-        const maxW = imgObj.maxWidth ? `(max-width: ${imgObj.maxWidth})` : '';
-        const media = `${minW}${maxW}(min-resolution: dprdppx), ${minW}${
-          maxW}(-webkit-min-device-pixel-ratio: dpr)`;
+        bannerImgs.forEach(
+            (imgObj) => {
+                // @see This is a replicated function from FE (MerchandiseBanner) for
+                //  generating DPR values
+                const minW = imgObj.minWidth ? `(min-width: ${imgObj.minWidth})` : '';
+                const maxW = imgObj.maxWidth ? `(max-width: ${imgObj.maxWidth})` : '';
+                const media = `${minW}${maxW}(min-resolution: dprdppx), ${minW}${
+                    maxW}(-webkit-min-device-pixel-ratio: dpr)`;
 
-        [1, 2, 3].forEach((dpr: any) => {
-          const preloadData: any = {
-            href: imgObj.image.replace('dpr_auto', `dpr_${dpr}`),
-            as: 'image',
-            media: media.replace(/dpr/g, dpr),
-          };
+                [1, 2, 3].forEach((dpr: any) => {
+                    const preloadData: any = {
+                        href: imgObj.image.replace('dpr_auto', `dpr_${dpr}`),
+                        as: 'image',
+                        media: media.replace(/dpr/g, dpr),
+                    };
 
-          if (isCrossOrigin(imgObj.image)) {
-            preloadData.crossOrigin = 'anonymous';
-          }
-          banners.push(preloadData);
-        });
-      },
-    );
+                    if (isCrossOrigin(imgObj.image)) {
+                        preloadData.crossOrigin = 'anonymous';
+                    }
+                    banners.push(preloadData);
+                });
+            },
+        );
 
 
-    if (defaultImage && banners.length === 0) {
-      // Make sure to check if there's no existing media sources available to
-      // avoid too much preload
-      const preloadData: any = {
-        href: defaultImage,
-        as: 'image',
-      };
+        if (defaultImage && banners.length === 0) {
+            // Make sure to check if there's no existing media sources available to
+            // avoid too much preload
+            const preloadData: any = {
+                href: defaultImage,
+                as: 'image',
+            };
 
-      if (isCrossOrigin(defaultImage)) {
-        preloadData.crossOrigin = 'anonymous';
-      }
-      banners.push(preloadData);
-    }
-  });
+            if (isCrossOrigin(defaultImage)) {
+                preloadData.crossOrigin = 'anonymous';
+            }
+            banners.push(preloadData);
+        }
+    });
 
-  return banners;
+    return banners;
 };
 
 const preloadCarousel = (data) => {
     // debugger
-  const banners = [];
-  const widgets = data?.widgets || [];
-  const merchandiseBanners = widgets.filter(x => x.widget === 'Home/RightParts' && x.aboveFold);
-  // debugger
-  merchandiseBanners.forEach((banner) => {
-    const bannerImgs = banner?.apiDetails?.images ?? [];
-    const defaultImage = banner?.apiDetails.default;
+    const banners = [];
+    const widgets = data?.widgets || [];
+    const merchandiseBanners = widgets.filter(x => x.widget === 'Home/RightParts' && x.aboveFold);
+    // debugger
+    merchandiseBanners.forEach((banner) => {
+        const bannerImgs = banner?.apiDetails?.images ?? [];
+        const defaultImage = banner?.apiDetails.default;
 
-    bannerImgs.forEach(
-      (imgObj) => {
-        const minW = imgObj.minWidth ? `(min-width: ${imgObj.minWidth}px)` : '';
-        const maxW = imgObj.maxWidth ? `(max-width: ${imgObj.maxWidth}px)` : '';
-        const media = `${minW}${(minW && maxW && ' and ') || ''}${maxW}`;
+        bannerImgs.forEach(
+            (imgObj) => {
+                const minW = imgObj.minWidth ? `(min-width: ${imgObj.minWidth}px)` : '';
+                const maxW = imgObj.maxWidth ? `(max-width: ${imgObj.maxWidth}px)` : '';
+                const media = `${minW}${(minW && maxW && ' and ') || ''}${maxW}`;
 
-        if (imgObj.url && /^data:/g.test(imgObj.url)) return;
+                if (imgObj.url && /^data:/g.test(imgObj.url)) return;
 
-        const preloadData: any = {
-          href: imgObj.url,
-          as: 'image',
-          media,
-        };
+                const preloadData: any = {
+                    href: imgObj.url,
+                    as: 'image',
+                    media,
+                };
 
-        if (isCrossOrigin(imgObj.url)) {
-          preloadData.crossOrigin = 'anonymous';
+                if (isCrossOrigin(imgObj.url)) {
+                    preloadData.crossOrigin = 'anonymous';
+                }
+                banners.push(preloadData);
+            },
+        );
+
+
+        if (defaultImage && banners.length === 0) {
+            // Make sure to check if there's no existing media sources available to
+            // avoid too much preload
+            const preloadData: any = {
+                href: defaultImage,
+                as: 'image',
+            };
+
+            if (isCrossOrigin(defaultImage)) {
+                preloadData.crossOrigin = 'anonymous';
+            }
+            banners.push(preloadData);
         }
-        banners.push(preloadData);
-      },
-    );
+    });
 
-
-    if (defaultImage && banners.length === 0) {
-      // Make sure to check if there's no existing media sources available to
-      // avoid too much preload
-      const preloadData: any = {
-        href: defaultImage,
-        as: 'image',
-      };
-
-      if (isCrossOrigin(defaultImage)) {
-        preloadData.crossOrigin = 'anonymous';
-      }
-      banners.push(preloadData);
-    }
-  });
-
-  return banners;
+    return banners;
 };
 
 /**
@@ -124,36 +124,36 @@ const preloadCarousel = (data) => {
  */
 const preloadStatic = (data) => {
     // debugger
-  const banners = [];
-  const { contents, widgets = [], pageType } = data;
-  const PRELOAD_ST_PAGES = ['st_about'];
-  const hasStaticContentWidget = (widgets.filter(x => x.widget === 'staticPages/MainSection' && x.aboveFold)).length > 0;
-  const isStPageEnabled = PRELOAD_ST_PAGES.includes(pageType);
-  // debugger
-  if (!hasStaticContentWidget || !isStPageEnabled) return banners;
+    const banners = [];
+    const { contents, widgets = [], pageType } = data;
+    const PRELOAD_ST_PAGES = ['st_about'];
+    const hasStaticContentWidget = (widgets.filter(x => x.widget === 'staticPages/MainSection' && x.aboveFold)).length > 0;
+    const isStPageEnabled = PRELOAD_ST_PAGES.includes(pageType);
+    // debugger
+    if (!hasStaticContentWidget || !isStPageEnabled) return banners;
 
-  const imageSources = Array.from(
-    contents?.text.match(/<source[^<]+\/>/g)
-  );
+    const imageSources = Array.from(
+        contents?.text.match(/<source[^<]+\/>/g)
+    );
 
-  imageSources.forEach((src: any) => {
-    const media = /media=['"]([^'"]+)/g.exec(src);
-    const srcset = /srcset=['"]([^'"]+)/g.exec(src);
+    imageSources.forEach((src: any) => {
+        const media = /media=['"]([^'"]+)/g.exec(src);
+        const srcset = /srcset=['"]([^'"]+)/g.exec(src);
 
-    if ((media && media[1]) && (srcset && srcset[1])) {
-      const preloadData: any = {
-        href: srcset[1],
-        as: 'image',
-        media: media[1],
-      };
-      if (isCrossOrigin(srcset[1])) {
-        preloadData.crossOrigin = 'anonymous';
-      }
-      banners.push(preloadData);
-    }
-  });
+        if ((media && media[1]) && (srcset && srcset[1])) {
+            const preloadData: any = {
+                href: srcset[1],
+                as: 'image',
+                media: media[1],
+            };
+            if (isCrossOrigin(srcset[1])) {
+                preloadData.crossOrigin = 'anonymous';
+            }
+            banners.push(preloadData);
+        }
+    });
 
-  return banners;
+    return banners;
 };
 
 /**
@@ -166,36 +166,36 @@ const preloadStatic = (data) => {
  */
 const preloadProductImages = (data) => {
     // debugger
-  const preloadList = [];
-  const { productDetails, widgets } = data || {};
-  const { images } = productDetails || {};
-  const primaryImage = images?.length ? images[0] :  {};
-  const hasPDPWrapper = (widgets.filter(x => x.widget === 'Product/WrapperPdp' && x.aboveFold)).length > 0;
-  // debugger
-  const mediaQueries = [ 
-    {
-      size: 600,
-      media: '(max-width: 992px)',
-    },
-    {
-      size: 600,
-      media: '(min-width: 993px)',
-    },
-  ];
+    const preloadList = [];
+    const { productDetails, widgets } = data || {};
+    const { images } = productDetails || {};
+    const primaryImage = images?.length ? images[0] :  {};
+    const hasPDPWrapper = (widgets.filter(x => x.widget === 'Product/WrapperPdp' && x.aboveFold)).length > 0;
+    // debugger
+    const mediaQueries = [ 
+        {
+            size: 600,
+            media: '(max-width: 992px)',
+        },
+        {
+            size: 600,
+            media: '(min-width: 993px)',
+        },
+    ];
 
-  if ((!primaryImage || !primaryImage.img) || !hasPDPWrapper) return preloadList;
+    if ((!primaryImage || !primaryImage.img) || !hasPDPWrapper) return preloadList;
 
-  mediaQueries.forEach(({ size, media }) => {
-    const preloadData = {
-      href: replaceImageFilter(primaryImage.img, `/image/upload/d_noimage.jpg/b_rgb:FFFFFF,c_pad,dpr_auto,f_auto,h_${size},q_auto,w_${size}/v1/images`),
-      as: 'image',
-      media,
-    };
+    mediaQueries.forEach(({ size, media }) => {
+        const preloadData = {
+            href: replaceImageFilter(primaryImage.img, `/image/upload/d_noimage.jpg/b_rgb:FFFFFF,c_pad,dpr_auto,f_auto,h_${size},q_auto,w_${size}/v1/images`),
+            as: 'image',
+            media,
+        };
 
-    preloadList.push(preloadData);
-  });
+        preloadList.push(preloadData);
+    });
 
-  return preloadList;
+    return preloadList;
 };
 
 /**
@@ -204,19 +204,19 @@ const preloadProductImages = (data) => {
  * @returns {Array} Array of preload list
  */
 const preload = (data) => {
-  const preloadList = [];
-  const aggregateFunctions = [
-    preloadHeroshots,
-    preloadCarousel,
-    preloadStatic,
-    preloadProductImages,
-  ];
+    const preloadList = [];
+    const aggregateFunctions = [
+        preloadHeroshots,
+        preloadCarousel,
+        preloadStatic,
+        preloadProductImages,
+    ];
 
-  aggregateFunctions.forEach(
-    preloadFn => (preloadFn(data) || []).map(res => preloadList.push(res)),
-  );
+    aggregateFunctions.forEach(
+        preloadFn => (preloadFn(data) || []).map(res => preloadList.push(res)),
+    );
 
-  return preloadList;
+    return preloadList;
 };
 
 /**
@@ -227,19 +227,19 @@ const preload = (data) => {
  * @param {function} next express Next function
  */
 const preloadMiddleware = (request, response, done) => {
-  const withDataWrapper = withData => (data: any = {}) => {
-    if ('widgets' in data) {
-        data.preload = preload(data);
-    }
+    const withDataWrapper = withData => (data: any = {}) => {
+        if ('widgets' in data) {
+            data.preload = preload(data);
+        }
 
-    return withData(data);
-  };
+        return withData(data);
+    };
 
-  const functionWrap = { withData: withDataWrapper(response.withData.bind(response)) };
+    const functionWrap = { withData: withDataWrapper(response.withData.bind(response)) };
 
-  Object.assign(response, functionWrap);
+    Object.assign(response, functionWrap);
 
-  done()
+    done()
 };
 
 export default preloadMiddleware;
