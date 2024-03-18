@@ -44,7 +44,6 @@ const recommendationSchema = {
                     sku: { type: 'string' },
                     skuStatus: { type: 'string' },
                     team_id: { type: 'number' },
-                    price: { type: 'number' },
                 }
             }
         }
