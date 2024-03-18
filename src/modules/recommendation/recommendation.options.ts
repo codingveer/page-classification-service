@@ -1,10 +1,10 @@
-import queryStringValidator from "./middleware/recommendation.middleware";
+import podNameValidator from "./middleware/recommendation.middleware";
 import recommendationController from "./recommendation.controller"
 import { recommendationSchema } from './recommendation.schema';
 
 const recommendationOptions = {
     schema: recommendationSchema,
-    preHandler: [queryStringValidator],
+    preHandler: [podNameValidator],
     handler: recommendationController
 }
 

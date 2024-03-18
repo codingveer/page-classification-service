@@ -22,7 +22,7 @@ const recommendationHandler = async (
         userAgent: req.headers['user-agent']
     }
 
-    const parameters = makeFilterParameters(req.query);
+    const parameters = makeFilterParameters(req.query, req.params.podName);
 
     const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(

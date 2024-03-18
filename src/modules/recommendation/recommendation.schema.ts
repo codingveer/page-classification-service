@@ -1,12 +1,10 @@
 const recommendationSchema = {
     querystring: {
         type: 'object',
-        required: ['strategy'],
         properties: {
             userId: { type: 'string' },
             term: { type: 'string' },
             itemId: { type: 'string' },
-            strategy: { type: 'string' },
             filterName: { type: 'string' },
             filterValue: { type: 'string' },
         }

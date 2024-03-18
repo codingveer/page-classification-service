@@ -3,18 +3,21 @@ import {
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
-import { IRecommendationRequestQS } from "../recommendation.type";
+import { IRecommendationRequestParams, IRecommendationRequestQS } from "../recommendation.type";
 
-const queryStringValidator = (
-    req: FastifyRequest<{ Querystring: IRecommendationRequestQS }>,
+const podNameValidator = (
+    req: FastifyRequest<{ 
+        Querystring: IRecommendationRequestQS, 
+        Params: IRecommendationRequestParams
+    }>,
     reply: FastifyReply,
     done: DoneFuncWithErrOrRes
 ) => {
-    if (!req.query.strategy || req.query.strategy === "") {
-        reply.code(400).send({ message: "strategy query parameter is missing." });
+    if (!req.params.podName || req.params.podName === "") {
+        reply.code(400).send({ message: "Pod name is missing." });
     }
 
     done();
 };
 
-export default queryStringValidator;
+export default podNameValidator;

@@ -3,18 +3,22 @@ import { IRecommendationRequestQS, Pricing } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 
 const strategiesRequireTerm = [
-    "Query Recommendations"
+    "nomatch_1_query",
 ]
 const strategiesRequireFilters = [
-    "Filtered",
-    "Other products from this category"
+    "search_page_1",
+    "item_page_3"
 ]
 const strategiesRequireItemdids = [
-    "Complementary",
-    "Alternative",
-    "Customers Also Purchased",
-    "Bundles",
-    "You may also like"
+    "pdp_2_comp",
+    "pdp_1_alt",
+    "cart_page_1",
+    "plp_2",
+    "plp_1",
+    "similarskus",
+    "bundles",
+    "item_page_1",
+    "item_page_2"
 ]
 
 export const formatResponse = (constructorData: RecommendationsResponse) => {
@@ -60,28 +64,27 @@ export const validateFilter = (jsonObject: { [key: string]: string }) => {
     }
 }
 
-export const makeFilterParameters = (query: IRecommendationRequestQS) => {
+export const makeFilterParameters = (query: IRecommendationRequestQS, podName: string) => {
     const {
         term = '',
         itemId = '',
-        strategy,
         filterName = '',
         filterValue = ''
     } = query;
 
-    if (strategiesRequireFilters.includes(strategy)) {
+    if (strategiesRequireFilters.includes(podName)) {
         validateFilter({ filterName, filterValue });
         return {
             filters: {
                 [filterName]: filterValue
             }
         };
-    } else if (strategiesRequireTerm.includes(strategy)) {
+    } else if (strategiesRequireTerm.includes(podName)) {
         validateFilter({ term });
         return {
             term: term
         };
-    } else if (strategiesRequireItemdids.includes(strategy)) {
+    } else if (strategiesRequireItemdids.includes(podName)) {
         validateFilter({ itemId });
         return {
             itemIds: itemId
