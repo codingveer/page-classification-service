@@ -10,12 +10,12 @@ const PORT = process.env.PORT ?? 5000
 async function startServer (): Promise<void> {
     const app = await buildApp()
 
-    app.listen({ port: +PORT }, (error) => {
+    app.listen(PORT, '0.0.0.0', (error) => {
         if (error) {
-            app.log.error(error)
-            process.exit(1)
+            app.log.error(error);
+            process.exit(1);
         }
-    })
+    });
 }
 
 startServer()

@@ -18,7 +18,7 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
         ? process.env.CONSTRUCTOR_VEHICLE_API_KEY
         : process.env.CONSTRUCTOR_PROD_API_KEY;
 
-    const CIO = constructorInstance(apiKey);
+    const CIO = constructorInstance(apiKey ?? '');
     let constructorData
     if (req.query.op !== AllowedSeoOpTypes.Make) {
         constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op);
