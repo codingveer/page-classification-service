@@ -51,7 +51,7 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
             return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
         }
     });
-    return resultValues?.length ?  resultValues[0] : {}; 
+    return resultValues?.length ? resultValues[0] : [];
 };
 
 const seoEncode = (content = "") => {
