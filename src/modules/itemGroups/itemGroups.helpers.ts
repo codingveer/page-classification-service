@@ -4,7 +4,6 @@ import { IQuerystring, Categoires, TopLevelCategoires,AllowedCategoryKeys } from
 
 const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }>,
     constructorData: GetBrowseResultsResponse) => {
-    try {
         const { topLevel, secondLevel } = req.query
         const imageUrl = "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/";
         const categoryResults: Partial<Group>[] | undefined =
@@ -52,10 +51,7 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                 return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
             }
         });
-        return resultValues[0];
-    } catch (error: any) {
-        throw new Error(error);
-    }
+        return resultValues?.length ? resultValues[0] : [];
 };
 
 const seoEncode = (content = "") => {
