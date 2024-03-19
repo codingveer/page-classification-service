@@ -1,6 +1,7 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
 import { IRecommendationRequestQS, Pricing } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
+import Rtpi from "../../utils/shared/Rtpi"
 
 const strategiesRequireTerm = [
     "nomatch_1_query",
@@ -22,7 +23,8 @@ const strategiesRequireItemdids = [
 ]
 
 export const formatResponse = (constructorData: RecommendationsResponse) => {
-    return constructorData?.response?.results?.map((reccom: Partial<RecommendationsResultType>) => {
+    const rtpi = new Rtpi()
+    const results = constructorData?.response?.results?.map((reccom: Partial<RecommendationsResultType>) => {
         const partNameFacet = reccom?.data?.facets ? reccom.data.facets.find((facet: {name: string, values: string[] }) => facet.name === 'Part') : '';
         const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : 'Mirror';
         const price = reccom?.data?.price ?? ''
@@ -47,6 +49,8 @@ export const formatResponse = (constructorData: RecommendationsResponse) => {
             price: pricing.regularPrice
         }
     })
+
+    // const pricingPromise 
 }
 
 export const validateFilter = (jsonObject: { [key: string]: string }) => {
