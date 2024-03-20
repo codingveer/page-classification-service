@@ -11,7 +11,7 @@ const strategiesRequireFilters = [
     "search_page_1",
     "item_page_3"
 ]
-const strategiesRequireItemdids = [
+const strategiesRequireItemIds = [
     "pdp_2_comp",
     "pdp_1_alt",
     "cart_page_1",
@@ -110,7 +110,7 @@ export const makeFilterParameters = (query: IRecommendationRequestQS, podName: s
         return {
             term: term
         };
-    } else if (strategiesRequireItemdids.includes(podName)) {
+    } else if (strategiesRequireItemIds.includes(podName)) {
         validateFilter({ itemId });
         return {
             itemIds: itemId

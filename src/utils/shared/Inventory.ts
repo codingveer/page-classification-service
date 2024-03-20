@@ -44,7 +44,7 @@ export default class Inventory extends ApiService {
                         return reject(
                             {
                                 code: 400,
-                                message: 'Inventory not available.'
+                                message: 'Inventory data not available.'
                             }
                         );
                     }
@@ -56,7 +56,7 @@ export default class Inventory extends ApiService {
                 .catch((error: {code: number, message: string}) => reject(
                     {
                         code:error.code || 405,
-                        message: error.message || 'Price not available.',
+                        message: error.message || 'Inventory data not available.',
                     }
                 ));
         });
