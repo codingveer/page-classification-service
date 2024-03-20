@@ -1,14 +1,14 @@
-import axios from 'axios';
+import axios, { AxiosInstance } from 'axios';
 import { DOMAIN_MAPPINGS } from './domains';
 import Stopwatch from './Stopwatch';
 
 
 export default class ApiService {
     domain: string | null;
-    http: any;
+    http: AxiosInstance;
     baseUrl: string;
     securedUrl: string;
-    headers: any;
+    headers: object;
     /**
    * Create ApiService instance.
    */
@@ -90,17 +90,17 @@ export default class ApiService {
         return client;
     }
 
-      /**
+    /**
    * Set domain for the current class.
    *
    * @param {String} domain
    *
    * @returns {Self}
    */
-  setDomain(domain: string) {
-    this.domain = domain;
+    setDomain(domain: string) {
+        this.domain = domain;
 
-    return this;
-  }
+        return this;
+    }
 
 }

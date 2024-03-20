@@ -1,3 +1,4 @@
+import { PricingResponse, UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
 
@@ -9,7 +10,7 @@ export default class Rtpi extends ApiService {
    *
    * @returns {Object<Promise>}
    */
-    getPrices(productId: string[]) {
+    getPrices(productId: string[]): Promise<UpdatePriceObject> {
         return new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${'/PriceInventory/v1/checkInventories'}`;
             const body = {
@@ -23,7 +24,7 @@ export default class Rtpi extends ApiService {
             };
 
             this.http.post(url, body, options)
-                .then((response: any) => {
+                .then((response: Partial<PricingResponse>) => {
                     const data = response?.data?.data ??  null
                     if (!data) {
                         return reject(
@@ -62,7 +63,7 @@ export default class Rtpi extends ApiService {
         return ids;
     }
 
-    getUpdatedPrices(id: string[], domain: string) {
+    getUpdatedPrices(id: string[], domain: string): Promise<UpdatePriceObject> {
         return this.setDomain(domain).getPrices(id);
-      }
+    }
 }

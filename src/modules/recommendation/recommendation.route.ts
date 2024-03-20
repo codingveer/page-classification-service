@@ -9,7 +9,7 @@ import { recommendationOptions } from './recommendation.options';
  * @param done 
  */
 const recommendationRoute = (fastify: FastifyInstance, options: RouteOptions, done: () => void): void => {
-    fastify.get('/recommendation/:podName', recommendationOptions);
+    fastify.get('/v1/recommendations/:podName', recommendationOptions);
 
     done()
 }

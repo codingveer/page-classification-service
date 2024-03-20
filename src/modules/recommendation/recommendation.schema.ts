@@ -7,6 +7,7 @@ const recommendationSchema = {
             itemId: { type: 'string' },
             filterName: { type: 'string' },
             filterValue: { type: 'string' },
+            itemCount: { type: 'number' }
         }
     },
     response: {

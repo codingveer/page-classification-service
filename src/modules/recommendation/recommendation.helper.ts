@@ -1,7 +1,8 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { IRecommendationRequestQS, Pricing } from "./recommendation.type"
+import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
+import Inventory from "../../utils/shared/Inventory"
 
 const strategiesRequireTerm = [
     "nomatch_1_query",
@@ -22,35 +23,56 @@ const strategiesRequireItemdids = [
     "item_page_2"
 ]
 
-export const formatResponse = (constructorData: RecommendationsResponse) => {
-    const rtpi = new Rtpi()
-    const results = constructorData?.response?.results?.map((reccom: Partial<RecommendationsResultType>) => {
-        const partNameFacet = reccom?.data?.facets ? reccom.data.facets.find((facet: {name: string, values: string[] }) => facet.name === 'Part') : '';
-        const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : 'Mirror';
-        const price = reccom?.data?.price ?? ''
-        const pricing = getPricingDetails(reccom.data?.pricing, price)
-        return {
-            id: reccom.data?.id,
-            title: reccom.value,
-            src: reccom.data?.image_url,
-            pricing,
-            brand: reccom.data?.brand,
-            isClearance: reccom.data?.isClearance ?? 0,
-            isPlBrand: reccom.data?.isPlBrand ?? false,
-            isPla: reccom.data?.isPla ?? false,
-            isUniversal: reccom.data?.isUniversal ?? 0,
-            isVendor: reccom.data?.isVendor ?? false,
-            mfrNumber: reccom.data?.mfrNumber ?? '',
-            productId: reccom.data?.productId ?? '',
-            sku: reccom.data?.sku,
-            skuStatus: reccom.data?.skuStatus ?? '',
-            team_id: reccom.data?.team_id ?? 0,
-            part,
-            price: pricing.regularPrice
+export const formatResponse = async (constructorData: RecommendationsResponse, domain: string, itemCount: number) => {
+    if (!constructorData?.response?.results?.length) {
+        return []
+    }
+
+    const rtpi = new Rtpi();
+    const inventory = new Inventory();
+    const results = constructorData.response.results as Partial<RecommendationsResultType>[]
+    const productIds: string[] = results.map((rec: Partial<RecommendationsResultType>) => {
+        return rec?.data?.id ?? ''
+    });
+
+    const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
+    const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
+    const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
+
+    const finalResponse: RecommendationResponse[] = []
+    results.forEach((rec: Partial<RecommendationsResultType>) => {
+        const currentProductId = rec?.data?.id;
+        const hasInventory = inventoryDetails[currentProductId][0].stock
+        if (hasInventory && finalResponse.length < itemCount - 5) {
+            const data = rec.data
+            const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
+            const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : '';
+            const pricing = getPricingDetails(updatedPricingObject[currentProductId])
+            finalResponse.push(
+                {
+                    id: data?.id,
+                    title: rec.value ?? '',
+                    src: data?.image_url,
+                    pricing,
+                    brand: data?.brand,
+                    isClearance: data?.isClearance ?? 0,
+                    isPlBrand: data?.isPlBrand ?? false,
+                    isPla: data?.isPla ?? false,
+                    isUniversal: data?.isUniversal ?? 0,
+                    isVendor: data?.isVendor ?? false,
+                    mfrNumber: data?.mfrNumber ?? '',
+                    productId: data?.productId ?? '',
+                    sku: data?.sku,
+                    skuStatus: data?.skuStatus ?? '',
+                    team_id: data?.team_id ?? 0,
+                    part,
+                    price: pricing.regularPrice
+                }
+            )
         }
     })
 
-    // const pricingPromise 
+    return finalResponse
 }
 
 export const validateFilter = (jsonObject: { [key: string]: string }) => {
@@ -98,25 +120,24 @@ export const makeFilterParameters = (query: IRecommendationRequestQS, podName: s
     }
 }
 
-export const getPricingDetails = (pricingDetails: Pricing, price: string) => {
-    const regularPrice = +price || 0;
+export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
+    const regularPrice = pricingDetails
+        && pricingDetails.regular_price ? +pricingDetails.regular_price : 0;
     const corePrice = pricingDetails
-    && pricingDetails.core_price ? +pricingDetails.core_price : 0;
+        && pricingDetails.core ? +pricingDetails.core : 0;
     const handling = pricingDetails
-    && pricingDetails.handling ? +pricingDetails.handling : 0;
+        && pricingDetails.handling ? +pricingDetails.handling : 0;
     const listPrice = pricingDetails
-    && pricingDetails.list_price ? +pricingDetails.list_price : 0;
+        && pricingDetails.list_price ? +pricingDetails.list_price : 0;
     const saveAmount = pricingDetails
-    && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const savePercent = pricingDetails
-    && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const shipping = pricingDetails
-    && pricingDetails.shipping ? +pricingDetails.shipping : 0;
-    const shippingFactor = pricingDetails
-    && pricingDetails.shipping_factor ? +pricingDetails.shipping_factor : 0;
+        && pricingDetails.shipping ? +pricingDetails.shipping : 0;
     const specialPrice = pricingDetails
-    && pricingDetails.special_price ? +pricingDetails.special_price : 0;
-  
+        && pricingDetails.special_price ? +pricingDetails.special_price : 0;
+
     return {
         regularPrice,
         corePrice,
@@ -125,7 +146,6 @@ export const getPricingDetails = (pricingDetails: Pricing, price: string) => {
         saveAmount,
         savePercent,
         shipping,
-        shippingFactor,
         specialPrice,
     };
 };

@@ -1,11 +1,10 @@
 export default class Stopwatch {
     // _time: NodeJS.Process["hrtime"] | null |  NodeJS.HRTime
-    _time: any
+    _time: [number, number] | undefined
     /**
      * Create instance of Stopwatch.
      */
     constructor() {
-        this._time = null;
     }
   
     /**
