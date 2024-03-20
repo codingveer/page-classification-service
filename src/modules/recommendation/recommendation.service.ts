@@ -9,14 +9,14 @@ const recommendationHandler = async (
         Params: IRecommendationRequestParams
     }>,
 ) => {
-    // const {
-    //     ConstructorioID_client_id,
-    //     ConstructorioID_session_id
-    // } = req.cookies;
+    const {
+        ConstructorioID_client_id = '',
+        ConstructorioID_session_id = ''
+    } = req.cookies;
 
     const userParameters = {
-        // sessionId: parseInt(ConstructorioID_session_id),
-        // clientId: ConstructorioID_client_id,
+        sessionId: parseInt(ConstructorioID_session_id),
+        clientId: ConstructorioID_client_id,
         userId: req.query.userId || '',
         userIp: req.ip,
         userAgent: req.headers['user-agent']
