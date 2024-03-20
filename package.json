@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json -w",
+    "build": "tsc -p tsconfig.json && mkdir -p dist && cp -r ./src/* ./dist/",
     "dev": "tsc -w & nodemon dist/server.js",
     "test": "tap src/test/index.test.ts",
     "prepare": "husky install",
