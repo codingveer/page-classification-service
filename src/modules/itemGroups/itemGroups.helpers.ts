@@ -1,59 +1,72 @@
 import { FastifyRequest } from "fastify";
 import { Group, GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
-import { IQuerystring, Categoires, TopLevelCategoires,AllowedCategoryKeys } from "./itemGroups.type";
+import { IQuerystring, Categoires, TopLevelCategoires, AllowedCategoryKeys } from "./itemGroups.type";
 
 const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }>,
     constructorData: GetBrowseResultsResponse) => {
-    const { topLevel, secondLevel } = req.query
-    const imageUrl = "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/";
-    const categoryResults: Partial<Group>[] | undefined =
-            constructorData?.response?.groups;
-    const resultValues = categoryResults?.map((res) => {
-        if (topLevel && secondLevel) {
+    try {
+        const { topLevel, secondLevel, vehicle } = req.query
+        const categoryResults: Partial<Group>[] | undefined = constructorData?.response?.groups;
+        const resultValues = categoryResults?.map((res) => {
+            if (topLevel && secondLevel) {
+                let partcategories: Categoires[] = []
 
-            const partcategories: Categoires[]=[]
-            res.children?.forEach(subcategory => {
-                subcategory.children?.forEach(partcategory => {
-                    partcategories.push({
-                        text: partcategory.display_name,
-                        url: "/" + seoEncode(partcategory.display_name),
-                        image: encodeImage(partcategory.display_name, imageUrl)
+                if (vehicle) {
+                    res.children?.forEach(category => {
+                        category.children?.forEach(subcategory => {
+                            if (subcategory.display_name == secondLevel) {
+                                partcategories = (getData(subcategory, partcategories))
+                            }
+                        })
+                    });
+                } else {
+                    partcategories = (getData(res, partcategories))
+                }
+                return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
+            } else if (topLevel) {
+                let categories: Categoires[] = []
+                if (vehicle) {
+                    res.children?.forEach(category => {
+                        if (category.display_name == topLevel) {
+                            categories = (getData(category, categories))
+                        }
                     })
-                })
-            });
-            return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
-        } else if (topLevel) {
-            const categories: Categoires[]= []
-            res.children?.forEach(subcategory => {
-                categories.push({
-                    text: subcategory.display_name,
-                    url: "/" + seoEncode(subcategory.display_name),
-                    image: encodeImage(subcategory.display_name, imageUrl)
+                } else {
+                    categories = (getData(res, categories))
+                }
+                return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
+            } else {
+                const Topcategories: TopLevelCategoires[] = []
+                res.children?.forEach(topcategory => {
+                    let categories: Categoires[] = []
+                    categories = (getData(topcategory, categories))
+                    Topcategories.push({
+                        text: topcategory.display_name,
+                        link: "/" + seoEncode(topcategory.display_name),
+                        categories: categories
+                    });
                 });
-            })
-            return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
-        } else { 
-            const Topcategories: TopLevelCategoires[]=[]
-            res.children?.forEach(topcategory => {
-                const categories: Categoires[] = topcategory.children.map(subcategory => {
-                    return {
-                        text: subcategory.display_name,
-                        url: "/" + seoEncode(subcategory.display_name),
-                        image: encodeImage(subcategory.display_name, imageUrl)
-                    }
-                })
-                Topcategories.push({
-                    text: topcategory.display_name,
-                    url: "/" + seoEncode(topcategory.display_name),
-                    categories: categories
-                });
-            });
-            return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
-        }
-    });
-    return resultValues?.length ? resultValues[0] : [];
-};
 
+                return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
+            }
+        });
+        return resultValues?.length ? resultValues[0] : [];
+    } catch (error: any) {
+        throw new Error(error);
+    }
+};
+const getData = (subcategory: Partial<Group>, partcategories: Categoires[]) => {
+
+    const imageUrl = "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/";
+    subcategory.children?.forEach(partcategory => {
+        partcategories.push({
+            text: partcategory.display_name,
+            link: "/" + seoEncode(partcategory.display_name),
+            image: encodeImage(partcategory.display_name, imageUrl)
+        })
+    })
+    return partcategories;
+}
 const seoEncode = (content = "") => {
     let str = content.toString().trim().toLowerCase();
 

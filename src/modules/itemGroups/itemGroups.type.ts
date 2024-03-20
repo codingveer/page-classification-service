@@ -1,15 +1,20 @@
 export interface IQuerystring {
     topLevel?: string,
-    secondLevel?:string
+    secondLevel?:string,
+    vehicle?: {
+        year: string,
+        make: string,
+        model: string
+    }
 }
 export interface Categoires {
     text: string,
-    url: string,
+    link: string,
     image:string;
 }
 export interface TopLevelCategoires {
     text: string,
-    url: string,
+    link: string,
     categories: Categoires[];
 }
 export enum AllowedCategoryKeys {
