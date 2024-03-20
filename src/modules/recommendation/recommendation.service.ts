@@ -15,8 +15,8 @@ const recommendationHandler = async (
     } = req.cookies;
 
     const userParameters = {
-        sessionId: parseInt(ConstructorioID_session_id),
-        clientId: ConstructorioID_client_id,
+        ...(ConstructorioID_session_id && {sessionId: parseInt(ConstructorioID_session_id)}),
+        ...(ConstructorioID_client_id && {clientId: ConstructorioID_client_id}),
         userId: req.query.userId || '',
         userIp: req.ip,
         userAgent: req.headers['user-agent']
