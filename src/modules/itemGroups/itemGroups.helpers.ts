@@ -4,56 +4,52 @@ import { IQuerystring, Categoires, TopLevelCategoires, AllowedCategoryKeys } fro
 
 const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }>,
     constructorData: GetBrowseResultsResponse) => {
-    try {
-        const { topLevel, secondLevel, vehicle } = req.query
-        const categoryResults: Partial<Group>[] | undefined = constructorData?.response?.groups;
-        const resultValues = categoryResults?.map((res) => {
-            if (topLevel && secondLevel) {
-                let partcategories: Categoires[] = []
+    const { topLevel, secondLevel, vehicle } = req.query
+    const categoryResults: Partial<Group>[] | undefined = constructorData?.response?.groups;
+    const resultValues = categoryResults?.map((res) => {
+        if (topLevel && secondLevel) {
+            let partcategories: Categoires[] = []
 
-                if (vehicle) {
-                    res.children?.forEach(category => {
-                        category.children?.forEach(subcategory => {
-                            if (subcategory.display_name == secondLevel) {
-                                partcategories = (getData(subcategory, partcategories))
-                            }
-                        })
-                    });
-                } else {
-                    partcategories = (getData(res, partcategories))
-                }
-                return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
-            } else if (topLevel) {
-                let categories: Categoires[] = []
-                if (vehicle) {
-                    res.children?.forEach(category => {
-                        if (category.display_name == topLevel) {
-                            categories = (getData(category, categories))
+            if (vehicle) {
+                res.children?.forEach(category => {
+                    category.children?.forEach(subcategory => {
+                        if (subcategory.display_name == secondLevel) {
+                            partcategories = (getData(subcategory, partcategories))
                         }
                     })
-                } else {
-                    categories = (getData(res, categories))
-                }
-                return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
-            } else {
-                const Topcategories: TopLevelCategoires[] = []
-                res.children?.forEach(topcategory => {
-                    let categories: Categoires[] = []
-                    categories = (getData(topcategory, categories))
-                    Topcategories.push({
-                        text: topcategory.display_name,
-                        link: "/" + seoEncode(topcategory.display_name),
-                        categories: categories
-                    });
                 });
-
-                return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
+            } else {
+                partcategories = (getData(res, partcategories))
             }
-        });
-        return resultValues?.length ? resultValues[0] : [];
-    } catch (error: any) {
-        throw new Error(error);
-    }
+            return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
+        } else if (topLevel) {
+            let categories: Categoires[] = []
+            if (vehicle) {
+                res.children?.forEach(category => {
+                    if (category.display_name == topLevel) {
+                        categories = (getData(category, categories))
+                    }
+                })
+            } else {
+                categories = (getData(res, categories))
+            }
+            return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
+        } else {
+            const Topcategories: TopLevelCategoires[] = []
+            res.children?.forEach(topcategory => {
+                let categories: Categoires[] = []
+                categories = (getData(topcategory, categories))
+                Topcategories.push({
+                    text: topcategory.display_name,
+                    link: "/" + seoEncode(topcategory.display_name),
+                    categories: categories
+                });
+            });
+
+            return { [AllowedCategoryKeys.navigationCategories]: Topcategories };
+        }
+    });
+    return resultValues?.length ? resultValues[0] : [];
 };
 const getData = (subcategory: Partial<Group>, partcategories: Categoires[]) => {
 

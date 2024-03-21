@@ -35,8 +35,8 @@ const makeVehicleFilter = (queryString: IQuerystring) => {
     } = queryString;
     if (year && make && model) {
         return formatFilterValue(`${year}_${make}_${model}`)
-        };
     }
+}
 
 //Replace spaces with underscores "_"
 const formatFilterValue = (filterValue: string) => filterValue.replace(/ /g, "_");
