@@ -38,11 +38,13 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
     // const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
     // const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
     // const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
+    const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
+    const [inventoryDetails]: [inventoryDetails: InventoryResponse] = await Promise.all([inventoryPromise])
 
     const finalResponse: RecommendationResponse[] = []
     results.forEach((rec: Partial<RecommendationsResultType>) => {
-        // const currentProductId = rec?.data?.id;
-        // const hasInventory = inventoryDetails[currentProductId][0].stock
+        const currentProductId = rec?.data?.id;
+        const hasInventory = inventoryDetails[currentProductId][0].stock
         if (true && finalResponse.length < 5) {
             const data = rec.data
             const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
