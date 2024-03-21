@@ -9,18 +9,18 @@ const recommendationHandler = async (
         Params: IRecommendationRequestParams
     }>,
 ) => {
-    const {
-        ConstructorioID_client_id = '',
-        ConstructorioID_session_id = ''
-    } = req.cookies;
+    // const {
+    //     ConstructorioID_client_id = '',
+    //     ConstructorioID_session_id = ''
+    // } = req.cookies;
 
-    const userParameters = {
-        ...(ConstructorioID_session_id && {sessionId: parseInt(ConstructorioID_session_id)}),
-        ...(ConstructorioID_client_id && {clientId: ConstructorioID_client_id}),
-        userId: req.query.userId || '',
-        userIp: req.ip,
-        userAgent: req.headers['user-agent']
-    }
+    // const userParameters = {
+    //     ...(ConstructorioID_session_id && {sessionId: parseInt(ConstructorioID_session_id)}),
+    //     ...(ConstructorioID_client_id && {clientId: ConstructorioID_client_id}),
+    //     userId: req.query.userId || '',
+    //     userIp: req.ip,
+    //     userAgent: req.headers['user-agent']
+    // }
 
     const parameters = makeFilterParameters(req.query, "bestsellers");
     const domain = req.query.domain || 'carparts.com'
@@ -30,7 +30,7 @@ const recommendationHandler = async (
     const constructorData = await CIO.recommendations.getRecommendations(
         "bestsellers",
         { ...parameters, numResults: itemCount },
-        userParameters
+        // userParameters
     )
 
     return formatResponse(constructorData, domain, itemCount);
