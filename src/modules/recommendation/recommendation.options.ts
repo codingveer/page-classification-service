@@ -4,7 +4,7 @@ import recommendationController from "./recommendation.controller"
 
 const recommendationOptions = {
     // schema: recommendationSchema,
-    preHandler: [podNameValidator],
+    // preHandler: [podNameValidator],
     handler: recommendationController
 }
 
