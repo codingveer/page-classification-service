@@ -1,9 +1,9 @@
 import podNameValidator from "./middleware/recommendation.middleware";
 import recommendationController from "./recommendation.controller"
-import { recommendationSchema } from './recommendation.schema';
+// import { recommendationSchema } from './recommendation.schema';
 
 const recommendationOptions = {
-    schema: recommendationSchema,
+    // schema: recommendationSchema,
     preHandler: [podNameValidator],
     handler: recommendationController
 }
