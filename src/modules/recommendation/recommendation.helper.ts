@@ -23,7 +23,7 @@ const strategiesRequireItemIds = [
     "item_page_2"
 ]
 
-export const formatResponse = async (constructorData: RecommendationsResponse, domain: string, itemCount: number) => {
+export const formatResponse = async (constructorData: RecommendationsResponse, domain: string) => {
     if (!constructorData?.response?.results?.length) {
         return []
     }
@@ -43,7 +43,7 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
     results.forEach((rec: Partial<RecommendationsResultType>) => {
         const currentProductId = rec?.data?.id;
         const hasInventory = inventoryDetails[currentProductId][0].stock
-        if (hasInventory && finalResponse.length < itemCount - 5) {
+        if (hasInventory && finalResponse.length < 5) {
             const data = rec.data
             const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
             const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : '';
