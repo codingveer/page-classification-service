@@ -35,19 +35,19 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
         return rec?.data?.id ?? ''
     });
 
-    const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
-    const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
-    const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
+    // const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
+    // const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
+    // const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
 
     const finalResponse: RecommendationResponse[] = []
     results.forEach((rec: Partial<RecommendationsResultType>) => {
-        const currentProductId = rec?.data?.id;
-        const hasInventory = inventoryDetails[currentProductId][0].stock
-        if (hasInventory && finalResponse.length < 5) {
+        // const currentProductId = rec?.data?.id;
+        // const hasInventory = inventoryDetails[currentProductId][0].stock
+        if (true && finalResponse.length < 5) {
             const data = rec.data
             const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
             const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : '';
-            const pricing = getPricingDetails(updatedPricingObject[currentProductId])
+            const pricing = getPricingDetails(rec.data?.pricing)
             finalResponse.push(
                 {
                     id: data?.id,
