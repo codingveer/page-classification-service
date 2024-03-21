@@ -12,9 +12,32 @@ import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
 
-async function buildApp (): Promise<FastifyInstance> {
+async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
-        logger: true,
+        logger: {
+            transport: {
+                target: 'pino-pretty',
+            },
+            level: 'trace',
+            serializers: {
+                res(reply) {
+                    return {
+                        statusCode: reply.statusCode,
+                        headers: typeof reply.getHeaders === 'function'
+                            ? reply.getHeaders()
+                            : {},
+                    }
+                },
+
+                err(error) {
+                    return {
+                        message: error.message,
+                        type: error.code,
+                        stack: error.stack || ''
+                    };
+                },
+            }
+        },
         querystringParser: str => qs.parse(str)
     })
 
@@ -53,7 +76,7 @@ async function buildApp (): Promise<FastifyInstance> {
     // Register routes
     app.get('/', (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
-    })   
+    })
 
     app.register(itemsRoutes);
     app.register(autoSuggestRoute);
