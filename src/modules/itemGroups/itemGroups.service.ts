@@ -7,7 +7,8 @@ const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}
     const coInstance = constructorInstance(key);
     const constructorData = await coInstance.browse.getBrowseGroups({
         filters: {
-            group_id: req.query.topLevel
+            group_id: req.query.topLevel,
+            wholesale:req.query.wos=='true'?1:0
         },
         fmtOptions: {
             groups_max_depth: 5

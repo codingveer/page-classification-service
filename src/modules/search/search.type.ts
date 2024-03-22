@@ -1,6 +1,7 @@
 
 interface IQuerystring {
     q: string;
+    wos:string
 }
 
 interface IHeaders {

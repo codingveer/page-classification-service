@@ -5,7 +5,9 @@ import { IQuerystring } from "./search.type";
 import constructorIO from "../../utils/helpers/constructorInstance";
 
 const searchHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
-    const response = await constructorIO.search.getSearchResults(req.query.q)
+    let filters:any=req.query.wos=='true'?{filters:{wholesale:1}}:0
+    const response = await constructorIO.search.getSearchResults(req.query.q,filters
+    )
     return response;
     // const searchSuggestions = response.sections["Search Suggestions"]
     // const formattedResponse = searchDataMapper(searchSuggestions)
