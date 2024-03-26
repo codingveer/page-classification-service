@@ -150,15 +150,15 @@ function customMethods() {
 
         withData(data) {
             const result = processData(data);
-            // debugger
+            // 
             const value = this.setCompositeStatus(result)
-            // debugger
+            // 
             return result
         },
 
         withArrayData(data) {
             const result = processArrayData(data);
-            debugger
+            
             return this.setCompositeStatus(result)
         },
 
@@ -199,7 +199,7 @@ function customMethods() {
 // Add custom response methods
 export default (request, response, next) => {
     Object.assign(response, customMethods());
-    // debugger
+    // 
     const { query } = request;
 
     // record debug data when debug is enabled.
@@ -223,7 +223,7 @@ export default (request, response, next) => {
                 Debugger.collect(debug);
 
                 const result = processData(data);
-                debugger
+                
 
                 return this.setCompositeStatus(result)
                     .json(Object.assign({ debug: Debugger.data() }, result));

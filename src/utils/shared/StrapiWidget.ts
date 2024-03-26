@@ -25,7 +25,7 @@ export default class StrapiWidget extends ApiService {
    * @returns {Promise<Object}
    */
     getByPage(page) {
-    // debugger
+    // 
         const fn = () => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.STRAPI}`;
             const query = this._pageQuery(page);
@@ -33,11 +33,11 @@ export default class StrapiWidget extends ApiService {
                 headers: this.headers,
                 timeout: TIMEOUTS.WIDGETS,
             };
-            // debugger
+            // 
             axios
                 .get(`${url}?${query}`, options)
                 .then((response) => {
-                    // debugger
+                    // 
                     const widgets = response?.data ??  null;
                     if (!widgets) {
                         return reject(

@@ -11,12 +11,12 @@ const replaceImageFilter = (href, filter) => href && href.replace(/\/image\/uplo
  * @returns {Array} Array of preload list
  */
 const preloadHeroshots = (data) => {
-    // debugger
+    // 
     const banners = [];
     const widgets = data?.widgets;
-    // debugger
+    // 
     const merchandiseBanners = widgets.filter(x => x.widget === 'MerchandiseBanner' && x.aboveFold);
-    // debugger
+    // 
     merchandiseBanners.forEach((banner) => {
         const bannerImgs = banner?.apiDetails.sources ?? [];
         const defaultImage = banner?.apiDetails?.defaultImg;
@@ -65,11 +65,11 @@ const preloadHeroshots = (data) => {
 };
 
 const preloadCarousel = (data) => {
-    // debugger
+    // 
     const banners = [];
     const widgets = data?.widgets || [];
     const merchandiseBanners = widgets.filter(x => x.widget === 'Home/RightParts' && x.aboveFold);
-    // debugger
+    // 
     merchandiseBanners.forEach((banner) => {
         const bannerImgs = banner?.apiDetails?.images ?? [];
         const defaultImage = banner?.apiDetails.default;
@@ -123,13 +123,13 @@ const preloadCarousel = (data) => {
  * @returns {Array} Array of preload list
  */
 const preloadStatic = (data) => {
-    // debugger
+    // 
     const banners = [];
     const { contents, widgets = [], pageType } = data;
     const PRELOAD_ST_PAGES = ['st_about'];
     const hasStaticContentWidget = (widgets.filter(x => x.widget === 'staticPages/MainSection' && x.aboveFold)).length > 0;
     const isStPageEnabled = PRELOAD_ST_PAGES.includes(pageType);
-    // debugger
+    // 
     if (!hasStaticContentWidget || !isStPageEnabled) return banners;
 
     const imageSources = Array.from(
@@ -165,13 +165,13 @@ const preloadStatic = (data) => {
  * @returns {Array} Array of preload list
  */
 const preloadProductImages = (data) => {
-    // debugger
+    // 
     const preloadList = [];
     const { productDetails, widgets } = data || {};
     const { images } = productDetails || {};
     const primaryImage = images?.length ? images[0] :  {};
     const hasPDPWrapper = (widgets.filter(x => x.widget === 'Product/WrapperPdp' && x.aboveFold)).length > 0;
-    // debugger
+    // 
     const mediaQueries = [ 
         {
             size: 600,
