@@ -14,6 +14,7 @@ import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
+import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
 
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -96,6 +97,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
     app.register(recommendationRoute)
+    app.register(compositeSeoRoute);
 
     return app
 }
