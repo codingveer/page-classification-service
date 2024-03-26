@@ -369,6 +369,12 @@ interface Ifilters {
     }
 }
 
+interface Ifilters {
+    filters: {
+        wholesale:number
+    }
+}
+
 export type {
     Ifilters,
     IQuerystring,

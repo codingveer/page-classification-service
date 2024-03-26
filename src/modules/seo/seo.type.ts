@@ -8,8 +8,8 @@ export interface ISeoRequest {
 }
 
 export enum AllowedSeoOpTypes {
-    Part = "part",
-    Brand = "brand",
+    Part = "Part",
+    Brand = "Brand",
     Make = "make"
 }
 
