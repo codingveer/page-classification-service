@@ -24,7 +24,7 @@ const recommendationHandler = async (
 
     // const parameters = makeFilterParameters(req.query, "bestsellers");
     const domain = req.query.domain || 'carparts.com'
-    const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 10
+    const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 11
 
     const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(
