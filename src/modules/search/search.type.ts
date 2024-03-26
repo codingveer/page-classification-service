@@ -220,6 +220,13 @@ export interface SearchRequest {
     currentpage?: string;
     sort?: string;
     vehicle?: Vehicle
+    wos?: string
+}
+
+interface Ifilters {
+    filters: {
+        wholesale:number
+    }
 }
 
 export interface FacetType {
@@ -326,4 +333,7 @@ export interface Fitnotes {
     year: string;
     make: string;
     model: string;
+}
+export type {
+    Ifilters
 }
