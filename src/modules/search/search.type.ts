@@ -1,6 +1,13 @@
 
 interface IQuerystring {
     q: string;
+    wos?: string
+}
+
+interface Ifilters {
+    filters: {
+        wholesale:number
+    }
 }
 
 interface IHeaders {
@@ -16,5 +23,6 @@ interface IReply {
 export type {
     IQuerystring,
     IHeaders,
-    IReply
+    IReply,
+    Ifilters
 }
