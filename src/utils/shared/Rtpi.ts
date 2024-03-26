@@ -1,7 +1,12 @@
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
 
-export default class Rtpi extends ApiService {
+export interface RTPI extends ApiService  {
+    getPrices(productId: string[]): Promise<UpdatePriceObject>;
+    getUpdatedPrices(id: string[], domain: string): Promise<UpdatePriceObject>  
+}
+
+export default class Rtpi extends ApiService implements RTPI {
     /**
    * Get updated prices.
    *

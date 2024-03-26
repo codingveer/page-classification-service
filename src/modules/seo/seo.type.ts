@@ -1,3 +1,5 @@
+import { Data } from "../search/search.type";
+
 export interface ISeoRequest {
     op: string,
     //declared the params just to have in the API. Not used anywhere
@@ -25,4 +27,15 @@ export interface ISeoDataFormat {
     text: string,
     link: string,
     pruned?: boolean,
+}
+
+export interface SEOProducts {
+    items: Data[],
+    resultCount: number,
+    pagination: {
+        numberOfPages: number,
+        currentPage: number,
+        productsPerPage: number
+    },
+    sortBy: string
 }

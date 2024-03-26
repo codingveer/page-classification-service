@@ -327,3 +327,49 @@ export interface Fitnotes {
     make: string;
     model: string;
 }
+
+export interface Product {
+    items: ItemResponse[];
+    refinements: {
+        available: AvailableSection[];
+        selected: SelectedRefinement[];
+    };
+    resultCount: number;
+    pagination: {
+        numberOfPages: number;
+        currentPage: number;
+        productsPerPage: number;
+    };
+    sortBy: string;
+    selectedPart: string;
+    selectedBrand: string;
+    selectedKeyword: string;
+    selectedVehicle: Vehicle;
+    vehicleKeyword: boolean;
+    allUniversal: string | boolean;
+    searchKeyword: string;
+    isVehicleFit: boolean;
+    productIds: string[];
+}
+
+export interface ProductResponse {
+    data: {
+        products: Product
+    }
+}
+
+interface IQuerystring {
+    q: string;
+    wos?: string
+}
+
+interface Ifilters {
+    filters: {
+        wholesale:number
+    }
+}
+
+export type {
+    Ifilters,
+    IQuerystring,
+}

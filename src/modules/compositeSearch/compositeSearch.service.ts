@@ -1,19 +1,20 @@
 import BaseController from '../../utils/shared/BaseController';
-import Products from '../../utils/shared/Products';
+import Products, { ProductsInterface } from '../../utils/shared/Products';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Breadcrumbs from '../../utils/shared/breadcrumbs';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Widgets from '../../utils/shared/widgets';
-import { getUpdatedPricing } from '../../utils/shared/updatedPricing'; 
+import { getUpdatedPricing } from '../../utils/shared/updatedPricing';
 import Metas from '../../utils/shared/metas';
 import Meta from '../../utils/shared/Meta';
 import Vehicle from '../../utils/shared/Vehicle';
+import { Product } from '../search/search.type';
 
 export default class SearchController extends BaseController {
     /**
    * Create controller instance.
    */
-    products: any;
+    products: ProductsInterface;
     breadcrumb: any;
     vehicles: any;
     metas: any;
@@ -54,11 +55,11 @@ export default class SearchController extends BaseController {
                     const pricing = product.pricing;
                     const newPricing = realtimePrice[id] || {};
                     const updatedPricing = getUpdatedPricing(pricing, newPricing);
-      
+
                     products.items[idx].pricing = updatedPricing;
                 });
             }
-      
+
 
             if (redirect) {
                 return Promise.resolve({
@@ -91,16 +92,16 @@ export default class SearchController extends BaseController {
         const breadcrumb = this.breadcrumb.setDomain(domain);
         const vehicles = this.vehicles.setDomain(domain);
         const widgets = this.widgets.setDomain(domain);
-        const productPromise = products.elsSearch(query, 'search');
+        const productPromise = products.productDiscoverySearch(request);
 
         const rtpiPromise = productPromise
-            .then(productList => products._getUpdatedPrices(productList.productIds, domain))
+            .then(productList => products.getUpdatedPrices(productList.productIds, domain))
             .catch((error) => {
-                return {};
+                throw new Error(error);
             });
 
         const breadcrumbs = productPromise
-            .then(productResult => breadcrumb.getByPage(
+            .then((productResult: Product) => breadcrumb.getByPage(
                 this._extractBreadcrumbTypes(productResult.selectedPart),
                 this._extractBreadcrumbParams({
                     q: query.q,

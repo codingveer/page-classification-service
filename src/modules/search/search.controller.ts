@@ -6,7 +6,7 @@ const searchController = async(req: FastifyRequest<{Querystring: SearchRequest}>
     try {
 
         const response = await searchHandler(req)  
-        return reply.code(200).send(response);
+        return reply.code(200).send({data: { products: response } });
     } catch(error) {
         reply.code(500).send(error)
     }

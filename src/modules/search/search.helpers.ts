@@ -175,15 +175,11 @@ const getFinalSearchResponse = (req: FastifyRequest<{ Querystring: SearchRequest
     const searchTerm = response?.request?.term?.split('_').join(' ') || ''
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
-    const isVehicleFit = formattedResponse?.length && !allUniversal && isVehicleSelected
+    const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
     const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
 
     const finalResponse = {
-        data:
-        {
-            products:
-            {
                 items: formattedResponse,
                 refinements,
                 resultCount: response?.response?.total_num_results || 0,
@@ -202,9 +198,7 @@ const getFinalSearchResponse = (req: FastifyRequest<{ Querystring: SearchRequest
                 searchKeyword: searchTerm,
                 isVehicleFit,
                 productIds
-            }
         }
-    }
 
     return finalResponse;
 }

@@ -1,4 +1,4 @@
-import fastify, { type FastifyInstance } from 'fastify'
+import fastify, { FastifyRequest, type FastifyInstance, FastifyReply, DoneFuncWithErrOrRes } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
@@ -49,7 +49,7 @@ async function buildApp (): Promise<FastifyInstance> {
         origin: "*"
     })
 
-    app.addHook('preHandler', (request: any, reply: any, done: any) => {
+    app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
         // Your middleware-like logic here
         console.log('Global preHandler hook executed');
         response(request, reply, done)
