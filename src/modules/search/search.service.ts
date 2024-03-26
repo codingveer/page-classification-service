@@ -1,6 +1,6 @@
 import { FastifyRequest } from "fastify";
 // import axiosInstance from "../../utils/helpers/axiosInstance";
-import { Ifilters, IQuerystring } from "./search.type";
+import { IQuerystring } from "./search.type";
 // import { searchDataMapper } from "./search.helpers";
 import constructorIO from "../../utils/helpers/constructorInstance";
 
