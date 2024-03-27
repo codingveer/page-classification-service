@@ -5,7 +5,7 @@ const recommendationSchema = {
             userId: { type: 'string' },
             term: { type: 'string' },
             itemId: {
-                oneOf: [
+                anyOf: [
                     { type: 'string' },
                     { type: 'array', items: { type: 'string' }, minItems: 0 }
                 ]
