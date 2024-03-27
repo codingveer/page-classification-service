@@ -256,7 +256,7 @@ const getPricingDetails = (pricingDetails: ActualPriceCasing, price: number) => 
 };
 
 const getFitNotes = (rawFitNotes: DataFacet, vehicle: VehicleFilter, fitNoteSection?: DataFacet) => {
-    const vehicleFit = createFitmentFilter(vehicle).fitment;
+    const vehicleFit = createFitmentFilter(vehicle).fitment[0];
     const fitNotes: Fitnotes[] = [];
     const vehicleWithFitNotes: Fitnotes[] = [];
     const ymmseid = new Set();
@@ -330,9 +330,25 @@ const createFitmentFilter = (vehicle: VehicleFilter) => {
         `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : ''}${vehicle.cylinders && vehicle.cylinders ?
         `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : ''}`;
 
-    return { fitment };
-
+    return { fitment: [fitment, 'universal'] };
 }
+
+const createNLPFitmentFilter = (fitments) => {
+    let fitmentFilter = {};
+
+    fitments.forEach((fitment) => {
+        if (!['Universal', 'universal'].includes(fitment)) {
+            const fitmentDetails = fitment.split('_');
+            fitmentFilter = {
+                year: fitmentDetails[0],
+                make: fitmentDetails[1],
+                model: fitmentDetails[2],
+            };
+        }
+    });
+
+    return fitmentFilter;
+};
 
 export {
     searchDataMapper,
@@ -340,5 +356,6 @@ export {
     filterMapper,
     getSortingDetails,
     getFinalSearchResponse,
-    createFitmentFilter
+    createFitmentFilter,
+    createNLPFitmentFilter
 }

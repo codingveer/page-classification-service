@@ -220,6 +220,7 @@ export interface SearchRequest {
     currentpage?: string;
     sort?: string;
     vehicle?: Vehicle
+    isNLPDisabled?: boolean
 }
 
 export interface FacetType {
