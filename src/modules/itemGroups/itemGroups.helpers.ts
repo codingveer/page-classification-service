@@ -14,12 +14,12 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                 res.children?.forEach(category => {
                     category.children?.forEach(subcategory => {
                         if (subcategory.display_name == secondLevel) {
-                            partcategories = (getData(subcategory, partcategories))
+                            partcategories = getData(subcategory, partcategories)
                         }
                     })
                 });
             } else {
-                partcategories = (getData(res, partcategories))
+                partcategories = getData(res, partcategories)
             }
             return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
         } else if (topLevel) {
@@ -27,18 +27,18 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
             if (vehicle) {
                 res.children?.forEach(category => {
                     if (category.display_name == topLevel) {
-                        categories = (getData(category, categories))
+                        categories = getData(category, categories)
                     }
                 })
             } else {
-                categories = (getData(res, categories))
+                categories = getData(res, categories)
             }
             return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
         } else {
             const Topcategories: TopLevelCategoires[] = []
             res.children?.forEach(topcategory => {
                 let categories: Categoires[] = []
-                categories = (getData(topcategory, categories))
+                categories = getData(topcategory, categories)
                 Topcategories.push({
                     text: topcategory.display_name,
                     link: "/" + seoEncode(topcategory.display_name),

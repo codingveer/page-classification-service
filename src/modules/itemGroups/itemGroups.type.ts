@@ -5,7 +5,8 @@ export interface IQuerystring {
         year: string,
         make: string,
         model: string
-    }
+    },
+    wos?:string
 }
 export interface Categoires {
     text: string,

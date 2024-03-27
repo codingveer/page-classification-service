@@ -1,6 +1,8 @@
 import { FastifyRequest } from "fastify";
 import { ISeoRequest, AllowedSeoOpTypes, ISeoDataFormat } from "./seo.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+
+
 import {
     GetBrowseResultsResponse,
     GetBrowseResultsResponseData
@@ -16,12 +18,13 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     //Makes are fetched from fitment selector index
     const apiKey = req.query.op === AllowedSeoOpTypes.Make
         ? process.env.CONSTRUCTOR_VEHICLE_API_KEY
-        : process.env.CONSTRUCTOR_PROD_API_KEY;
+        : process.env.CONSTRUCTOR_PROD_API_KEY
 
     const CIO = constructorInstance(apiKey ?? '');
+    const filters: object = req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}
     let constructorData
     if (req.query.op !== AllowedSeoOpTypes.Make) {
-        constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op);
+        constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op,filters);
     } else {
         constructorData = await CIO.browse.getBrowseResults(
             'fitment',
