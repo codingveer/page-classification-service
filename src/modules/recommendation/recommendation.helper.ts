@@ -67,7 +67,9 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
                     skuStatus: data?.skuStatus ?? '',
                     team_id: data?.team_id ?? 0,
                     part,
-                    price: pricing.regularPrice
+                    price: pricing.regularPrice,
+                    strategyId: rec?.strategy?.id ?? '',
+                    resultId: rec.result_id
                 }
             )
         }

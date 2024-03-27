@@ -107,6 +107,8 @@ export interface RecommendationResponse {
     team_id: number;
     part: string;
     price: number;
+    strategyId: string;
+    resultId: string;
 }
 
 export interface FinalPricingDetails {

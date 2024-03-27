@@ -50,6 +50,8 @@ const recommendationSchema = {
                     mfrNumber: { type: 'string' },
                     part: { type: 'string' },
                     productId: { type: 'string' },
+                    strategyId: { type: 'string' },
+                    resultId: { type: 'string' },
                     sku: { type: 'string' },
                     skuStatus: { type: 'string' },
                     team_id: { type: 'number' },
