@@ -6,7 +6,7 @@ const categorydata =
         type: 'object',
         properties: {
             text: { type: 'string' },
-            url: { type: 'string' },
+            link: { type: 'string' },
             image: { type: 'string' }
         },
     },
@@ -22,14 +22,14 @@ const topcategorydata =
         type: 'object',
         properties: {
             text: { type: 'string' },
-            url: { type: 'string' },
+            link: { type: 'string' },
             categories: { 
                 type: 'array',
                 items: {
                     type: 'object',
                     properties: {
                         text: { type: 'string' },
-                        url: { type: 'string' },
+                        link: { type: 'string' },
                         image: { type: 'string' }
                     },
                 }
@@ -44,7 +44,7 @@ const partcategorydata =
         type: 'object',
         properties: {
             text: { type: 'string' },
-            url: { type: 'string' },
+            link: { type: 'string' },
             image: { type: 'string' }
         },
     },
@@ -54,7 +54,16 @@ const SubCategorySchema = {
         type: "object",
         properties: {
             topLevel: { type: "string" },
-            secondLevel: { type: "string" }
+            secondLevel: { type: "string" },
+            vehicle: {
+                type: 'object',
+                properties: {
+                    year: { type: 'string' },
+                    make: { type: 'string' },
+                    model: { type: 'string' }
+                }
+            },
+            wos:{type:"string"}
         },
     },
     response: {
