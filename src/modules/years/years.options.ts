@@ -1,8 +1,8 @@
-import yearsController from "./years.controller";
+import YearsController from "./years.controller";
 
 
 const yearsOptions = {
-    handler: yearsController,
+    handler: YearsController,
 };
 
 export { yearsOptions };

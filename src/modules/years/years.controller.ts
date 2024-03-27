@@ -1,7 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import yearsService from "./years.service";
 
-const yearsController = async (req: FastifyRequest, reply: FastifyReply) => {
+const YearsController = async (req: FastifyRequest, reply: FastifyReply) => {
     try {
         const controller = new yearsService()
         const compositeController = await controller.search()
@@ -13,4 +13,4 @@ const yearsController = async (req: FastifyRequest, reply: FastifyReply) => {
 }
 
 
-export default yearsController;
+export default YearsController;
