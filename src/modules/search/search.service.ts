@@ -10,7 +10,7 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
     if (!req.query.isNLPDisabled) {
         const constructorDevAPIKey = process.env.CONSTRUCTOR_DEV_API_KEY;
         const constructorIO = constructorInstance(constructorDevAPIKey)
-        const nlpResponse = await constructorIO.search.getSearchResults(searchKeyWord)
+        const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord)
         nlpFilters = Object.keys(nlpResponse.request.filters).length
             ? nlpResponse.request.filters : {};
         const { fitment } = nlpResponse.request.filters;

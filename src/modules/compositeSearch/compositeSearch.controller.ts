@@ -6,10 +6,10 @@ const searchController = async(req: FastifyRequest<{Querystring: SearchRequest}>
     try {
         const controller = new SearchController()
 
-        const compositeController = await controller.search(req, reply)
-        reply.code(200).send(compositeController);
+        const searchResponse = await controller.search(req, reply)
+        return reply.code(200).send(searchResponse);
     } catch(error) {
-        reply.code(500).send(error)
+        return reply.code(500).send(error)
     }
 
 }
