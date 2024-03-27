@@ -7,7 +7,7 @@ export interface ProductsTransformerInterface {
 export default class ProductsTransformer implements ProductsTransformerInterface  {
 
 
-    getLowestPrice(products: ItemResponse[] = [], key:string = 'pricing.regular_price'): number {
+    getLowestPrice(products: ItemResponse[] = []): number {
         const lowestPrice = Math.min(...products.map(product => parseFloat(String(product.pricing?.regularPrice || Infinity))));
 
         return !isNaN(lowestPrice) && isFinite(lowestPrice) ? lowestPrice : 0;

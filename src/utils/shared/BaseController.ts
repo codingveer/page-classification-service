@@ -88,7 +88,7 @@ export default class BaseController {
         const { query, body, headers } = request;
         const req = {};
 
-        Object.entries(overrides).forEach(([key, value]: any) => {
+        Object.entries(overrides).forEach(([key, value]: [key: string, value:string]) => {
             if (body && body[value]) {
                 req[key] = body[value];
             }

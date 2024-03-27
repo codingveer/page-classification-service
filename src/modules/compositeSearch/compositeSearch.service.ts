@@ -1,24 +1,27 @@
 import BaseController from '../../utils/shared/BaseController';
 import Products, { ProductsInterface } from '../../utils/shared/Products';
-import Breadcrumb from '../../utils/shared/Breadcrumb';
+import Breadcrumb, { BreadcrumbInterface } from '../../utils/shared/Breadcrumb';
 import Breadcrumbs from '../../utils/shared/breadcrumbs';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
+import StrapiWidget, { StrapiWidgetInterface } from '../../utils/shared/StrapiWidget';
 import Widgets from '../../utils/shared/widgets';
 import { getUpdatedPricing } from '../../utils/shared/updatedPricing';
 import Metas from '../../utils/shared/metas';
-import Meta from '../../utils/shared/Meta';
-import Vehicle from '../../utils/shared/Vehicle';
-import { Product } from '../search/search.type';
+import Meta, { MetaInterface } from '../../utils/shared/Meta';
+import Vehicle, { VehicleInterface } from '../../utils/shared/Vehicle';
+import { Pricing, Product, SearchRequest } from '../search/search.type';
+import { FastifyRequest } from 'fastify';
+import { UpdatePriceObject } from '../recommendation/recommendation.type';
 
 export default class SearchController extends BaseController {
     /**
    * Create controller instance.
    */
     products: ProductsInterface;
-    breadcrumb: any;
-    vehicles: any;
-    metas: any;
-    widgets: any;
+    breadcrumb: BreadcrumbInterface;
+    vehicles: VehicleInterface;
+    metas: MetaInterface;
+    widgets: StrapiWidgetInterface;
+
     constructor() {
         super();
 
@@ -32,12 +35,12 @@ export default class SearchController extends BaseController {
     /**
    * Aggregate api responses for Search.
    *
-   * @param Object $request
-   * @param Object $response
+   * @param object $request
+   * @param object $response
    * @access public
-   * @return Object
+   * @return object
    */
-    async search(request, response) {
+    async search(request: FastifyRequest<{Querystring: SearchRequest}>, response) {
         const domain = this.getDomain(request);
         const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
             meta,
@@ -46,7 +49,8 @@ export default class SearchController extends BaseController {
             realtimePrice,
             breadcrumbs,
             years,
-        ]): any => {
+        ]): Promise<{ meta: object; widgets: object; products: Product; breadcrumbs: object; years: object; pageType: string; } | 
+        { pageType: string; redirectUri: string; requestUri: string; statusCode: number; }> => {
             const { redirect } = products;
 
             if (products && products.items && realtimePrice) {
@@ -56,7 +60,7 @@ export default class SearchController extends BaseController {
                     const newPricing = realtimePrice[id] || {};
                     const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-                    products.items[idx].pricing = updatedPricing;
+                    products.items[idx].pricing = updatedPricing as Pricing;
                 });
             }
 
@@ -79,13 +83,21 @@ export default class SearchController extends BaseController {
                 pageType: Widgets.SEARCH,
             });
         }).catch(error => {
-            console.log('yy', error)
+            throw new Error(error)
         })
 
         return response.withData(result);
     }
 
-    _aggregatedSearch(domain, request): any {
+    /**
+   * Aggregate service calls for Search.
+   *
+   * @param String $domain
+   * @param object $request
+   * @access public
+   * @return Array
+   */
+    _aggregatedSearch(domain: string, request: FastifyRequest<{Querystring: SearchRequest}>): [Promise<object>, Promise<object>, Promise<Product>, Promise<UpdatePriceObject>, Promise<object>, Promise<object>]{
         const { query } = request;
         const metas = this.metas.setDomain(domain);
         const products = this.products.setDomain(domain);
@@ -127,9 +139,9 @@ export default class SearchController extends BaseController {
     /**
    * Extract vehicle parameter for related categories from query.
    *
-   * @param {Object} query
+   * @param {object} query
    *
-   * @returns {Object}
+   * @returns {object}
    */
     _extractVehicleParams(query) {
         const { vehicle } = query;
@@ -148,9 +160,9 @@ export default class SearchController extends BaseController {
     /**
    * Extract breadcrumbs parameter.
    *
-   * @param {Object} query
+   * @param {object} query
    *
-   * @returns {Object}
+   * @returns {object}
    */
     _extractBreadcrumbParams(params) {
         let query = {};
@@ -173,9 +185,9 @@ export default class SearchController extends BaseController {
     /**
    * Extract breadcrumbs parameter.
    *
-   * @param {Object} query
+   * @param {object} query
    *
-   * @returns {Object}
+   * @returns {object}
    */
     _extractBreadcrumbTypes(selectedPart) {
         if (selectedPart) {

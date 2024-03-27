@@ -3,118 +3,6 @@ const isCrossOrigin = href => /^http([s]?):\/\//g.test(href);
 const replaceImageFilter = (href, filter) => href && href.replace(/\/image\/upload\/(.*)\/v1\/images/g, filter);
 
 /**
- * Preload Images for Heroshots
- *
- * @links
- * - http://localhost:3000/v1/home?debug=1&domain=carparts.com&apikey=atpvGyxKcznNy
- * @param {Object} data Composite result
- * @returns {Array} Array of preload list
- */
-const preloadHeroshots = (data) => {
-    // 
-    const banners = [];
-    const widgets = data?.widgets;
-    // 
-    const merchandiseBanners = widgets.filter(x => x.widget === 'MerchandiseBanner' && x.aboveFold);
-    // 
-    merchandiseBanners.forEach((banner) => {
-        const bannerImgs = banner?.apiDetails.sources ?? [];
-        const defaultImage = banner?.apiDetails?.defaultImg;
-
-        bannerImgs.forEach(
-            (imgObj) => {
-                // @see This is a replicated function from FE (MerchandiseBanner) for
-                //  generating DPR values
-                const minW = imgObj.minWidth ? `(min-width: ${imgObj.minWidth})` : '';
-                const maxW = imgObj.maxWidth ? `(max-width: ${imgObj.maxWidth})` : '';
-                const media = `${minW}${maxW}(min-resolution: dprdppx), ${minW}${
-                    maxW}(-webkit-min-device-pixel-ratio: dpr)`;
-
-                [1, 2, 3].forEach((dpr: any) => {
-                    const preloadData: any = {
-                        href: imgObj.image.replace('dpr_auto', `dpr_${dpr}`),
-                        as: 'image',
-                        media: media.replace(/dpr/g, dpr),
-                    };
-
-                    if (isCrossOrigin(imgObj.image)) {
-                        preloadData.crossOrigin = 'anonymous';
-                    }
-                    banners.push(preloadData);
-                });
-            },
-        );
-
-
-        if (defaultImage && banners.length === 0) {
-            // Make sure to check if there's no existing media sources available to
-            // avoid too much preload
-            const preloadData: any = {
-                href: defaultImage,
-                as: 'image',
-            };
-
-            if (isCrossOrigin(defaultImage)) {
-                preloadData.crossOrigin = 'anonymous';
-            }
-            banners.push(preloadData);
-        }
-    });
-
-    return banners;
-};
-
-const preloadCarousel = (data) => {
-    // 
-    const banners = [];
-    const widgets = data?.widgets || [];
-    const merchandiseBanners = widgets.filter(x => x.widget === 'Home/RightParts' && x.aboveFold);
-    // 
-    merchandiseBanners.forEach((banner) => {
-        const bannerImgs = banner?.apiDetails?.images ?? [];
-        const defaultImage = banner?.apiDetails.default;
-
-        bannerImgs.forEach(
-            (imgObj) => {
-                const minW = imgObj.minWidth ? `(min-width: ${imgObj.minWidth}px)` : '';
-                const maxW = imgObj.maxWidth ? `(max-width: ${imgObj.maxWidth}px)` : '';
-                const media = `${minW}${(minW && maxW && ' and ') || ''}${maxW}`;
-
-                if (imgObj.url && /^data:/g.test(imgObj.url)) return;
-
-                const preloadData: any = {
-                    href: imgObj.url,
-                    as: 'image',
-                    media,
-                };
-
-                if (isCrossOrigin(imgObj.url)) {
-                    preloadData.crossOrigin = 'anonymous';
-                }
-                banners.push(preloadData);
-            },
-        );
-
-
-        if (defaultImage && banners.length === 0) {
-            // Make sure to check if there's no existing media sources available to
-            // avoid too much preload
-            const preloadData: any = {
-                href: defaultImage,
-                as: 'image',
-            };
-
-            if (isCrossOrigin(defaultImage)) {
-                preloadData.crossOrigin = 'anonymous';
-            }
-            banners.push(preloadData);
-        }
-    });
-
-    return banners;
-};
-
-/**
  * Preload Static Contents
  *
  * @links
@@ -136,12 +24,17 @@ const preloadStatic = (data) => {
         contents?.text.match(/<source[^<]+\/>/g)
     );
 
-    imageSources.forEach((src: any) => {
+    imageSources.forEach((src: string) => {
         const media = /media=['"]([^'"]+)/g.exec(src);
         const srcset = /srcset=['"]([^'"]+)/g.exec(src);
 
         if ((media && media[1]) && (srcset && srcset[1])) {
-            const preloadData: any = {
+            const preloadData: {
+                href: string;
+                as: string;
+                media: string;
+                crossOrigin?: string
+            } = {
                 href: srcset[1],
                 as: 'image',
                 media: media[1],
@@ -206,8 +99,6 @@ const preloadProductImages = (data) => {
 const preload = (data) => {
     const preloadList = [];
     const aggregateFunctions = [
-        preloadHeroshots,
-        preloadCarousel,
         preloadStatic,
         preloadProductImages,
     ];
@@ -219,6 +110,8 @@ const preload = (data) => {
     return preloadList;
 };
 
+type PreloadData = {preload: object}
+
 /**
  * Aggregate Preload Images
  *
@@ -227,7 +120,7 @@ const preload = (data) => {
  * @param {function} next express Next function
  */
 const preloadMiddleware = (request, response, done) => {
-    const withDataWrapper = withData => (data: any = {}) => {
+    const withDataWrapper = withData => (data: PreloadData  = {} as PreloadData) => {
         if ('widgets' in data) {
             data.preload = preload(data);
         }

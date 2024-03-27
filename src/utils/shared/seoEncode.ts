@@ -39,7 +39,7 @@ export function seoEncode(content = '', noLower = false) {
         [/vaip---vision/g, 'vaip-vision'],
     ];
 
-    replacements.forEach(([pattern, replacement]: any) => {
+    replacements.forEach(([pattern, replacement]: [pattern: string, replacement: string]) => {
         str = str.replace(pattern, replacement);
     });
 

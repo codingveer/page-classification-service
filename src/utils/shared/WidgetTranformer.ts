@@ -1,6 +1,8 @@
+export interface WidgetTransformerInterface {
+    collection(widgets: object[]): object[]
+}
 
-
-export default class WidgetTransformer {
+export default class WidgetTransformer implements WidgetTransformerInterface {
     /**
    * Transform widget response.
    *
@@ -8,7 +10,7 @@ export default class WidgetTransformer {
    *
    * @returns {Object}
    */
-    collection(widgets) {
+    collection(widgets: object[]): object[] {
         if (!widgets) {
             return [];
         }
@@ -27,7 +29,7 @@ export default class WidgetTransformer {
    *
    * @returns {Array<Object>}
    */
-    _trimNodes(widgets) {
+    _trimNodes(widgets: object[]): object[] {
         widgets.map((widget) => {
             delete widget['active'];
             delete widget['createdAt'];

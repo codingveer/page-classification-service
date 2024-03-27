@@ -3,7 +3,7 @@ import ApiService from './ApiService';
 import ProductsTransformer, { ProductsTransformerInterface } from './ProductsTransformer';
 import searchHandler from '../../modules/search/search.service';
 import { FastifyRequest } from 'fastify';
-import { Data, ItemResponse, Product, ProductResponse } from '../../modules/search/search.type';
+import { ItemResponse, Product } from '../../modules/search/search.type';
 import { UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
 export interface ProductsInterface extends ApiService  {
     productDiscoverySearch(request: FastifyRequest): Promise<Product>; 

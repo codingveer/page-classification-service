@@ -1,12 +1,12 @@
 import { FastifyRequest } from "fastify";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
-import { AllowedOpKeys, QueryType, SectionOptions, VehicleBrowseFilterNames, VehicleFilter } from "./vehicle.types";
+import { AllowedOpKeys, QueryType, SectionOptions, VehicleBrowseFilterNames, VehicleFilter, YearsQuery } from "./vehicle.types";
 import { GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 import { capitalizeFirstLetter } from "../../utils/helpers";
 
 const vehicleHandler = async (
-    req: FastifyRequest<{ Querystring: QueryType }>
+    req: FastifyRequest<{ Querystring: QueryType }> | YearsQuery
 ) => {
     // Inject timer to compute vehicle query execution time
     const injectTimer = recordExecutionTime();
@@ -74,11 +74,10 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
     }
 };
 
-//Replace spaces with double underscores "__"
 const formatFilterValue = (filterValue: string) => filterValue.replace(/ /g, "__").toLowerCase();
 
 const formatVehicleResponse = (
-    req: FastifyRequest<{ Querystring: QueryType }>,
+    req: FastifyRequest<{ Querystring: QueryType }> | YearsQuery,
     constructorData: GetBrowseResultsResponse,
     response_time: string
 ) => {

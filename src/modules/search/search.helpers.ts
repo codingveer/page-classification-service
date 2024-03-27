@@ -180,25 +180,25 @@ const getFinalSearchResponse = (req: FastifyRequest<{ Querystring: SearchRequest
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
 
     const finalResponse = {
-                items: formattedResponse,
-                refinements,
-                resultCount: response?.response?.total_num_results || 0,
-                pagination: {
-                    numberOfPages: Math.ceil(+response.response.total_num_results / (+(response?.request?.num_results_per_page || 1))),
-                    currentPage: response.request.num_results_per_page,
-                    productsPerPage: response.request.num_results_per_page
-                },
-                sortBy: response.request.sort_by,
-                selectedPart,
-                selectedBrand: '',
-                selectedKeyword: searchTerm,
-                selectedVehicle,
-                allUniversal: allUniversalFlag || '',
-                vehicleKeyword: false,
-                searchKeyword: searchTerm,
-                isVehicleFit,
-                productIds
-        }
+        items: formattedResponse,
+        refinements,
+        resultCount: response?.response?.total_num_results || 0,
+        pagination: {
+            numberOfPages: Math.ceil(+response.response.total_num_results / (+(response?.request?.num_results_per_page || 1))),
+            currentPage: response.request.num_results_per_page,
+            productsPerPage: response.request.num_results_per_page
+        },
+        sortBy: response.request.sort_by,
+        selectedPart,
+        selectedBrand: '',
+        selectedKeyword: searchTerm,
+        selectedVehicle,
+        allUniversal: allUniversalFlag || '',
+        vehicleKeyword: false,
+        searchKeyword: searchTerm,
+        isVehicleFit,
+        productIds
+    }
 
     return finalResponse;
 }

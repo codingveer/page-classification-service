@@ -75,8 +75,6 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
-        // Your middleware-like logic here
-        console.log('Global preHandler hook executed');
         response(request, reply, done)
         preloadMiddleware(request, reply, done)
         done();

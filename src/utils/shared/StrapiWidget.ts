@@ -3,11 +3,14 @@ import TIMEOUTS from './timeouts';
 import ApiService from './ApiService';
 import urls from './urls';
 
-import WidgetTransformer from './WidgetTranformer';
+import WidgetTransformer, { WidgetTransformerInterface } from './WidgetTranformer';
 import axios from 'axios';
 
-export default class StrapiWidget extends ApiService {
-    transformer: any;
+export interface StrapiWidgetInterface extends ApiService {
+    getByPage(page: string): Promise<object>
+}
+export default class StrapiWidget extends ApiService implements StrapiWidgetInterface {
+    transformer: WidgetTransformerInterface;
     /**
    * Create Widget service instance.
    */
@@ -22,11 +25,11 @@ export default class StrapiWidget extends ApiService {
    *
    * @param {String} page
    *
-   * @returns {Promise<Object}
+   * @returns {Promise<Object>}
    */
-    getByPage(page) {
+    getByPage(page: string): Promise<object> {
     // 
-        const fn = () => new Promise((resolve, reject) => {
+        const fn = (): Promise<object[]> => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.STRAPI}`;
             const query = this._pageQuery(page);
             const options = {
@@ -51,8 +54,6 @@ export default class StrapiWidget extends ApiService {
                     return resolve(this.transformer.collection(widgets));
                 })
                 .catch((error) => {
-                    const customCode = error.code || null;
-
                     return reject(
                         {
                             code: error.code,
@@ -61,12 +62,6 @@ export default class StrapiWidget extends ApiService {
                     );
                 });
         });
-        // fn().then(resp => {
-        //   console.log('xx', resp)
-        // }).catch(error => {
-        //   console.log('xx', error)
-      
-        // })
 
         return fn()
     }
@@ -78,7 +73,7 @@ export default class StrapiWidget extends ApiService {
    *
    * @returns {String}
    */
-    _pageQuery(page) {
+    _pageQuery(page: string): string {
         return queryString.stringify({
             _sort: 'order:asc',
             active: true,

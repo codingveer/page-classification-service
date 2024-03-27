@@ -1,4 +1,15 @@
-export default class MetaTransformer {
+export interface MetaTransformerInterface {
+    collection(item: MetaItem): object
+}
+
+export interface MetaItem {
+    tags: {
+        meta: string[],
+        title: string
+    }
+}
+
+export default class MetaTransformer implements MetaTransformerInterface {
     /**
      * Transform meta object.
      * "meta": {
@@ -15,7 +26,7 @@ export default class MetaTransformer {
      *
      * @returns {Object}
      */
-    collection(item) {
+    collection(item: MetaItem): object {
         if (!item || !item.tags || !item.tags.meta) {
             return {};
         }

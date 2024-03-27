@@ -350,6 +350,7 @@ export interface Product {
     searchKeyword: string;
     isVehicleFit: boolean;
     productIds: string[];
+    redirect?: {value: string}
 }
 
 export interface ProductResponse {
