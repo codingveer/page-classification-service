@@ -3,18 +3,7 @@ import Vehicle from '../../utils/shared/Vehicle';
 import vehicleHandler from "../vehicle/vehicle.service";
 import operationKeys from '../../utils/shared/configs/services/operation-keys';
 
-export default class yearsController extends BaseController {
-    /**
-   * Create controller instance.
-   */
-    vehicles: any;
-    constructor() {
-
-        super();
-        this.vehicles = new Vehicle();
-
-
-    }
+export default class YearsController extends BaseController {
 
     /**
    * Aggregate api responses for Search.
@@ -24,10 +13,8 @@ export default class yearsController extends BaseController {
    * @access public
    * @return Object
    */
-    async search(request, response) {
-        // const domain = this.getDomain(request);
-        const years = await this.productDiscoveryGetYears();
-        return response.withData(years);
+ async search() {
+        return await this.productDiscoveryGetYears();
     }
     productDiscoveryGetYears() {
         return vehicleHandler({ query: { op: operationKeys.GET_YEARS, pipeDelimited: 1 } })

@@ -4,8 +4,7 @@ import yearsService from "./years.service";
 const yearsController = async (req: FastifyRequest, reply: FastifyReply) => {
     try {
         const controller = new yearsService()
-
-        const compositeController = await controller.search(req, reply)
+        const compositeController = await controller.search()
         reply.code(200).send(compositeController);
     } catch (error) {
         reply.code(500).send(error)
