@@ -1,12 +1,11 @@
 export interface IRecommendationRequestQS {
-    strategy: string,
-    itemId?: string,
+    itemId?: string | string[],
     userId?: string,
     term?: string,
-    filterName?: string,
-    filterValue?: string,
     domain?: string
     itemCount?: number
+    filters?: {[key:string]: string}
+    vehicle?: VehicleFilter
 }
 
 export interface IRecommendationRequestParams {
@@ -99,6 +98,7 @@ export interface RecommendationResponse {
     isPlBrand: boolean;
     isPla: boolean;
     isUniversal: number;
+    isDirectFit: boolean;
     isVendor: boolean;
     mfrNumber: string;
     productId: string;
@@ -118,6 +118,14 @@ export interface FinalPricingDetails {
     savePercent: number;
     shipping: number;
     specialPrice: number;
+}
+
+export interface VehicleFilter {
+    year: string;
+    make: string;
+    model: string;
+    submodel?: string;
+    engine?: string
 }
 
 

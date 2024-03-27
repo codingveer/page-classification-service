@@ -4,7 +4,14 @@ const recommendationSchema = {
         properties: {
             userId: { type: 'string' },
             term: { type: 'string' },
-            itemId: { type: 'string' },
+            itemId: {
+                oneOf: [
+                    { type: 'string' },
+                    { type: 'array', items: { type: 'string' }, minItems: 0 }
+                ]
+            },
+            filters: {type: 'object'},
+            vehicle: {type: 'object'},
             filterName: { type: 'string' },
             filterValue: { type: 'string' },
             itemCount: { type: 'number' }
@@ -38,6 +45,7 @@ const recommendationSchema = {
                     isPlBrand: { type: 'boolean' },
                     isPla: { type: 'boolean' },
                     isUniversal: { type: 'boolean' },
+                    isDirectFit: { type: 'boolean' },
                     isVendor: { type: 'boolean' },
                     mfrNumber: { type: 'string' },
                     part: { type: 'string' },

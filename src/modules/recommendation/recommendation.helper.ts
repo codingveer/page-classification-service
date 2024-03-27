@@ -1,5 +1,5 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing } from "./recommendation.type"
+import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
 import Inventory from "../../utils/shared/Inventory"
@@ -59,6 +59,7 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
                     isPlBrand: data?.isPlBrand ?? false,
                     isPla: data?.isPla ?? false,
                     isUniversal: data?.isUniversal ?? 0,
+                    isDirectFit: !data?.isUniversal,
                     isVendor: data?.isVendor ?? false,
                     mfrNumber: data?.mfrNumber ?? '',
                     productId: data?.productId ?? '',
@@ -94,26 +95,31 @@ export const makeFilterParameters = (query: IRecommendationRequestQS, podName: s
     const {
         term = '',
         itemId = '',
-        filterName = '',
-        filterValue = ''
+        filters = {},
+        vehicle = null
     } = query;
 
+    const vehicleFilter = vehicle && createFitmentFilter(vehicle) 
+
     if (strategiesRequireFilters.includes(podName)) {
-        validateFilter({ filterName, filterValue });
+        validateFilter(filters);
+        const formattedFilters: {[key:string] : string | string[]} = vehicleFilter ? vehicleFilter : {}
+        Object.keys(filters).forEach(key => {
+            formattedFilters[key] = filters[key]
+        })
         return {
-            filters: {
-                [filterName]: filterValue
-            }
+            filters: formattedFilters
         };
     } else if (strategiesRequireTerm.includes(podName)) {
         validateFilter({ term });
         return {
-            term: term
+            term: term,
+            ...(vehicleFilter && {filters: vehicleFilter})
         };
     } else if (strategiesRequireItemIds.includes(podName)) {
-        validateFilter({ itemId });
         return {
-            itemIds: itemId
+            itemIds: itemId,
+            ...(vehicleFilter && {filters: vehicleFilter})
         };
     } else {
         return {};
@@ -148,4 +154,18 @@ export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
         shipping,
         specialPrice,
     };
+};
+
+const replaceSpaceByDoubleUnderscore = (value: string) => {
+    if (!value) {
+        return '';
+    }
+  
+    return value.replace(/ /g, '__');
+};
+  
+const createFitmentFilter = (vehicle: VehicleFilter) => {
+    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.engine && vehicle.engine ? `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}` : '_*'}`;
+  
+    return { fitment: [fitment, 'universal'] };
 };
