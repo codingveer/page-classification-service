@@ -25,6 +25,7 @@ const recommendationHandler = async (
     const parameters = makeFilterParameters(req.query, req.params.podName);
     const domain = req.query.domain || 'carparts.com'
     const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 11
+    const hasVehicleFilter = !!req.query?.vehicle
 
     const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(
@@ -33,7 +34,7 @@ const recommendationHandler = async (
         userParameters
     )
 
-    return formatResponse(constructorData, domain, itemCount);
+    return formatResponse(constructorData, domain, itemCount, hasVehicleFilter);
 }
 
 export default recommendationHandler;

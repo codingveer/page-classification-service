@@ -23,7 +23,12 @@ const strategiesRequireItemIds = [
     "item_page_2"
 ]
 
-export const formatResponse = async (constructorData: RecommendationsResponse, domain: string, itemCount: number) => {
+export const formatResponse = async (
+    constructorData: RecommendationsResponse, 
+    domain: string, 
+    itemCount: number, 
+    hasVehicleFilter: boolean
+) => {
     if (!constructorData?.response?.results?.length) {
         return []
     }
@@ -59,7 +64,7 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
                     isPlBrand: data?.isPlBrand ?? false,
                     isPla: data?.isPla ?? false,
                     isUniversal: data?.isUniversal ?? 0,
-                    isDirectFit: !data?.isUniversal,
+                    isDirectFit: hasVehicleFilter ? !data?.isUniversal : false,
                     isVendor: data?.isVendor ?? false,
                     mfrNumber: data?.mfrNumber ?? '',
                     productId: data?.productId ?? '',
