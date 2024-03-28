@@ -1,5 +1,5 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing } from "./recommendation.type"
+import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
 import Inventory from "../../utils/shared/Inventory"
@@ -23,7 +23,12 @@ const strategiesRequireItemIds = [
     "item_page_2"
 ]
 
-export const formatResponse = async (constructorData: RecommendationsResponse, domain: string) => {
+export const formatResponse = async (
+    constructorData: RecommendationsResponse, 
+    domain: string, 
+    itemCount: number, 
+    hasVehicleFilter: boolean
+) => {
     if (!constructorData?.response?.results?.length) {
         return []
     }
@@ -35,21 +40,19 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
         return rec?.data?.id ?? ''
     });
 
-    // const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
-    // const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
-    // const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
+    const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
     const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
-    const [inventoryDetails]: [inventoryDetails: InventoryResponse] = await Promise.all([inventoryPromise])
+    const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
 
     const finalResponse: RecommendationResponse[] = []
     results.forEach((rec: Partial<RecommendationsResultType>) => {
         const currentProductId = rec?.data?.id;
         const hasInventory = inventoryDetails[currentProductId][0].stock
-        if (true && finalResponse.length < 5) {
+        if (hasInventory && finalResponse.length < itemCount - 5) {
             const data = rec.data
             const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
             const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : '';
-            const pricing = getPricingDetails(rec.data?.pricing)
+            const pricing = getPricingDetails(updatedPricingObject[currentProductId])
             finalResponse.push(
                 {
                     id: data?.id,
@@ -61,6 +64,7 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
                     isPlBrand: data?.isPlBrand ?? false,
                     isPla: data?.isPla ?? false,
                     isUniversal: data?.isUniversal ?? 0,
+                    isDirectFit: hasVehicleFilter ? !data?.isUniversal : false,
                     isVendor: data?.isVendor ?? false,
                     mfrNumber: data?.mfrNumber ?? '',
                     productId: data?.productId ?? '',
@@ -68,7 +72,9 @@ export const formatResponse = async (constructorData: RecommendationsResponse, d
                     skuStatus: data?.skuStatus ?? '',
                     team_id: data?.team_id ?? 0,
                     part,
-                    price: pricing.regularPrice
+                    price: pricing.regularPrice,
+                    strategyId: rec?.strategy?.id ?? '',
+                    resultId: rec.result_id
                 }
             )
         }
@@ -96,26 +102,31 @@ export const makeFilterParameters = (query: IRecommendationRequestQS, podName: s
     const {
         term = '',
         itemId = '',
-        filterName = '',
-        filterValue = ''
+        filters = {},
+        vehicle = null
     } = query;
 
+    const vehicleFilter = vehicle && createFitmentFilter(vehicle) 
+
     if (strategiesRequireFilters.includes(podName)) {
-        validateFilter({ filterName, filterValue });
+        validateFilter(filters);
+        const formattedFilters: {[key:string] : string | string[]} = vehicleFilter ? vehicleFilter : {}
+        Object.keys(filters).forEach(key => {
+            formattedFilters[key] = filters[key]
+        })
         return {
-            filters: {
-                [filterName]: filterValue
-            }
+            filters: formattedFilters
         };
     } else if (strategiesRequireTerm.includes(podName)) {
         validateFilter({ term });
         return {
-            term: term
+            term: term,
+            ...(vehicleFilter && {filters: vehicleFilter})
         };
     } else if (strategiesRequireItemIds.includes(podName)) {
-        validateFilter({ itemId });
         return {
-            itemIds: itemId
+            itemIds: itemId,
+            ...(vehicleFilter && {filters: vehicleFilter})
         };
     } else {
         return {};
@@ -150,4 +161,18 @@ export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
         shipping,
         specialPrice,
     };
+};
+
+const replaceSpaceByDoubleUnderscore = (value: string) => {
+    if (!value) {
+        return '';
+    }
+  
+    return value.replace(/ /g, '__');
+};
+  
+const createFitmentFilter = (vehicle: VehicleFilter) => {
+    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.engine && vehicle.engine ? `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}` : '_*'}`;
+  
+    return { fitment: [fitment, 'universal'] };
 };
