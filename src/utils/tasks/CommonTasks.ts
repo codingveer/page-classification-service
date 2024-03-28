@@ -77,13 +77,13 @@ export default class CommonTasks extends Tasks {
     return topCategories;
   }
 
-  // pageType() {
-  //   return Promise.resolve(this.params.pageType);
-  // }
+  pageType() {
+    return Promise.resolve(this.params.pageType);
+  }
 
-  // canonicalUri() {
-  //   const { canonicalUri, uri } = this.params;
+  canonicalUri() {
+    const { canonicalUri, uri } = this.params;
 
-  //   return Promise.resolve(canonicalUri || uri || null);
-  // }
+    return Promise.resolve(canonicalUri || uri || null);
+  }
 }

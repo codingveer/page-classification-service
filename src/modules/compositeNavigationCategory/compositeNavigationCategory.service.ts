@@ -7,7 +7,6 @@ export default class NavigationController extends BaseController {
     const tasks = new CommonTasks(['navigationCategories'], {
       domain: this.getDomain(request),
     });
-    console.log('here'+request)
     let result = null;
     const { category } = request.params;
     const { navigationCategories: categories } = await tasks.exec();

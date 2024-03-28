@@ -6,11 +6,11 @@ import { compositeErrorHandler } from '../shared/errors/handlers';
 import Logger from '../shared/core/Logger';
 
 export default class Tasks {
-  fields:any;
-  params:any;
-  locals:any;
-  srvcs:any;
-  map:any;
+  fields: any;
+  params: any;
+  locals: any;
+  srvcs: any;
+  map: any;
   constructor(fields, params) {
     this.fields = fields;
     this.params = params;
