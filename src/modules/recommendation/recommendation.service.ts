@@ -11,7 +11,7 @@ const recommendationHandler = async (
 ) => {
     const {
         ConstructorioID_client_id = '',
-        ConstructorioID_session_id = ''
+        ConstructorioID_session_id = 0
     } = req.cookies;
 
     const userParameters = {

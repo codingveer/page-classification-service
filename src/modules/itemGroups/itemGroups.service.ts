@@ -5,14 +5,40 @@ import { constructorInstance } from "../../utils/helpers/constructorInstance";
 const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
     const key  = process.env.CONSTRUCTOR_API_KEY ?? ''
     const coInstance = constructorInstance(key);
-    const constructorData = await coInstance.browse.getBrowseGroups({
-        filters: {
-            group_id: req.query.topLevel
-        },
-        fmtOptions: {
-            groups_max_depth: 5
-        }
-    });
-    return subCategoryDataMapper(req,constructorData);
+    if (!req.query.vehicle) {
+        const constructorData = await coInstance.browse.getBrowseGroups({
+            filters: {
+                group_id: req.query.topLevel,
+                wholesale: req.query.wos == 'true' ? 1 : 0
+            },
+            fmtOptions: {
+                groups_max_depth: 5
+            }
+        });
+        return subCategoryDataMapper(req, constructorData);
+    } else {
+        const filterValue = makeVehicleFilter(req.query);
+        const constructorData = await coInstance.browse.getBrowseResults('group_id', '1',
+            {
+                resultsPerPage: 200,
+                filters: { fitment: [filterValue,'universal'], wholesale: req.query.wos == 'true' ? 1 : 0},
+                fmtOptions: {
+                    groups_max_depth: 100
+                }
+
+            });
+        return subCategoryDataMapper(req, constructorData);
+    }
 }
+const makeVehicleFilter = (queryString: IQuerystring) => {
+    const {
+        vehicle: { year = '', make = '', model = '' } = {},
+    } = queryString;
+    if (year && make && model) {
+        return formatFilterValue(`${year}_${make}_${model}`)
+    }
+}
+
+//Replace spaces with underscores "_"
+const formatFilterValue = (filterValue: string) => filterValue.replace(/ /g, "_");
 export default browsGroupsHandler
