@@ -5,7 +5,7 @@ import vehicleHandler from '../../modules/vehicle/vehicle.service';
 import { AllowedOpKeys, VehicleResponseData, YearsQuery } from '../../modules/vehicle/vehicle.types';
 
 export interface VehicleInterface extends ApiService {
-    elsYears(): Promise<VehicleResponseData>
+    elsYears(): Promise<string[]>
 }
 
 export default class Vehicle extends ApiService implements VehicleInterface {
@@ -20,7 +20,7 @@ export default class Vehicle extends ApiService implements VehicleInterface {
     }
 
     elsYears() {
-        const fn = (): Promise<VehicleResponseData> => new Promise((resolve, reject) => {
+        const fn = (): Promise<string[]> => new Promise((resolve, reject) => {
             try {
                 const request = {
                     query: {
@@ -28,7 +28,10 @@ export default class Vehicle extends ApiService implements VehicleInterface {
                     }
                 }
                 vehicleHandler(request as YearsQuery)
-                    .then(result => resolve(result))
+                    .then(result => {
+                        const years = (result._payload.result.getYears.value as string).split("|")
+                        return resolve(years)
+                    })
                     .catch(error => reject(error));
             } catch (error) {
                 reject(error);

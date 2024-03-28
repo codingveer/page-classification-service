@@ -27,7 +27,7 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
 
     const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
     const constructorIO = constructorInstance(constructorProdAPIKey)
-    const response = await constructorIO.search.getSearchResults(req.query.q, {
+    const response = await constructorIO.search.getSearchResults(searchKeyWord, {
         resultsPerPage,
         filters,
         page,
