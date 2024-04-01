@@ -7,7 +7,7 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
     let searchKeyWord = req.query.q.split('_').join(' ');
     let nlpFilters = {};
 
-    if (!req.query.isNLPDisabled) {
+    if (!req.query.isNERDisabled) {
         const constructorDevAPIKey = process.env.CONSTRUCTOR_DEV_API_KEY;
         const constructorIO = constructorInstance(constructorDevAPIKey)
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord)
@@ -35,7 +35,7 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
         sortOrder
     });
 
-    const finalResponse = getFinalSearchResponse(req, response)
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
     return finalResponse 
 }
 

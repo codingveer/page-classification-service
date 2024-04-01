@@ -43,7 +43,11 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     return { formattedResponse, productIds, allUniversal }
 }
 
-const refinementMapping = (req: FastifyRequest<{ Querystring: SearchRequest }>, facets: ResponseFacet[]) => {
+const refinementMapping = (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    facets: ResponseFacet[],
+    searchKeyWord: string
+) => {
     const refinements: Refinement = {
         available: [],
         selected: []
@@ -52,7 +56,7 @@ const refinementMapping = (req: FastifyRequest<{ Querystring: SearchRequest }>, 
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements) : []
 
-    const currentUrl = restructuringURL(req.url)
+    const currentUrl = restructuringURL(req.url, searchKeyWord)
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -69,12 +73,12 @@ const refinementMapping = (req: FastifyRequest<{ Querystring: SearchRequest }>, 
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&refinements[${[facet.name]}]=${option.value}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${[facet.name]}]=${option.value}`
                 })
             })
 
             if ((isSelected || facetDetails.values.length === 1) && req.query.refinements) {
-                let link = currentUrl
+                let link = currentUrl + '&isNERDisabled=true'
                 let treat = 'append'
                 let value = facetDetails.values[0].value
 
@@ -84,7 +88,7 @@ const refinementMapping = (req: FastifyRequest<{ Querystring: SearchRequest }>, 
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${req.query.q}${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
                     value = req.query.refinements[facetDetails.name]
                 }
@@ -158,19 +162,23 @@ const getSortingDetails = (sort?: string) => {
     return sortingOption
 }
 
-const restructuringURL = (urlString: string) => {
+const restructuringURL = (urlString: string, searchKeyword: string) => {
     let queryParams: string | string[] = urlString.split('?')[1];
 
-    queryParams = queryParams.split('&').filter(param => param !== 'q=mirror');
-    queryParams.unshift('q=mirror');
+    queryParams = queryParams.split('&').filter(param => param !== `q=${searchKeyword}`);
+    queryParams.unshift(`q=${searchKeyword}`);
     const newUrlString = `?${queryParams.join('&')}`;
 
-    return newUrlString
+    return newUrlString;
 }
 
-const getFinalSearchResponse = (req: FastifyRequest<{ Querystring: SearchRequest }>, response: SearchResponse) => {
+const getFinalSearchResponse = (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    response: SearchResponse,
+    searchKeyWord: string
+) => {
     const searchSuggestions = response.response.results
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const searchTerm = response?.request?.term?.split('_').join(' ') || ''
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
@@ -328,7 +336,7 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
 const createFitmentFilter = (vehicle: VehicleFilter) => {
     const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
         `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : ''}${vehicle.cylinders && vehicle.cylinders ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : ''}`;
+            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : ''}`;
 
     return { fitment: [fitment, 'universal'] };
 }

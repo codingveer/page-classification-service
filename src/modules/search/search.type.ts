@@ -220,7 +220,7 @@ export interface SearchRequest {
     currentpage?: string;
     sort?: string;
     vehicle?: Vehicle
-    isNLPDisabled?: boolean;
+    isNERDisabled?: boolean;
     domain?: string;
 }
 
