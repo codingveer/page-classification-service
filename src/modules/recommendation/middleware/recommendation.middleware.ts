@@ -14,7 +14,6 @@ const podNameValidator = (
     if (!req.params.podName || req.params.podName === "") {
         reply.code(400).send({ message: "Pod name is missing." });
     }
-
 };
 
 export default podNameValidator;

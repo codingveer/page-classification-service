@@ -220,7 +220,8 @@ export interface SearchRequest {
     currentpage?: string;
     sort?: string;
     vehicle?: Vehicle
-    isNLPDisabled?: boolean
+    isNLPDisabled?: boolean;
+    domain?: string;
 }
 
 export interface FacetType {
@@ -363,12 +364,6 @@ export interface ProductResponse {
 interface IQuerystring {
     q: string;
     wos?: string
-}
-
-interface Ifilters {
-    filters: {
-        wholesale:number
-    }
 }
 
 interface Ifilters {

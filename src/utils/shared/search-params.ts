@@ -39,7 +39,7 @@ export const SORT_PARAMS = {
   
 export const PAGINATION_PARAMS = {
     currentpage: 'start',
-    itemsperpage: 'row',
+    itemperpage: 'row',
 };
   
 export const ATTRIBUTE_PARAM = 'p_attr_';

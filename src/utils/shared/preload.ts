@@ -62,10 +62,10 @@ const preloadProductImages = (data) => {
     const preloadList = [];
     const { productDetails, widgets } = data || {};
     const { images } = productDetails || {};
-    const primaryImage = images?.length ? images[0] :  {};
+    const primaryImage = images?.length ? images[0] : {};
     const hasPDPWrapper = (widgets.filter(x => x.widget === 'Product/WrapperPdp' && x.aboveFold)).length > 0;
     // 
-    const mediaQueries = [ 
+    const mediaQueries = [
         {
             size: 600,
             media: '(max-width: 992px)',
@@ -110,7 +110,7 @@ const preload = (data) => {
     return preloadList;
 };
 
-type PreloadData = {preload: object}
+type PreloadData = { preload: object }
 
 /**
  * Aggregate Preload Images
@@ -120,7 +120,7 @@ type PreloadData = {preload: object}
  * @param {function} next express Next function
  */
 const preloadMiddleware = (request, response, done) => {
-    const withDataWrapper = withData => (data: PreloadData  = {} as PreloadData) => {
+    const withDataWrapper = withData => (data: PreloadData = {} as PreloadData) => {
         if ('widgets' in data) {
             data.preload = preload(data);
         }
@@ -132,10 +132,7 @@ const preloadMiddleware = (request, response, done) => {
 
     Object.assign(response, functionWrap);
 
-    // Skipping done function for composite search route.
-    if(request.url.indexOf('/v1/search') < 0 ) {
-        done()
-    }
+    done()
 };
 
 export default preloadMiddleware;
