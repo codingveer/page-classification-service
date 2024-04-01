@@ -11,7 +11,6 @@ const searchController = async(req: FastifyRequest<{Querystring: SearchRequest}>
     } catch(error) {
         return reply.code(500).send(error)
     }
-
 }
 
 

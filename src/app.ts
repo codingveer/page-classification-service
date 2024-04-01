@@ -14,6 +14,7 @@ import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
+import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
 
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -77,7 +78,6 @@ async function buildApp(): Promise<FastifyInstance> {
     app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
         response(request, reply, done)
         preloadMiddleware(request, reply, done)
-        done();
     });
     app.register(fastifyCookie)
 
@@ -93,7 +93,8 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(compositeSearchRoute);
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
-    app.register(recommendationRoute)
+    app.register(recommendationRoute);
+    app.register(shippingOptionsRoute);
 
     return app
 }

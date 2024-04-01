@@ -1,5 +1,4 @@
 import {
-    type DoneFuncWithErrOrRes,
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
@@ -10,14 +9,12 @@ const podNameValidator = (
         Querystring: IRecommendationRequestQS, 
         Params: IRecommendationRequestParams
     }>,
-    reply: FastifyReply,
-    done: DoneFuncWithErrOrRes
+    reply: FastifyReply
 ) => {
     if (!req.params.podName || req.params.podName === "") {
         reply.code(400).send({ message: "Pod name is missing." });
     }
 
-    done();
 };
 
 export default podNameValidator;

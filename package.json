@@ -31,7 +31,8 @@
     "newrelic": "^11.10.1",
     "pluralize": "^8.0.0",
     "qs": "^6.11.2",
-    "uuid": "^9.0.1"
+    "uuid": "^9.0.1",
+    "validatorjs": "^3.22.1"
   },
   "devDependencies": {
     "@types/newrelic": "^9.14.3",

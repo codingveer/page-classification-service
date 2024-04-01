@@ -2,7 +2,7 @@ import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
 import VehicleTransformer, { VehicleTransformerInterface } from './VehicleTransformer';
 import vehicleHandler from '../../modules/vehicle/vehicle.service';
-import { AllowedOpKeys, VehicleResponseData, YearsQuery } from '../../modules/vehicle/vehicle.types';
+import { AllowedOpKeys, YearsQuery } from '../../modules/vehicle/vehicle.types';
 
 export interface VehicleInterface extends ApiService {
     elsYears(): Promise<string[]>

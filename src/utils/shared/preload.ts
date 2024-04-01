@@ -132,7 +132,10 @@ const preloadMiddleware = (request, response, done) => {
 
     Object.assign(response, functionWrap);
 
-    done()
+    // Skipping done function for composite search route.
+    if(request.url.indexOf('/v1/search') < 0 ) {
+        done()
+    }
 };
 
 export default preloadMiddleware;
