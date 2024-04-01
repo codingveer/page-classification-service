@@ -1,26 +1,23 @@
-import { Router } from 'express';
-import { addAsync } from '@awaitjs/express';
+import { RouteOptions, type FastifyInstance } from "fastify";
 import {
   byIdValidator,
   bySkuBrandValidator,
   byIdBatchValidator,
   bySkuBrandBatchValidator,
-} from '../../../middlewares/api/inventory-validator';
-import InventoryController from '../../../controllers/api/v1/InventoryController';
+} from './middleware/inventory.middleware';
+import {getInventoryById,getInventoryBySkuBrand,getInventoryByIdBatch,getInventoryBySkuBrandBatch} from './inventory.controller';
+import { getInventoryByIdOptions,getInventoryBySkuBrandOptions,getInventoryByIdBatchOptions,getInventoryBySkuBrandBatchOptions } from "./inventory.options";
 
-const routes = addAsync(Router());
-const controller = new InventoryController();
+const InventoryRoute = (
+  fastify: FastifyInstance,
+  options: RouteOptions,
+  done: () => void
+): void => {
+  fastify.get('/v1/inventory/byId/:id', getInventoryByIdOptions);
+  fastify.get('/v1/inventory/bySkuBrand/:sku/:brand', getInventoryBySkuBrandOptions);
+  fastify.post('/v1/inventory/byIdBatch', getInventoryByIdBatchOptions);
+  fastify.post('/v1/inventory/bySkuBrandBatch', getInventoryBySkuBrandBatchOptions);
+  done();
+};
 
-routes.getAsync('/byId/:id', byIdValidator, controller.getInventoryById.bind(controller));
-routes.getAsync(
-  '/bySkuBrand/:sku/:brand',
-  bySkuBrandValidator,
-  controller.getInventoryBySkuBrand.bind(controller),
-);
-
-routes.postAsync('/byIdBatch', byIdBatchValidator, controller.getInventoryByIdBatch.bind(controller));
-routes.postAsync('/bySkuBrandBatch',
-  bySkuBrandBatchValidator,
-  controller.getInventoryBySkuBrandBatch.bind(controller));
-
-export default routes;
+export default InventoryRoute;

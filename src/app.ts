@@ -16,6 +16,7 @@ import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
 import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
 import yearsRoute from './modules/years/years.route'
+import InventoryRoute from './modules/inventory/inventory.route'
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
         logger: {
@@ -99,6 +100,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(recommendationRoute)
     app.register(compositeSeoRoute);
     app.register(yearsRoute)
+    app.register(InventoryRoute)
 
     return app
 }
