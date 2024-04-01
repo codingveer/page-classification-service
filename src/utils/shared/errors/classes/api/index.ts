@@ -12,7 +12,7 @@ export * from './PageError';
 // export * from './RecaptchaError';
 // export * from './WidgetError';
 // export * from './FormError';
-// export * from './InventoryError';
+export * from './InventoryError';
 // export * from './ShippingOptionsError';
 // export * from './StructuredDataError';
 // export * from './RepairToolsError';

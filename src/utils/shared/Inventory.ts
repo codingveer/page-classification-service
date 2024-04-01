@@ -1,18 +1,24 @@
-import { InventoryBody, InventoryDetails, InventoryRes, InventoryResponse } from '../../modules/recommendation/recommendation.type';
+import { InventoryBody, InventoryDetails, InventoryRes, InventoryResponse } from '../../modules/inventory/inventory.type';
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
+import config from './configs/services/inventory';
+import InventoryTransformer from './transformers/InventoryTransformer';
 
 export default class Inventory extends ApiService {
+    transformer: InventoryTransformer;
+    config: { baseUrl: string; clientId: string; maxBatchSize: string; timeout: number; };
     constructor() {
         super();
+        this.transformer = new InventoryTransformer();
+        this.config = this._getConfig();
     }
 
-    getInventoryByIdBatch(items: string[]): Promise<InventoryResponse> {
+    getInventoryByIdBatch(items: number[]): Promise<InventoryResponse> {
         const result = this.getInventoryById(items);
         return result;
     }
 
-    getInventoryById(items: string[]): Promise<InventoryResponse> {
+    getInventoryById(items: number[]): Promise<InventoryResponse> {
         const clientId = process.env.INVENTORY_SERVICE_CLIENT_ID ?? ''
         const maxBatchSize = process.env.INVENTORY_MAX_BATCH_SIZE ?? 15
 
@@ -27,6 +33,26 @@ export default class Inventory extends ApiService {
 
         return inventoryPromise;
     }
+
+    async getInventoryBySkuBrand(items) {
+        const { maxBatchSize, clientId: client_id } = this.config;
+    
+        const body:any = {
+          client_id,
+          data: {
+            items: items.slice(0, maxBatchSize).map(({ sku, brand: brand_text }) => ({
+              sku,
+              brand_text,
+            })),
+          },
+        };
+    
+        const result:any = await this._sendRequest('SeCheckInventoryBySkuBrand', body);
+    
+        return this.transformer.transformWithSkuBrand(result);
+      }
+
+
 
     async _sendRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
         return new Promise((resolve, reject) => {
@@ -72,4 +98,8 @@ export default class Inventory extends ApiService {
             return result;
         }, {} as InventoryResponse);
     }
+
+    _getConfig() {
+        return config;
+      }
 }

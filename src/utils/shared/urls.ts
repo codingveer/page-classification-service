@@ -35,6 +35,7 @@ export default {
     ELS_EPRODUCT: '/eproduct',
     ELS_VEHICLE_FITMENTS: '/fitment',
     ELS_LISTING: '/eseo',
+    YEARS:'/v2/years/',
     ELS_SEO_REFINEMENTS: '/eseorefinements',
     REPAIR_TOOLS: '/product-tools/v1/products',
     MAINTENANCE: '/personalization/v1/maintenance/',
