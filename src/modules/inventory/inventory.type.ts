@@ -1,18 +1,18 @@
 export interface InventoryByIdRequest {
-    id:number
+    id: number
 }
 
-export interface InventoryBySkuBrandRequest{
-sku:string,
-brand:string
+export interface InventoryBySkuBrandRequest {
+    sku: string,
+    brand: string
 }
 
-export interface InventoryByIdBatchRequest{
-    items:Array<number>
+export interface InventoryByIdBatchRequest {
+    items: Array<number>
 }
 
-export interface InventoryBySkuBrandBatchRequest{
-    items:Array<number|string>
+export interface InventoryBySkuBrandBatchRequest {
+    items: Array<number | string>
 }
 
 export interface InventoryResponse {

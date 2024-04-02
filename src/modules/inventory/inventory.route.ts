@@ -5,8 +5,8 @@ import {
   byIdBatchValidator,
   bySkuBrandBatchValidator,
 } from './middleware/inventory.middleware';
-import {getInventoryById,getInventoryBySkuBrand,getInventoryByIdBatch,getInventoryBySkuBrandBatch} from './inventory.controller';
-import { getInventoryByIdOptions,getInventoryBySkuBrandOptions,getInventoryByIdBatchOptions,getInventoryBySkuBrandBatchOptions } from "./inventory.options";
+import { getInventoryById, getInventoryBySkuBrand, getInventoryByIdBatch, getInventoryBySkuBrandBatch } from './inventory.controller';
+import { getInventoryByIdOptions, getInventoryBySkuBrandOptions, getInventoryByIdBatchOptions, getInventoryBySkuBrandBatchOptions } from "./inventory.options";
 
 const InventoryRoute = (
   fastify: FastifyInstance,

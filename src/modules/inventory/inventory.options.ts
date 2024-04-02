@@ -3,8 +3,8 @@ import {
     bySkuBrandValidator,
     byIdBatchValidator,
     bySkuBrandBatchValidator,
-  } from './middleware/inventory.middleware';
-import {getInventoryById,getInventoryBySkuBrand,getInventoryByIdBatch,getInventoryBySkuBrandBatch} from './inventory.controller';
+} from './middleware/inventory.middleware';
+import { getInventoryById, getInventoryBySkuBrand, getInventoryByIdBatch, getInventoryBySkuBrandBatch } from './inventory.controller';
 
 export const getInventoryByIdOptions = {
     preHandler: byIdValidator,
@@ -23,6 +23,6 @@ export const getInventoryByIdBatchOptions = {
 
 export const getInventoryBySkuBrandBatchOptions = {
     preHandler: bySkuBrandBatchValidator,
-    handler:getInventoryBySkuBrandBatch
+    handler: getInventoryBySkuBrandBatch
 }
 
