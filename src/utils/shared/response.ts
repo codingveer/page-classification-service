@@ -130,32 +130,17 @@ function customMethods() {
     return {
         setCompositeStatus(result) {
             let responseStatus = HTTP.OK;
-            const { data, errors } = result;
+            const { errors } = result;
 
-            const dataNode = data || {};
-            const nodeCount = Object.keys(dataNode).length;
             const errorCount = (errors && errors.length) || 0;
 
             if (errorCount > 0) {
                 responseStatus = HTTP.PARTIAL_CONTENT;
             }
 
-            if (errorCount >= nodeCount || this._hasWidgetError(dataNode)) {
-                responseStatus = HTTP.INTERNAL_SERVER_ERROR;
-            }
-
-            if (errorCount >= nodeCount && !dataNode.widgets) {
-                const [{ status, code }] = errors;
-                responseStatus = status || code || HTTP.INTERNAL_SERVER_ERROR;
-            }
-
             this.status(responseStatus)
 
             return this
-        },
-
-        _hasWidgetError(data) {
-            return !data || data.widgets === null;
         },
 
         withData(data) {

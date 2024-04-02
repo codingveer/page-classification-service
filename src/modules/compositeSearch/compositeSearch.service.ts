@@ -2,7 +2,6 @@ import BaseController from '../../utils/shared/BaseController';
 import Products, { ProductsInterface } from '../../utils/shared/Products';
 import Breadcrumb, { BreadcrumbInterface } from '../../utils/shared/Breadcrumb';
 import Breadcrumbs from '../../utils/shared/breadcrumbs';
-import StrapiWidget, { StrapiWidgetInterface } from '../../utils/shared/StrapiWidget';
 import Widgets from '../../utils/shared/widgets';
 import { getUpdatedPricing } from '../../utils/shared/updatedPricing';
 import Metas from '../../utils/shared/metas';
@@ -21,14 +20,12 @@ export default class SearchController extends BaseController {
     breadcrumb: BreadcrumbInterface;
     vehicles: VehicleInterface;
     metas: MetaInterface;
-    widgets: StrapiWidgetInterface;
 
     constructor() {
         super();
 
         this.products = new Products();
         this.breadcrumb = new Breadcrumb();
-        this.widgets = new StrapiWidget();
         this.vehicles = new Vehicle();
         this.metas = new Meta();
     }
@@ -48,7 +45,6 @@ export default class SearchController extends BaseController {
         const domain = this.getDomain(request);
         const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
             meta,
-            widgets,
             products,
             realtimePrice,
             breadcrumbs,
@@ -79,7 +75,6 @@ export default class SearchController extends BaseController {
 
             return Promise.resolve({
                 meta,
-                widgets,
                 products,
                 breadcrumbs,
                 years,
@@ -105,7 +100,6 @@ export default class SearchController extends BaseController {
         request: FastifyRequest<{Querystring: SearchRequest}>
     ): [
             Promise<object>, 
-            Promise<object>, 
             Promise<Product>, 
             Promise<UpdatePriceObject>, 
             Promise<object>, 
@@ -116,7 +110,6 @@ export default class SearchController extends BaseController {
         const products = this.products.setDomain(domain);
         const breadcrumb = this.breadcrumb.setDomain(domain);
         const vehicles = this.vehicles.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const productPromise = products.productDiscoverySearch(request);
 
         const rtpiPromise = productPromise
@@ -141,7 +134,6 @@ export default class SearchController extends BaseController {
 
         return [
             metas.getByPage(Metas.SEARCH, query),
-            widgets.getByPage(Widgets.SEARCH),
             productPromise,
             rtpiPromise,
             breadcrumbs,

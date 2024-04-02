@@ -186,10 +186,6 @@ const compositeSearchSchema = {
                     properties: {
                         products: Product,
                         meta: metaSchema,
-                        widgets: {
-                            type: 'array',
-                            items: {}
-                        },
                         breadcrumbs: {
                             type: 'array',
                             items: {}
