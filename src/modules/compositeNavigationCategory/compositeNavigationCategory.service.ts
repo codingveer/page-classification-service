@@ -1,31 +1,19 @@
 import { StatusCodes } from 'http-status-codes';
-import CommonTasks from '../../utils/tasks/CommonTasks';
 import BaseController from '../../utils/shared/BaseController';
-
+import browsGroupsHandler from '../itemGroups/itemGroups.service';
+import { ResponseData } from './compositeNavigation.types';
 export default class NavigationController extends BaseController {
+
   async navCategories(request, response) {
-    const tasks = new CommonTasks(['navigationCategories'], {
-      domain: this.getDomain(request),
-    });
     let result = null;
     const { category } = request.params;
-    const { navigationCategories: categories } = await tasks.exec();
+    const categories: ResponseData|any = await browsGroupsHandler(request);
+    categories.navigationCategories.forEach(element => {
+      const isMatch = element.link === `/${category}`;
+      if (isMatch) result = element;
 
-    if (categories) {
-      const { error } = categories;
-
-      if (error) {
-        return response.withError(error.message, error.code);
-      }
-
-      categories.some((data) => {
-        const isMatch = data.link === `/${category}`;
-        if (isMatch) result = data;
-
-        return isMatch;
-      });
-    }
-
+      return isMatch;
+    });
     if (!result) {
       return response.withError('Resource not found', StatusCodes.NOT_FOUND);
     }
