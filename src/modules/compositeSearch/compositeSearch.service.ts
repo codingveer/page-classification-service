@@ -9,8 +9,9 @@ import Metas from '../../utils/shared/metas';
 import Meta, { MetaInterface } from '../../utils/shared/Meta';
 import Vehicle, { VehicleInterface } from '../../utils/shared/Vehicle';
 import { Pricing, Product, SearchRequest } from '../search/search.type';
-import { FastifyRequest } from 'fastify';
+import { FastifyReply, FastifyRequest } from 'fastify';
 import { UpdatePriceObject } from '../recommendation/recommendation.type';
+import { RedirectResponse, Response } from './compositeSearch.type';
 
 export default class SearchController extends BaseController {
     /**
@@ -40,7 +41,10 @@ export default class SearchController extends BaseController {
    * @access public
    * @return object
    */
-    async search(request: FastifyRequest<{Querystring: SearchRequest}>, response) {
+    async search(
+        request: FastifyRequest<{Querystring: SearchRequest}>, 
+        reply: FastifyReply & {withData: (result: Response | RedirectResponse ) => object}
+    ) {
         const domain = this.getDomain(request);
         const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
             meta,
@@ -49,8 +53,7 @@ export default class SearchController extends BaseController {
             realtimePrice,
             breadcrumbs,
             years,
-        ]): Promise<{ meta: object; widgets: object; products: Product; breadcrumbs: object; years: object; pageType: string; } | 
-        { pageType: string; redirectUri: string; requestUri: string; statusCode: number; }> => {
+        ]): Promise< Response | RedirectResponse > => {
             const { redirect } = products;
 
             if (products && products.items && realtimePrice) {
@@ -86,7 +89,7 @@ export default class SearchController extends BaseController {
             throw new Error(error)
         })
 
-        return response.withData(result);
+        return reply.withData(result);
     }
 
     /**
@@ -97,7 +100,17 @@ export default class SearchController extends BaseController {
    * @access public
    * @return Array
    */
-    _aggregatedSearch(domain: string, request: FastifyRequest<{Querystring: SearchRequest}>): [Promise<object>, Promise<object>, Promise<Product>, Promise<UpdatePriceObject>, Promise<object>, Promise<object>]{
+    _aggregatedSearch(
+        domain: string, 
+        request: FastifyRequest<{Querystring: SearchRequest}>
+    ): [
+            Promise<object>, 
+            Promise<object>, 
+            Promise<Product>, 
+            Promise<UpdatePriceObject>, 
+            Promise<object>, 
+            Promise<object>
+        ]{
         const { query } = request;
         const metas = this.metas.setDomain(domain);
         const products = this.products.setDomain(domain);
@@ -143,7 +156,7 @@ export default class SearchController extends BaseController {
    *
    * @returns {object}
    */
-    _extractVehicleParams(query) {
+    _extractVehicleParams(query: SearchRequest) {
         const { vehicle } = query;
 
         if (vehicle) {
@@ -189,7 +202,7 @@ export default class SearchController extends BaseController {
    *
    * @returns {object}
    */
-    _extractBreadcrumbTypes(selectedPart) {
+    _extractBreadcrumbTypes(selectedPart: string) {
         if (selectedPart) {
             return Breadcrumbs.SEARCH_PART;
         }

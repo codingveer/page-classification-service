@@ -1,10 +1,10 @@
 import searchController from './compositeSearch.controller'
 import compositeSearchSchema from './compositeSearch.schema'
-import domainValidator from './middleware/domainValidator'
+import searchValidator from './middleware/searchValidator'
 
 const searchOptions = {
     schema: compositeSearchSchema,
-    preHandler: [domainValidator],
+    preHandler: [searchValidator],
     handler: searchController
 }
 

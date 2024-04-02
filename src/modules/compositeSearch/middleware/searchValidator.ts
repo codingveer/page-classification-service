@@ -4,14 +4,17 @@ import {
 } from "fastify";
 import { SearchRequest } from '../../search/search.type';
 
-const domainS = ['carparts.com', 'autopartswarehouse.com', 'jcwhitney.com']
+const DOMAINS = ['carparts.com', 'autopartswarehouse.com', 'jcwhitney.com']
 
 function isValid(domain: string) {
-
-    return domainS.includes(domain);
+    return DOMAINS.includes(domain);
 }
 
-export default (req: FastifyRequest<{ Querystring: SearchRequest, Body?: { domain: string } }>,
+const searchValidator = (
+    req: FastifyRequest<{ 
+        Querystring: SearchRequest,
+        Body?: { domain: string } 
+    }>,
     reply: FastifyReply,) => {
     const { query, body } = req;
 
@@ -27,6 +30,8 @@ export default (req: FastifyRequest<{ Querystring: SearchRequest, Body?: { domai
         return reply.code(400).send({ message: "domain parameter is invalid." });
     }
 };
+
+export default searchValidator;
 
 
 
