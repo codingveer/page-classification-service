@@ -1,106 +1,63 @@
-import Validator from 'validatorjs';
-import {
-  type DoneFuncWithErrOrRes,
-  type FastifyReply,
-  type FastifyRequest,
-} from "fastify";
-import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest } from "../inventory.type";
+import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest } from '../inventory.type';
 
-Validator.register(
-  'string-array',
-  arr => Array.isArray(arr) && !arr.find(item => !isString(item)),
-);
-Validator.register(
-  'integer-array',
-  arr => Array.isArray(arr) && !arr.find(item => !Number.isInteger(Number(item))),
-);
-Validator.register(
-  'sku-brand-array',
-  arr => Array.isArray(arr) && !arr.find(item => !isSkuBrandType(item)),
-);
+const isString = (obj: any): boolean => typeof obj === 'string' || obj instanceof String;
 
-const isString = obj => obj instanceof String || typeof obj === 'string';
-const isSkuBrandType = (obj) => {
-  const validation = new Validator(obj, {
-    sku: 'required|string',
-    brand: 'required|string',
-  });
-
-  return validation.passes();
+const isSkuBrandType = (obj: any): boolean => {
+  return obj.hasOwnProperty('sku') && obj.hasOwnProperty('brand') &&
+         isString(obj.sku) && isString(obj.brand) &&
+         obj.sku.trim() !== '' && obj.brand.trim() !== '';
 };
-export const byIdValidator = async (
-  req: FastifyRequest<{ Params: InventoryByIdRequest }>,
-  reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
-  const validation = new Validator(req.params, {
-    id: 'required|integer',
-  });
 
-  if (validation.fails()) {
-    reply.code(400).send(
-      `Required parameters are missing or invalid: ${Object.getOwnPropertyNames(
-        validation.errors.all(),
-      ).join(', ')}`
-    );
+const isIntegerArray = (arr: any[]): boolean => {
+  return Array.isArray(arr) && arr.every(item => Number.isInteger(Number(item)));
+};
+
+const isSkuBrandArray = (arr: any[]): boolean => {
+  return Array.isArray(arr) && arr.every(item => isSkuBrandType(item));
+};
+
+export const byIdValidator = async (req: FastifyRequest<{ Params: InventoryByIdRequest }>, reply: FastifyReply) => {
+  const { id } = req.params;
+  
+  if (!id ) {
+    reply.code(400).send('Required parameter "id" is missing or invalid');
+    return;
   }
 
-  done();
-}
+  return;
+};
 
-export const bySkuBrandValidator = async (
-  req: FastifyRequest<{ Params: InventoryBySkuBrandRequest }>,
-  reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
-  const validation = new Validator(req.params, {
-    sku: 'required|string',
-    brand: 'required|string',
-  });
+export const bySkuBrandValidator = async (req: FastifyRequest<{ Params: InventoryBySkuBrandRequest }>, reply: FastifyReply) => {
+  const { sku, brand } = req.params;
 
-  if (validation.fails() || req.params.sku == '' || req.params.brand == '') {
-    reply.code(400).send(
-      `Required parameters are missing or invalid: ${Object.getOwnPropertyNames(
-        validation.errors.all(),
-      ).join(', ')}`
-    );
-  }
-  done();
-}
-
-export const byIdBatchValidator = async (
-  req: FastifyRequest<{ Body: InventoryByIdBatchRequest }>,
-  reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
-
-  const validation = new Validator(req.body, {
-    items: 'required|integer-array',
-  });
-
-  if (validation.fails() || !req.body.items) {
-    reply.code(400).send(
-      `Required parameters are missing or invalid: ${Object.getOwnPropertyNames(
-        validation.errors.all(),
-      ).join(', ')}`
-    );
+  if (!sku || !brand || !isString(sku) || !isString(brand) ||
+      sku.trim() === '' || brand.trim() === '') {
+    reply.code(400).send('Required parameters "sku" and "brand" are missing or invalid');
+    return;
   }
 
-  done()
-}
+  return;
+};
 
-export const bySkuBrandBatchValidator = async (
-  req: FastifyRequest<{ Body: InventoryBySkuBrandBatchRequest }>,
-  reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
+export const byIdBatchValidator = async (req: FastifyRequest<{ Body: InventoryByIdBatchRequest }>, reply: FastifyReply) => {
+  
+  
 
-  const validation = new Validator(req.body, {
-    items: 'required|sku-brand-array',
-  });
-
-  if (validation.fails()) {
-    throw validation;
+  if (!req.body||!req.body.items || !isIntegerArray(req.body.items)) {
+    reply.code(400).send('Required parameter "items" is missing or invalid');
+    return;
   }
 
-  reply.code(400).send(
-    `Required parameters are missing or invalid: ${Object.getOwnPropertyNames(
-      validation.errors.all(),
-    ).join(', ')}`
-  );
+  return;
+};
 
+export const bySkuBrandBatchValidator = async (req: FastifyRequest<{ Body: InventoryBySkuBrandBatchRequest }>, reply: FastifyReply) => {
+ 
+  if (!req.body||!req.body.items|| !isSkuBrandArray(req.body.items)) {
+    reply.code(400).send('Required parameter "items" is missing or invalid');
+    return;
+  }
 
-  done()
-}
+  return;
+};

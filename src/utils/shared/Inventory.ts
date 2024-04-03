@@ -29,7 +29,7 @@ export default class Inventory extends ApiService {
             },
         };
 
-        const inventoryPromise = this._sendRequest('SeCheckInventoryByProductId', body);
+        const inventoryPromise = this._sendInventoryRequest('SeCheckInventoryByProductId', body);
 
         return inventoryPromise;
     }
@@ -47,7 +47,7 @@ export default class Inventory extends ApiService {
           },
         };
     
-        const result:any = await this._sendRequest('SeCheckInventoryBySkuBrand', body);
+        const result:any = await this._sendInventoryRequest('SeCheckInventoryBySkuBrand', body);
     
         return this.transformer.transformWithSkuBrand(result);
       }
@@ -87,6 +87,39 @@ export default class Inventory extends ApiService {
                 ));
         });
     }
+
+    async _sendInventoryRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
+        return new Promise((resolve, reject) => {
+            const baseUrl = process.env.INVENTORY_SERVICE_URL;
+            const timeout = TIMEOUTS.INVENTORY
+            const url = `${baseUrl}/${path}`;
+            const options = {
+                timeout,
+            };
+            this.http.post(url, body, options)
+                .then((response: Partial<InventoryRes>) => {
+                    const data:any = response?.data?.data ??  null
+                    if (!data) {
+                        return reject(
+                            {
+                                code: 400,
+                                message: 'Inventory data not available.'
+                            }
+                        );
+                    }
+
+                    const pickedData = data.map(({ product_id, stock,status,shipping_type }) => ({ productId:product_id, stock,status,shippingType:shipping_type }));
+                    return resolve(pickedData);
+                })
+                .catch((error: {code: number, message: string}) => reject(
+                    {
+                        code:error.code || 405,
+                        message: error.message || 'Inventory data not available.',
+                    }
+                ));
+
+        })
+      }
 
     _groupBy(array: InventoryDetails[], key: keyof InventoryDetails): InventoryResponse {
         return array.reduce((result, currentValue) => {
