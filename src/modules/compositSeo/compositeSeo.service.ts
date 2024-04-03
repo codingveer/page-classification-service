@@ -159,8 +159,7 @@ export default class DirectoryController extends BaseController {
    * @returns {Object} response
    */
   async brands(request, response) {
-    console.log("Brands api calling.....");
-    
+
     const self = this;
     const pageType = 'Brand';
     self.setPageType(`${pageType}`);
@@ -216,25 +215,23 @@ export default class DirectoryController extends BaseController {
     const catalog = self.catalog.setDomain(domain);
     const meta = self.meta.setDomain(domain);
     const vehicles = self.vehicles.setDomain(domain);
-    const widgets = self.widgets.setDomain(domain);
 
     const requestDataAttribute = {};
 
     _.set(requestDataAttribute, 'make', self.getMake());
     _.set(requestDataAttribute, 'model', self.getModel());
 
-    //const breadcrumbPromise = breadcrumb.getByPage(self.getBreadcrumbsKey(), requestDataAttribute);
+    const breadcrumbPromise = breadcrumb.getByPage(self.getBreadcrumbsKey(), requestDataAttribute);
 
     const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
 
     const listingPromise = catalog.getListingData(self.pageType).catch(compositeErrorHandler);
 
     return [
-      //widgets.getByPage(self.getWidgetsKey()),
       yearPromise,
       listingPromise,
-     // meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
-      //breadcrumbPromise.catch(compositeErrorHandler),
+     meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
+      breadcrumbPromise.catch(compositeErrorHandler),
     ];
   }
 
@@ -253,17 +250,15 @@ export default class DirectoryController extends BaseController {
     const domain = this.getDomain(request);
     const result = await Promise.all(this._aggregated(domain))
       .then(([
-        //widgets,
         years,
         listing,
-       // meta,
-       // breadcrumbs,
+        meta,
+        breadcrumbs,
       ]) => Promise.resolve({
-       // breadcrumbs,
+        breadcrumbs,
         listing,
-       // meta,
+        meta,
         pageType: `${this.prefix}${pageType}`,
-       // widgets,
         years,
         canonicalUri,
       }));
