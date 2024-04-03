@@ -162,7 +162,7 @@ export default class DirectoryController extends BaseController {
     console.log("Brands api calling.....");
     
     const self = this;
-    const pageType = 'brand';
+    const pageType = 'Brand';
     self.setPageType(`${pageType}`);
     self.options = {
       page_type: `${pageType}`,
@@ -188,12 +188,12 @@ export default class DirectoryController extends BaseController {
    */
   async parts(request, response) {
     const self = this;
-    self.setPageType('part');
+    self.setPageType('Part');
     self.options = {
-      page_type: 'part',
-      lookup: 'part',
+      page_type: 'Part',
+      lookup: 'Part',
       filter: {},
-      display_node: ['part'],
+      display_node: ['Part'],
     };
 
     self.setWidgetsKey(self.getPageType());
@@ -223,18 +223,18 @@ export default class DirectoryController extends BaseController {
     _.set(requestDataAttribute, 'make', self.getMake());
     _.set(requestDataAttribute, 'model', self.getModel());
 
-    const breadcrumbPromise = breadcrumb.getByPage(self.getBreadcrumbsKey(), requestDataAttribute);
+    //const breadcrumbPromise = breadcrumb.getByPage(self.getBreadcrumbsKey(), requestDataAttribute);
 
     const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
 
     const listingPromise = catalog.getListingData(self.pageType).catch(compositeErrorHandler);
 
     return [
-      widgets.getByPage(self.getWidgetsKey()),
+      //widgets.getByPage(self.getWidgetsKey()),
       yearPromise,
       listingPromise,
-      meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
-      breadcrumbPromise.catch(compositeErrorHandler),
+     // meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
+      //breadcrumbPromise.catch(compositeErrorHandler),
     ];
   }
 
@@ -253,17 +253,17 @@ export default class DirectoryController extends BaseController {
     const domain = this.getDomain(request);
     const result = await Promise.all(this._aggregated(domain))
       .then(([
-        widgets,
+        //widgets,
         years,
         listing,
-        meta,
-        breadcrumbs,
+       // meta,
+       // breadcrumbs,
       ]) => Promise.resolve({
-        breadcrumbs,
+       // breadcrumbs,
         listing,
-        meta,
+       // meta,
         pageType: `${this.prefix}${pageType}`,
-        widgets,
+       // widgets,
         years,
         canonicalUri,
       }));
