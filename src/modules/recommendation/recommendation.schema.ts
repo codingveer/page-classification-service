@@ -57,15 +57,17 @@ const recommendationSchema = {
                     team_id: { type: 'number' },
                 }
             }
+        },
+        400: {
+            type: 'object',
+            properties: {
+                statusCode: { type: 'number' },
+                code: { type: 'string' },
+                error: { type: 'string' },
+                message: { type: 'string' },
+            }
         }
     },
-    400: {
-        type: 'object',
-        properties: {
-            message: { type: 'string' },
-            error: { type: 'string' }
-        }
-    }
 };
 
 export { recommendationSchema };

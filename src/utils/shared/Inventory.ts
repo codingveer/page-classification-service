@@ -7,12 +7,12 @@ export default class Inventory extends ApiService {
         super();
     }
 
-    getInventoryByIdBatch(items: string[]): Promise<InventoryResponse> {
-        const result = this.getInventoryById(items);
+    getInventoryPromiseByIdBatch(items: string[]): Promise<InventoryResponse> {
+        const result = this.getInventoryPromiseById(items);
         return result;
     }
 
-    getInventoryById(items: string[]): Promise<InventoryResponse> {
+    getInventoryPromiseById(items: string[]): Promise<InventoryResponse> {
         const clientId = process.env.INVENTORY_SERVICE_CLIENT_ID ?? ''
         const maxBatchSize = process.env.INVENTORY_MAX_BATCH_SIZE ?? 15
 
@@ -23,12 +23,11 @@ export default class Inventory extends ApiService {
             },
         };
 
-        const inventoryPromise = this._sendRequest('SeCheckInventoryByProductId', body);
-
+        const inventoryPromise = this._sendInventoryRequest('SeCheckInventoryByProductId', body);
         return inventoryPromise;
     }
 
-    async _sendRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
+    async _sendInventoryRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
         return new Promise((resolve, reject) => {
             const baseUrl = process.env.INVENTORY_SERVICE_URL;
             const timeout = TIMEOUTS.INVENTORY

@@ -45,21 +45,21 @@ async function buildApp(): Promise<FastifyInstance> {
     const swaggerOptions = {
         swagger: {
             info: {
-                title: 'My Title',
-                description: 'My Description.',
-                version: '1.0.0'
+                title: 'Product Discovery',
+                description: 'Repository to handle everything related to search',
+                version: '1.0.0',
             },
-            host: 'localhost:8010',
+            host: 'localhost:8005',
             schemes: ['http', 'https'],
             consumes: ['application/json'],
             produces: ['application/json'],
-            tags: [{ name: 'Default', description: 'Default' }]
+
         }
     }
 
     const swaggerUiOptions = {
         routePrefix: '/docs',
-        exposeRoute: true
+        exposeRoute: true,
     }
 
     // Register Swagger

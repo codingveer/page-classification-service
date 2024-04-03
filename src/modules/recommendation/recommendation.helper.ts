@@ -41,7 +41,7 @@ export const formatResponse = async (
     });
 
     const pricingPromise = rtpi.getUpdatedPrices(productIds, domain);
-    const inventoryPromise = inventory.getInventoryByIdBatch(productIds)
+    const inventoryPromise = inventory.getInventoryPromiseByIdBatch(productIds)
     const [updatedPricingObject, inventoryDetails]: [updatedPricingObject: UpdatePriceObject, inventoryDetails: InventoryResponse] = await Promise.all([pricingPromise, inventoryPromise])
 
     const finalResponse: RecommendationResponse[] = []
