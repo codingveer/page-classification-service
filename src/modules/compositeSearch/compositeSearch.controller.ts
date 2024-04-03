@@ -5,7 +5,7 @@ import { RedirectResponse, Response } from "./compositeSearch.type";
 
 const searchController = async(
     req: FastifyRequest<{Querystring: SearchRequest}>, 
-    reply: FastifyReply & {withData: (result: Response | RedirectResponse ) => object}
+    reply: FastifyReply & {withData?: (result: Response | RedirectResponse ) => object}
 ) => {
     try {
         const controller = new SearchController()

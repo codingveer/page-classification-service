@@ -40,7 +40,7 @@ export default class SearchController extends BaseController {
    */
     async search(
         request: FastifyRequest<{Querystring: SearchRequest}>, 
-        reply: FastifyReply & {withData: (result: Response | RedirectResponse ) => object}
+        reply: FastifyReply & {withData?: (result: Response | RedirectResponse ) => object}
     ) {
         const domain = this.getDomain(request);
         const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
