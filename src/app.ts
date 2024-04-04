@@ -11,8 +11,12 @@ import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
+import { configDotenv } from 'dotenv'
 
 async function buildApp(): Promise<FastifyInstance> {
+    const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
+    configDotenv({ path: envFile })
+    
     const app: FastifyInstance = fastify({
         logger: {
             transport: {
