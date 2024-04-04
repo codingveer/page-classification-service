@@ -46,11 +46,11 @@ export const redisSetCacheMiddleware = async (
     payload : unknown
 ) => {
 
-        const {redisHashedKey, cacheResponseSent} = reply
+    const {redisHashedKey, cacheResponseSent} = reply
 
-        if (reply.statusCode === 200 && !cacheResponseSent) {
-            if (redisHashedKey) {
-                setCache(redisHashedKey, payload);
-            }
+    if (reply.statusCode === 200 && !cacheResponseSent) {
+        if (redisHashedKey) {
+            setCache(redisHashedKey, payload);
         }
+    }
 };
