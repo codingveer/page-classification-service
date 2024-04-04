@@ -13,18 +13,17 @@ import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 
-interface Locals {
-    /* eslint-disable @typescript-eslint/no-explicit-any */
-    [key: string]: any;
+//DEFINING AN EMPTY OBJECT TYPE "local"
+interface Local {
+    [key: string]: unknown;
 }
 
-// ADDING LOCALS OBJECT TO FastifyRequest TYPE
+// ADDING LOCAL OBJECT TO FastifyRequest TYPE
 declare module 'fastify' {
     interface FastifyRequest {
-        local: Locals;
+        local: Local;
     }
 }
-  
 
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
