@@ -24,7 +24,6 @@ export default class Inventory extends ApiService {
         };
 
         const inventoryPromise = this._sendRequest('SeCheckInventoryByProductId', body);
-
         return inventoryPromise;
     }
 

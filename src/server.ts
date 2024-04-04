@@ -14,6 +14,7 @@ async function startServer (): Promise<void> {
     app.listen(PORT, HOST, (error) => {
         if (error) {
             app.log.error(error);
+            app.swagger();
             process.exit(1);
         }
     });
