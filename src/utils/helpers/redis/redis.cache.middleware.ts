@@ -13,8 +13,7 @@ export const redisGetCacheMiddleware = async (
     reply: FastifyReply,
 ) => {
     try {
-        const {podName} = req.params
-        const keyString = JSON.stringify({podName, ...req.query});
+        const keyString = JSON.stringify({...req.params, ...req.query});
         const redisHashedKey = getHashedKey(keyString);
         const cachedResponse = await getCache(redisHashedKey);
         req.local.redisHashedKey = redisHashedKey
@@ -39,7 +38,6 @@ export const redisSetCacheMiddleware = async (
     reply: FastifyReply,
     payload : unknown
 ) => {
-
     const {redisHashedKey, cacheResponseSent} = req.local
 
     if (reply.statusCode === 200 && !cacheResponseSent) {

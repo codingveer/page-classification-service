@@ -11,6 +11,7 @@ import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
+import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 
 interface Locals {
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -61,6 +62,12 @@ async function buildApp(): Promise<FastifyInstance> {
         }
         done();
     })
+
+    // CHECKING IF RESPONSE DATA IS IN REDIS
+    app.addHook('preHandler', redisGetCacheMiddleware)
+
+    // SAVING THE RESPONSE IN REDIS IF REQUIRED
+    app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
     const swaggerOptions = {
