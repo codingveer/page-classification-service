@@ -1,4 +1,4 @@
-import fastify, { FastifyRequest, type FastifyInstance, type FastifyReply } from 'fastify'
+import fastify, { type FastifyRequest, type FastifyInstance, type FastifyReply } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
