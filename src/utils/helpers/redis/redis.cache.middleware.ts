@@ -4,7 +4,7 @@ import {
 } from "fastify";
 import { IRecommendationRequestParams, IRecommendationRequestQS } from '../../../modules/recommendation/recommendation.type';
 import { getCache, getHashedKey, setCache } from "./redis.service";
-export const redisGetCachaeMiddleware = async (
+export const redisGetCacheMiddleware = async (
     req: FastifyRequest<{ 
         Querystring: IRecommendationRequestQS, 
         Params: IRecommendationRequestParams
