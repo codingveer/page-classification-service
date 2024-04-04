@@ -29,28 +29,28 @@ export default class Inventory extends ApiService {
             },
         };
 
-        const inventoryPromise = this._sendInventoryRequest('SeCheckInventoryByProductId', body);
+        const inventoryPromise = this._sendRequest('SeCheckInventoryByProductId', body);
 
         return inventoryPromise;
     }
 
     async getInventoryBySkuBrand(items) {
         const { maxBatchSize, clientId: client_id } = this.config;
-    
-        const body:any = {
-          client_id,
-          data: {
-            items: items.slice(0, maxBatchSize).map(({ sku, brand: brand_text }) => ({
-              sku,
-              brand_text,
-            })),
-          },
+
+        const body: any = {
+            client_id,
+            data: {
+                items: items.slice(0, maxBatchSize).map(({ sku, brand: brand_text }) => ({
+                    sku,
+                    brand_text,
+                })),
+            },
         };
-    
-        const result:any = await this._sendInventoryRequest('SeCheckInventoryBySkuBrand', body);
-    
+
+        let result: any = await this._sendRequest('SeCheckInventoryBySkuBrand', body);
+        result = Object.values(result).flat(1)
         return this.transformer.transformWithSkuBrand(result);
-      }
+    }
 
 
 
@@ -65,7 +65,7 @@ export default class Inventory extends ApiService {
 
             this.http.post(url, body, options)
                 .then((response: Partial<InventoryRes>) => {
-                    const data = response?.data?.data ??  null
+                    const data = response?.data?.data ?? null
                     if (!data) {
                         return reject(
                             {
@@ -79,47 +79,15 @@ export default class Inventory extends ApiService {
                     const value = this._groupBy(data, "product_id")
                     return resolve(value);
                 })
-                .catch((error: {code: number, message: string}) => reject(
+                .catch((error: { code: number, message: string }) => reject(
                     {
-                        code:error.code || 405,
+                        code: error.code || 405,
                         message: error.message || 'Inventory data not available.',
                     }
                 ));
         });
     }
 
-    async _sendInventoryRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
-        return new Promise((resolve, reject) => {
-            const baseUrl = process.env.INVENTORY_SERVICE_URL;
-            const timeout = TIMEOUTS.INVENTORY
-            const url = `${baseUrl}/${path}`;
-            const options = {
-                timeout,
-            };
-            this.http.post(url, body, options)
-                .then((response: Partial<InventoryRes>) => {
-                    const data:any = response?.data?.data ??  null
-                    if (!data) {
-                        return reject(
-                            {
-                                code: 400,
-                                message: 'Inventory data not available.'
-                            }
-                        );
-                    }
-
-                    const pickedData = data.map(({ product_id, stock,status,shipping_type }) => ({ productId:product_id, stock,status,shippingType:shipping_type }));
-                    return resolve(pickedData);
-                })
-                .catch((error: {code: number, message: string}) => reject(
-                    {
-                        code:error.code || 405,
-                        message: error.message || 'Inventory data not available.',
-                    }
-                ));
-
-        })
-      }
 
     _groupBy(array: InventoryDetails[], key: keyof InventoryDetails): InventoryResponse {
         return array.reduce((result, currentValue) => {
@@ -134,5 +102,5 @@ export default class Inventory extends ApiService {
 
     _getConfig() {
         return config;
-      }
+    }
 }

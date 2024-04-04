@@ -81,7 +81,7 @@ async function buildApp(): Promise<FastifyInstance> {
         console.log('Global preHandler hook executed');
         response(request, reply, done)
         preloadMiddleware(request, reply, done)
-        done();
+        // done();
     });
     app.register(fastifyCookie)
 

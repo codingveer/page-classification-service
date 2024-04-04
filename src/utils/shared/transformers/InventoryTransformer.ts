@@ -16,7 +16,7 @@ export default class ShippingOptionsTransformer {
       }));
     }
   
-    transformWithSkuBrand({ data: items }) {
+    transformWithSkuBrand( items ) {
       if (!items || !items.length) {
         return [];
       }
