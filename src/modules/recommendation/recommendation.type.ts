@@ -5,7 +5,9 @@ export interface IRecommendationRequestQS {
     domain?: string
     itemCount?: number
     filters?: {[key:string]: string}
-    vehicle?: VehicleFilter
+    vehicle?: VehicleFilter,
+    cacheResponseSent?: boolean,
+    redisHashedKey?: string
 }
 
 export interface IRecommendationRequestParams {

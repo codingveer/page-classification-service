@@ -27,6 +27,7 @@
     "fastify": "^4.25.2",
     "fastify-swagger": "^5.2.0",
     "newrelic": "^11.10.1",
+    "redis": "^4.6.13",
     "uuid": "^9.0.1"
   },
   "devDependencies": {
