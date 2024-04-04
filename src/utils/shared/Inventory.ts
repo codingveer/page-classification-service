@@ -23,11 +23,11 @@ export default class Inventory extends ApiService {
             },
         };
 
-        const inventoryPromise = this._sendInventoryRequest('SeCheckInventoryByProductId', body);
+        const inventoryPromise = this._sendRequest('SeCheckInventoryByProductId', body);
         return inventoryPromise;
     }
 
-    async _sendInventoryRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
+    async _sendRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
         return new Promise((resolve, reject) => {
             const baseUrl = process.env.INVENTORY_SERVICE_URL;
             const timeout = TIMEOUTS.INVENTORY
