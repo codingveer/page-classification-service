@@ -5,27 +5,22 @@ import {
 import { IRecommendationRequestParams, IRecommendationRequestQS } from '../../../modules/recommendation/recommendation.type';
 import { getCache, getHashedKey, setCache } from "./redis.service";
 
-interface CustomFastifyReply extends FastifyReply {
-    cacheResponseSent?: boolean,
-    redisHashedKey?: string
-}
-
 export const redisGetCacheMiddleware = async (
     req: FastifyRequest<{ 
         Querystring: IRecommendationRequestQS, 
         Params: IRecommendationRequestParams
     }>,
-    reply: CustomFastifyReply,
+    reply: FastifyReply,
 ) => {
     try {
         const {podName} = req.params
         const keyString = JSON.stringify({podName, ...req.query});
         const redisHashedKey = getHashedKey(keyString);
         const cachedResponse = await getCache(redisHashedKey);
-        reply.redisHashedKey = redisHashedKey
+        req.local.redisHashedKey = redisHashedKey
 
         if (cachedResponse) {
-            reply.cacheResponseSent = true
+            req.local.cacheResponseSent = true
             reply.code(200).send(cachedResponse);
         }
     } catch (error) {
@@ -41,11 +36,11 @@ export const redisSetCacheMiddleware = async (
         Querystring: IRecommendationRequestQS,
         Params: IRecommendationRequestParams
     }>,
-    reply: CustomFastifyReply,
+    reply: FastifyReply,
     payload : unknown
 ) => {
 
-    const {redisHashedKey, cacheResponseSent} = reply
+    const {redisHashedKey, cacheResponseSent} = req.local
 
     if (reply.statusCode === 200 && !cacheResponseSent) {
         if (redisHashedKey) {

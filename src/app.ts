@@ -1,4 +1,4 @@
-import fastify, { type FastifyInstance } from 'fastify'
+import fastify, { FastifyRequest, type FastifyInstance, type FastifyReply } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
@@ -11,6 +11,19 @@ import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
+
+interface Locals {
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    [key: string]: any;
+}
+
+// ADDING LOCALS OBJECT TO FastifyRequest TYPE
+declare module 'fastify' {
+    interface FastifyRequest {
+        local: Locals;
+    }
+}
+  
 
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -39,6 +52,14 @@ async function buildApp(): Promise<FastifyInstance> {
             }
         },
         querystringParser: str => qs.parse(str)
+    })
+
+    //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
+    app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
+        if (!request.local) {
+            request.local = {};
+        }
+        done();
     })
 
     // Swagger Options

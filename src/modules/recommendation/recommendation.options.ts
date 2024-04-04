@@ -5,7 +5,7 @@ import { recommendationSchema } from './recommendation.schema';
 
 const recommendationOptions = {
     schema: recommendationSchema,
-    preHandler: [podNameValidator, redisGetCacheMiddleware],
+    preHandler: [podNameValidator , redisGetCacheMiddleware],
     onSend : [redisSetCacheMiddleware],
     handler: recommendationController
 }
