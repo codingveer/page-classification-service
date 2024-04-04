@@ -49,7 +49,6 @@ async function buildApp(): Promise<FastifyInstance> {
                 description: 'Repository to handle everything related to search',
                 version: '1.0.0',
             },
-            host: 'localhost:8005',
             schemes: ['http', 'https'],
             consumes: ['application/json'],
             produces: ['application/json'],
