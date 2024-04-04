@@ -10,7 +10,6 @@ interface CustomFastifyReply extends FastifyReply {
     redisHashedKey?: string
 }
 
-
 export const redisGetCacheMiddleware = async (
     req: FastifyRequest<{ 
         Querystring: IRecommendationRequestQS, 
