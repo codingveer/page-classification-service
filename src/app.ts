@@ -1,4 +1,4 @@
-import fastify, { type FastifyRequest, type FastifyInstance } from 'fastify'
+import fastify, { type FastifyRequest, type FastifyReply, type FastifyInstance } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
@@ -20,7 +20,7 @@ interface Local {
 
 // ADDING LOCAL OBJECT TO FastifyRequest TYPE
 declare module 'fastify' {
-    interface FastifyRequest {
+    interface FastifyReply {
         local: Local;
     }
 }
@@ -55,9 +55,9 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
-    app.addHook('preHandler',  (request: FastifyRequest, reply, done) => {
-        if (!request.local) {
-            request.local = {};
+    app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
+        if (!reply.local) {
+            reply.local = {};
         }
         done();
     })
