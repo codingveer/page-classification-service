@@ -1,4 +1,4 @@
-import fastify, { type FastifyInstance } from 'fastify'
+import fastify, { type FastifyRequest, type FastifyReply, type FastifyInstance } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
@@ -12,6 +12,19 @@ import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
 import { configDotenv } from 'dotenv'
+import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+
+//DEFINING AN EMPTY OBJECT TYPE "locals"
+interface Locals {
+    [key: string]: unknown;
+}
+
+// ADDING LOCALS OBJECT TO FastifyRequest TYPE
+declare module 'fastify' {
+    interface FastifyReply {
+        locals: Locals;
+    }
+}
 
 async function buildApp(): Promise<FastifyInstance> {
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
@@ -44,6 +57,20 @@ async function buildApp(): Promise<FastifyInstance> {
         },
         querystringParser: str => qs.parse(str)
     })
+
+    //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
+    app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
+        if (!reply.locals) {
+            reply.locals = {};
+        }
+        done();
+    })
+
+    // CHECKING IF RESPONSE DATA IS IN REDIS
+    app.addHook('preHandler', redisGetCacheMiddleware)
+
+    // SAVING THE RESPONSE IN REDIS IF ENABLED
+    app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
     const swaggerOptions = {

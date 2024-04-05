@@ -56,6 +56,7 @@ const formLink = (str: string): string => {
  * @returns ISeoDataFormat[]
  */
 const getFormattedSeoResp = (seoData: { value: string }[], op: string): ISeoDataFormat[] => {
+    seoData.sort((a, b) => a.value.localeCompare(b.value));
     return seoData.map((data: { value: string }): ISeoDataFormat => (
         op === "brand" || op === "make" ?
             {
