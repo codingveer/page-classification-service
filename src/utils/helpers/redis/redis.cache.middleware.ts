@@ -62,9 +62,6 @@ const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
         if(isRouteEnabledInENV) {
             isEnabled = isRouteEnabledInENV
         }
-        console.log('====================================');
-        console.log({isEnabled});
-        console.log('====================================');
         return isEnabled
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error)
