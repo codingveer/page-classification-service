@@ -13,12 +13,12 @@ import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 
-//DEFINING AN EMPTY OBJECT TYPE "local"
+//DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
     [key: string]: unknown;
 }
 
-// ADDING LOCAL OBJECT TO FastifyRequest TYPE
+// ADDING LOCALS OBJECT TO FastifyRequest TYPE
 declare module 'fastify' {
     interface FastifyReply {
         locals: Locals;
@@ -65,7 +65,7 @@ async function buildApp(): Promise<FastifyInstance> {
     // CHECKING IF RESPONSE DATA IS IN REDIS
     app.addHook('preHandler', redisGetCacheMiddleware)
 
-    // SAVING THE RESPONSE IN REDIS IF REQUIRED
+    // SAVING THE RESPONSE IN REDIS IF ENABLED
     app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
