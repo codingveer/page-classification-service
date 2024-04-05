@@ -14,10 +14,10 @@ const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD } = process.env;
 const redisConfig: CustomRedisClientOptions = {
     socket: {
         host: REDIS_HOST || "127.0.0.1",
-        port: parseInt(REDIS_PORT || '6379'),
+        port: parseInt(REDIS_PORT || '6379', 10),
     },
     password : REDIS_PASSWORD || "",
-    retry_strategy: function (options) {
+    retry_strategy: function (options: RetryOptions) {
         if (options.error && options.error.code === "ECONNREFUSED") {
             // End reconnecting on a specific error and flush all commands with
             // an individual error
@@ -48,16 +48,16 @@ redisClient.connect().catch((err) => {
     console.error("Redis connection error:", err);
 });
 
-export const setCache = async (key: unknown, value:unknown) => {
+export const setCache = async (key: string, value:string) => {
     try {
-        const ttl = process.env.CACHE_TTL
-        await redisClient.set(key as string, value as string /* ACCEPTS ONLY STRING OR BUFFER VALUE */, {
-            EX: Number(ttl),
+        const ttl : number = parseInt(process.env.CACHE_TTL || "3600", 10); // DEFAULT TTL TO 1 HOUR IF NOT SPECIFIED
+        await redisClient.set(key, value /* ACCEPTS ONLY STRING OR BUFFER VALUE */, {
+            EX: ttl,
         });
         return true;
     } catch (err) {
         console.error("Error in setCache:", err);
-        return null;
+        return false;
     }
 };
 
