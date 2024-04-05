@@ -16,6 +16,7 @@ import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
 import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
 import yearsRoute from './modules/years/years.route'
+import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
@@ -81,7 +82,7 @@ async function buildApp(): Promise<FastifyInstance> {
         console.log('Global preHandler hook executed');
         response(request, reply, done)
         preloadMiddleware(request, reply, done)
-        done();
+        // done();
     });
     app.register(fastifyCookie)
 
@@ -100,6 +101,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(recommendationRoute)
     app.register(compositeSeoRoute);
     app.register(yearsRoute)
+    app.register(InventoryRoute)
     app.register(navigationCatgoryRoute)
 
     return app

@@ -13,7 +13,7 @@ import urls from './urls';
 // import turnto from './turnto';
 // import staticListing from './static-listing';
 // import recaptcha from './recaptcha';
-// import inventory from './inventory';
+import inventory from './inventory';
 // import shippingOptions from './shipping-options';
 // import kustomer from './kustomer';
 
@@ -32,7 +32,7 @@ export {
 //   turnto,
 //   staticListing,
 //   recaptcha,
-//   inventory,
+  inventory,
 //   shippingOptions,
 //   kustomer,
 };
