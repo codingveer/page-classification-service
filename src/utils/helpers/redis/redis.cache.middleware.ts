@@ -12,8 +12,8 @@ export const redisGetCacheMiddleware = async (
     }>,
     reply: FastifyReply,
 ) => {
-    const isCacheEnabled = isCurrentRouteCachingEnabled(req)
-    if(isCacheEnabled){
+    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req)
+    if(isRedisCachingEnabled){
         try {
             const keyString = JSON.stringify({...req.params, ...req.query});
             const redisHashedKey = getHashedKey(keyString);
@@ -40,8 +40,8 @@ export const redisSetCacheMiddleware = async (
     reply: FastifyReply,
     payload : unknown
 ) => {
-    const isCacheEnabled = isCurrentRouteCachingEnabled(req)
-    if(isCacheEnabled){
+    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req)
+    if(isRedisCachingEnabled){
         const {redisHashedKey, cacheResponseSent} = req.local
 
         if (reply.statusCode === 200 && !cacheResponseSent) {
@@ -55,16 +55,19 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
     try {
-        let enabled: boolean = false
-        const routeTitle = req.url.split('/')[1]
-        const envdata: boolean = process.env[routeTitle] === 'true'
+        let isEnabled: boolean = false
+        const routeTitle = (req.url.split('/')[1] || '').toUpperCase()
+        const isRouteEnabledInENV: boolean = process.env[routeTitle] === 'true'
 
-        if(envdata) {
-            enabled = envdata
+        if(isRouteEnabledInENV) {
+            isEnabled = isRouteEnabledInENV
         }
-        return enabled
+        console.log('====================================');
+        console.log({isEnabled});
+        console.log('====================================');
+        return isEnabled
     } catch (error) {
-        console.log('error in isCurrentRouteCachingEnabled', error)
+        console.error('error in isCurrentRouteCachingEnabled', error)
         return false
     }
 }
