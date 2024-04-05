@@ -18,10 +18,10 @@ export const redisGetCacheMiddleware = async (
             const keyString = JSON.stringify({...req.params, ...req.query});
             const redisHashedKey = getHashedKey(keyString);
             const cachedResponse = await getCache(redisHashedKey);
-            reply.local.redisHashedKey = redisHashedKey
+            reply.locals.redisHashedKey = redisHashedKey
 
             if (cachedResponse) {
-                reply.local.cacheResponseSent = true
+                reply.locals.cacheResponseSent = true
                 reply.code(200).send(cachedResponse);
             }
         } catch (error) {
@@ -42,7 +42,7 @@ export const redisSetCacheMiddleware = async (
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req)
     if(isRedisCachingEnabled){
-        const {redisHashedKey, cacheResponseSent} = reply.local
+        const {redisHashedKey, cacheResponseSent} = reply.locals
 
         if (reply.statusCode === 200 && !cacheResponseSent) {
             if (redisHashedKey) {

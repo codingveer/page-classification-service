@@ -14,14 +14,14 @@ import fastifyCookie from '@fastify/cookie'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 
 //DEFINING AN EMPTY OBJECT TYPE "local"
-interface Local {
+interface Locals {
     [key: string]: unknown;
 }
 
 // ADDING LOCAL OBJECT TO FastifyRequest TYPE
 declare module 'fastify' {
     interface FastifyReply {
-        local: Local;
+        locals: Locals;
     }
 }
 
@@ -56,8 +56,8 @@ async function buildApp(): Promise<FastifyInstance> {
 
     //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
     app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
-        if (!reply.local) {
-            reply.local = {};
+        if (!reply.locals) {
+            reply.locals = {};
         }
         done();
     })
