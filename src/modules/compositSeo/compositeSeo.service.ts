@@ -159,10 +159,9 @@ export default class DirectoryController extends BaseController {
    * @returns {Object} response
    */
   async brands(request, response) {
-    console.log("Brands api calling.....");
-    
+
     const self = this;
-    const pageType = 'brand';
+    const pageType = 'Brand';
     self.setPageType(`${pageType}`);
     self.options = {
       page_type: `${pageType}`,
@@ -188,12 +187,12 @@ export default class DirectoryController extends BaseController {
    */
   async parts(request, response) {
     const self = this;
-    self.setPageType('part');
+    self.setPageType('Part');
     self.options = {
-      page_type: 'part',
-      lookup: 'part',
+      page_type: 'Part',
+      lookup: 'Part',
       filter: {},
-      display_node: ['part'],
+      display_node: ['Part'],
     };
 
     self.setWidgetsKey(self.getPageType());
@@ -216,7 +215,6 @@ export default class DirectoryController extends BaseController {
     const catalog = self.catalog.setDomain(domain);
     const meta = self.meta.setDomain(domain);
     const vehicles = self.vehicles.setDomain(domain);
-    const widgets = self.widgets.setDomain(domain);
 
     const requestDataAttribute = {};
 
@@ -230,10 +228,9 @@ export default class DirectoryController extends BaseController {
     const listingPromise = catalog.getListingData(self.pageType).catch(compositeErrorHandler);
 
     return [
-      widgets.getByPage(self.getWidgetsKey()),
       yearPromise,
       listingPromise,
-      meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
+     meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
       breadcrumbPromise.catch(compositeErrorHandler),
     ];
   }
@@ -253,7 +250,6 @@ export default class DirectoryController extends BaseController {
     const domain = this.getDomain(request);
     const result = await Promise.all(this._aggregated(domain))
       .then(([
-        widgets,
         years,
         listing,
         meta,
@@ -263,7 +259,6 @@ export default class DirectoryController extends BaseController {
         listing,
         meta,
         pageType: `${this.prefix}${pageType}`,
-        widgets,
         years,
         canonicalUri,
       }));
