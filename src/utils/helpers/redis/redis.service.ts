@@ -1,4 +1,4 @@
-import {createClient} from 'redis';
+import {createClient, RedisClientOptions} from 'redis';
 import crypto from "crypto";
 
 type RetryOptions = {
@@ -6,25 +6,17 @@ type RetryOptions = {
     total_retry_time: number;
     attempt: number;
 }
-
-type RedisConfig = {
-    socket: {
-        host: string;
-        port: number;
-        password: string;
-    };
-    retry_strategy: (options: RetryOptions) => Error | number | undefined;
+interface CustomRedisClientOptions extends RedisClientOptions {
+    retry_strategy?: (options: RetryOptions) => number | Error | undefined;
 }
 
 const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD } = process.env;
-
-const redisConfig: RedisConfig = {
+const redisConfig: CustomRedisClientOptions = {
     socket: {
         host: REDIS_HOST || "127.0.0.1",
         port: parseInt(REDIS_PORT || '6379'),
-        password: REDIS_PASSWORD || "",
     },
-
+    password : REDIS_PASSWORD || "",
     retry_strategy: function (options) {
         if (options.error && options.error.code === "ECONNREFUSED") {
             // End reconnecting on a specific error and flush all commands with
