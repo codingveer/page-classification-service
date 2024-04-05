@@ -56,10 +56,11 @@ redisClient.connect().catch((err) => {
     console.error("Redis connection error:", err);
 });
 
-export const setCache = async (key: unknown, value:unknown, ttl:number = 60) => {
+export const setCache = async (key: unknown, value:unknown) => {
     try {
+        const ttl = process.env.CACHE_TTL
         await redisClient.set(key as string, value as string /* ACCEPTS ONLY STRING OR BUFFER VALUE */, {
-            EX: ttl, // DEFAULTING TO 60 SECONDS
+            EX: Number(ttl),
         });
         return true;
     } catch (err) {
