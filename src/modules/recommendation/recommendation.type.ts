@@ -109,6 +109,9 @@ export interface RecommendationResponse {
     price: number;
     strategyId: string;
     resultId: string;
+    categoryLevelOne: string;
+    categoryLevelTwo: string;
+    categoryLevelThree: string;
 }
 
 export interface FinalPricingDetails {
