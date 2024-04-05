@@ -58,7 +58,7 @@ export const getInventoryBySkuBrandBatch = async (
     const { items } = req.body;
     const result = await service.getInventoryBySkuBrand(items);
 
-    reply.code(200).send(result);
+    reply.code(200).send({data:result});
   } catch (error) {
     reply.code(500).send(error);
   }

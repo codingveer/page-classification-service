@@ -21,7 +21,8 @@ export const byIdValidator = async (req: FastifyRequest<{ Params: InventoryByIdR
   const { id } = req.params;
   
   if (!id ) {
-    reply.code(400).send('Required parameter "id" is missing or invalid');
+    reply.code(400).send({errors:[{name:'InventoryError',
+    message:'Required parameter "id" is missing or invalid'}]});
     return;
   }
 
@@ -32,7 +33,7 @@ export const bySkuBrandValidator = async (req: FastifyRequest<{ Params: Inventor
   const { sku, brand } = req.params;
   if (!sku || !brand || !isString(sku) || !isString(brand) ||
       sku.trim() === '' || brand.trim() === '') {
-    reply.code(400).send('Required parameters "sku" and "brand" are missing or invalid');
+    reply.code(400).send({errors:[{name:'InventoryError',message:'Required parameters "sku" and "brand" are missing or invalid'}]});
     return;
   }
   return;
@@ -40,7 +41,7 @@ export const bySkuBrandValidator = async (req: FastifyRequest<{ Params: Inventor
 
 export const byIdBatchValidator = async (req: FastifyRequest<{ Body: InventoryByIdBatchRequest }>, reply: FastifyReply) => {
   if (!req.body||!req.body.items || !isIntegerArray(req.body.items)) {
-    reply.code(400).send('Required parameter "items" is missing or invalid');
+    reply.code(400).send({errors:[{name:'InventoryError',message:'Required parameter "items" is missing or invalid'}]});
     return;
   }
   return;
@@ -48,7 +49,7 @@ export const byIdBatchValidator = async (req: FastifyRequest<{ Body: InventoryBy
 
 export const bySkuBrandBatchValidator = async (req: FastifyRequest<{ Body: InventoryBySkuBrandBatchRequest }>, reply: FastifyReply) => {
   if (!req.body||!req.body.items|| !isSkuBrandArray(req.body.items)) {
-    reply.code(400).send('Required parameter "items" is missing or invalid');
+    reply.code(400).send({errors:[{name:'InventoryError',message:'Required parameter "items" is missing or invalid'}]});
     return;
   }
 
