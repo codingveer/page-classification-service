@@ -4,19 +4,20 @@ import { AllowedOpKeys, QueryType, SectionOptions, VehicleBrowseFilterNames, Veh
 import { GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
 import { capitalizeFirstLetter } from "../../utils/helpers";
+import operationalKeys from "../../utils/shared/operationalKeys";
 
 const vehicleHandler = async (
     req: FastifyRequest<{ Querystring: QueryType }>
 ) => {
     // Inject timer to compute vehicle query execution time
     const injectTimer = recordExecutionTime();
-    const { filterName, filterValue, section } = makeVehicleFilter(req.query);
+    const { filterName, filterValue, section, sortBy , sortOrder } = makeVehicleFilter(req.query);
 
     const CIO = constructorInstance(process.env.CONSTRUCTOR_VEHICLE_API_KEY ?? '');
     const constructorData = await CIO.browse.getBrowseResults(
         filterName,
         filterValue,
-        { section: section, resultsPerPage: 200 }
+        { section: section, resultsPerPage: 200, sortBy, sortOrder }
     );
 
     //Calculate time taken for execution
@@ -35,7 +36,13 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
     if (!year && !make && !model && !submodel) {
         const section = capitalizeFirstLetter(op.split('get')[1])// ex: getSubModels => result: Submodels
-        return { filterName: VehicleBrowseFilterNames.fitment, filterValue: "all", section: section };
+        return { 
+            filterName: VehicleBrowseFilterNames.fitment, 
+            filterValue: "all", 
+            section: section, 
+            sortBy: "item_name", 
+            sortOrder: op === operationalKeys.GET_YEARS ? "descending" : "ascending"
+        };
     }
 
     switch (op) {
@@ -44,30 +51,40 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
                 filterName: VehicleBrowseFilterNames.fitment,
                 filterValue: "all",
                 section: SectionOptions.Years,
+                sortBy: "item_name",
+                sortOrder: "descending"
             };
         case AllowedOpKeys.getMakes:
             return {
                 filterName: VehicleBrowseFilterNames.years,
                 filterValue: formatFilterValue(year),
                 section: SectionOptions.Makes,
+                sortBy: "item_name",
+                sortOrder: "ascending"
             };
         case AllowedOpKeys.getModels:
             return {
                 filterName: VehicleBrowseFilterNames.years_makes,
                 filterValue: formatFilterValue(`${year}_${make}`),
                 section: SectionOptions.Models,
+                sortBy: "item_name",
+                sortOrder: "ascending"
             };
         case AllowedOpKeys.getSubModels:
             return {
                 filterName: VehicleBrowseFilterNames.years_makes_models,
                 filterValue: formatFilterValue(`${year}_${make}_${model}`),
                 section: SectionOptions.Submodels,
+                sortBy: "item_name",
+                sortOrder: "ascending"
             };
         case AllowedOpKeys.getEngines:
             return {
                 filterName: VehicleBrowseFilterNames.years_makes_models_submodels,
                 filterValue: formatFilterValue(`${year}_${make}_${model}_${submodel}`),
                 section: SectionOptions.Engines,
+                sortBy: "item_name",
+                sortOrder: "ascending"
             };
         default:
             throw new Error("Invalid operation or missing parameters");
