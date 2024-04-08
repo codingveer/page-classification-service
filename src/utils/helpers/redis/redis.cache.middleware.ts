@@ -55,7 +55,8 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
     try {
-        const routeTitle = (req.url.split('/')[1] || '').toUpperCase()
+        // EXAMPLE ROUTE = /v2/recommendations/item_page_2
+        const routeTitle = (req.url.split('/')[2] || '').toUpperCase()
         return process.env[routeTitle] === 'true';
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error)
