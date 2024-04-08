@@ -37,6 +37,8 @@ export interface VehicleFilter {
     filterName: string;
     filterValue: string;
     section: string | SectionOptions;
+    sortBy: string;
+    sortOrder: string;
 }
 
 export interface VehicleInfo {
