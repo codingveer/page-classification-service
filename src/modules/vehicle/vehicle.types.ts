@@ -85,4 +85,6 @@ export interface YearsQuery {
         pipeDelimited?: number
     },
     method: 'GET'
+    sortBy: string;
+    sortOrder: string;
 }
