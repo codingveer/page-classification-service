@@ -27,16 +27,12 @@ const recommendationHandler = async (
     const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 11
     const hasVehicleFilter = !!req.query?.vehicle
 
-    console.log('key', process.env.CONSTRUCTOR_PROD_API_KEY)
-
     const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(
         req.params.podName,
         { ...parameters, numResults: itemCount },
         userParameters
     )
-
-    console.log('response', constructorData)
 
     return formatResponse(constructorData, domain, itemCount, hasVehicleFilter);
 }
