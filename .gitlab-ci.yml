@@ -6,7 +6,6 @@ cache:
     - node_modules/
 
 before_script:
-  - export $(grep -v '^#' "$PRODUCTION_ENV_FILE" | xargs)
   - npm install
   - npm ci --cache .npm --prefer-offline
 
@@ -16,5 +15,10 @@ lint:
 
 test:
   script:
+    - export INVENTORY_SERVICE_CLIENT_ID=$INVENTORY_SERVICE_CLIENT_ID
+    - export INVENTORY_MAX_BATCH_SIZE=$INVENTORY_MAX_BATCH_SIZE
+    - export CONSTRUCTOR_PROD_API_KEY=$CONSTRUCTOR_PROD_API_KEY
+    - export INVENTORY_SERVICE_URL=$INVENTORY_SERVICE_URL
+    - export UNSECURE_URL_GATEWAY=$UNSECURE_URL_GATEWAY
     - npm run test
 

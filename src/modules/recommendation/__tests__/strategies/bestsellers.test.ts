@@ -5,12 +5,10 @@ import { FastifyInstance } from 'fastify'
 const bestsellersTests = async (app: FastifyInstance, baseUrl: string) => {
     test('Bestsellers strategy tests', async (t: Test) => {
         t.test('Get recommendations for Bestsellers and validate the strategy',async (t: Test) => {
-            console.log('env', process.env.CONSTRUCTOR_PROD_API_KEY)
-
-            const {strategy} = constants.bestsellers
+            const {pod, strategy} = constants.bestsellers
             const response = await app.inject({
                 method: 'GET',
-                url: `/v2/recommendations/bestsellers`
+                url: `${baseUrl}${pod}`
             })
             const recommendations =  JSON.parse(response.payload)
     
