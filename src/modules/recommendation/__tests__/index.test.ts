@@ -7,7 +7,7 @@ import errorValidationTests from './errorValidations.test';
 // import queryRecommendationsTests from './queryRecommendations.test';
 
 const recommendationTests = async (app: FastifyInstance): Promise<void> => { 
-    const baseUrl = '/recommendations/';
+    const baseUrl = 'v2/recommendations/';
 
     bestsellersTests(app, baseUrl);
     alternativeTests(app, baseUrl);

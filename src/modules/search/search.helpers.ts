@@ -1,0 +1,369 @@
+import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
+import { ActualPriceCasing, AvailableRefinement, DataFacet, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
+import { FastifyRequest } from "fastify/types/request";
+
+const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
+    const formattedResponse: ItemResponse[] = [];
+    const productIds: string[] = []
+    let allUniversal: boolean | string = true;
+    data.forEach((item: Result) => {
+        const groupIds = item.data.group_ids[0].split('>')
+        const partNameFacet = item.data.facets ? item.data.facets.find(facet => facet.name === 'Part') : '';
+        const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : '';
+        const productAttributes = productAttributesMapper(item?.data?.productdetails)
+        const vehiclesWithFitNote = item.data.facets && item.data.facets.find(facet => facet.name === 'af_fitnote');
+        const fitNotesRawDetails = item?.data?.facets ? item.data.facets.find(facet => facet.name === 'fitment') : ''
+        const fitNotes = vehicle
+            && fitNotesRawDetails ? getFitNotes(fitNotesRawDetails, vehicle, vehiclesWithFitNote) : [];
+        const isUniversal = !!item?.data?.isUniversal;
+        allUniversal = isUniversal || false;
+        const price = item.data?.price || 0
+        const pricing = getPricingDetails(item.data?.pricing, price)
+
+        productIds.push(item?.data?.id)
+        formattedResponse.push({
+            id: item?.data?.id,
+            productImageUrl: item?.data?.image_url,
+            skuTitle: item?.value,
+            productUri: item.data?.url,
+            topLevelCategory: groupIds[0].split('-').join(" "),
+            category: groupIds[1].split('-').join(" "),
+            subCategory: groupIds[2].split('-').join(" "),
+            part,
+            sku: item?.data?.sku || '',
+            brand: item?.data?.brand || '',
+            mfrNumber: item?.data?.mfrNumber || '',
+            isUniversal,
+            pricing,
+            fitNotes,
+            productAttributes
+        })
+    });
+
+    return { formattedResponse, productIds, allUniversal }
+}
+
+const refinementMapping = (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    facets: ResponseFacet[],
+    searchKeyWord: string
+) => {
+    const refinements: Refinement = {
+        available: [],
+        selected: []
+    }
+    const partInfo = { isPartSelected: false, partValue: '' }
+
+    const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements) : []
+
+    const currentUrl = restructuringURL(req.url, searchKeyWord)
+    facets.forEach((facet) => {
+        if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
+            let isSelected = false;
+            const facetDetails: { name: string, values: AvailableRefinement[] } = {
+                name: facet.display_name,
+                values: []
+            }
+
+            facet.options.forEach((option) => {
+                if (option.status === 'selected') {
+                    isSelected = true
+                }
+                facetDetails.values.push({
+                    text: option.display_name,
+                    numRec: option.count,
+                    value: option.value,
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${[facet.name]}]=${option.value}`
+                })
+            })
+
+            if ((isSelected || facetDetails.values.length === 1) && req.query.refinements) {
+                let link = currentUrl + '&isNERDisabled=true'
+                let treat = 'append'
+                let value = facetDetails.values[0].value
+
+                if (selectedRefinementKeys.includes(facetDetails.name)) {
+                    const refinementsCopy = { ...req.query.refinements }
+                    delete refinementsCopy[facetDetails.name]
+                    const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
+                    const vehicleDetails = req?.query?.vehicle as FacetType || {}
+                    const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
+                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    treat = 'append'
+                    value = req.query.refinements[facetDetails.name]
+                }
+                if (facetDetails.name === 'Part') {
+                    partInfo.partValue = req.query?.refinements?.Part
+                    partInfo.isPartSelected = true
+                }
+                if (['Price', 'price'].includes(facetDetails.name)) {
+                    value = getPriceMapping(value)
+                }
+
+                refinements.selected.push({
+                    link,
+                    "name": facetDetails.name,
+                    treat,
+                    value
+                })
+            } else {
+                refinements.available.push(facetDetails);
+            }
+        }
+    })
+
+    return { refinements, partInfo }
+}
+
+const filterMapper = (refinements: { [x: string]: string }, type: string) => {
+    let updatedString = ''
+    Object.entries(refinements).forEach(([key, value], index, array) => {
+        updatedString += `${type}[${key}]=${value}${index === array.length - 1 ? '' : '&'}`
+    })
+
+    return updatedString
+}
+
+const productAttributesMapper = (attributes: object) => {
+    const productAttributes: { label: string, value: string }[] = [];
+
+    if (typeof attributes === 'object') {
+        Object.entries(attributes).forEach(([label, value]: [label: string, value: string]) => {
+            productAttributes.push({
+                label,
+                value
+            })
+        })
+    }
+
+    return productAttributes
+}
+
+const getSortingDetails = (sort?: string) => {
+    const sortingOption = {
+        sortBy: '',
+        sortOrder: ''
+    }
+
+    switch (sort) {
+        case 'price-high':
+            sortingOption.sortBy = 'price'
+            sortingOption.sortOrder = 'descending'
+            break;
+        case 'price-low':
+            sortingOption.sortBy = 'price'
+            sortingOption.sortOrder = 'ascending'
+            break;
+        default:
+            sortingOption.sortBy = 'relevance'
+            sortingOption.sortOrder = 'descending'
+    }
+
+    return sortingOption
+}
+
+const restructuringURL = (urlString: string, searchKeyword: string) => {
+    let queryParams: string | string[] = urlString.split('?')[1];
+
+    queryParams = queryParams.split('&').filter(param => param !== `q=${searchKeyword}`);
+    queryParams.unshift(`q=${searchKeyword}`);
+    const newUrlString = `?${queryParams.join('&')}`;
+
+    return newUrlString;
+}
+
+const getFinalSearchResponse = (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    response: SearchResponse,
+    searchKeyWord: string
+) => {
+    const searchSuggestions = response.response.results
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
+    const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
+    const searchTerm = response?.request?.term?.split('_').join(' ') || ''
+    const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
+    const isVehicleSelected = Object.keys(selectedVehicle).length
+    const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
+    const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
+    const allUniversalFlag = isVehicleSelected ? allUniversal : false
+
+    const finalResponse = {
+        items: formattedResponse,
+        refinements,
+        resultCount: response?.response?.total_num_results || 0,
+        pagination: {
+            numberOfPages: Math.ceil(+response.response.total_num_results / (+(response?.request?.num_results_per_page || 1))),
+            currentPage: response.request.num_results_per_page,
+            productsPerPage: response.request.num_results_per_page
+        },
+        sortBy: response.request.sort_by,
+        selectedPart,
+        selectedBrand: '',
+        selectedKeyword: searchTerm,
+        selectedVehicle,
+        allUniversal: allUniversalFlag || '',
+        vehicleKeyword: false,
+        searchKeyword: searchTerm,
+        isVehicleFit,
+        productIds
+    }
+
+    return finalResponse;
+}
+
+const getPriceMapping = (value: string) => {
+    switch (value) {
+        case "\"-inf\"-\"50\"":
+            return 'Less than 50$'
+        case "\"50\"-\"100\"":
+            return '$50 - $100'
+        case "\"100\"-\"250\"":
+            return '$100 - $250'
+        case "\"250\"-\"500\"":
+            return '$250 - $500'
+        case "\"500\"-\"1000\"":
+            return '$500 - $1000'
+        case "\"1000\"-\"inf\"":
+            return 'More Than $1000'
+        default:
+            return 'Less than 50$'
+    }
+}
+
+
+const getPricingDetails = (pricingDetails: ActualPriceCasing, price: number) => {
+    const regularPrice = +price || 0;
+    const corePrice = pricingDetails
+        && pricingDetails.core_price ? +pricingDetails.core_price : 0;
+    const handling = pricingDetails
+        && pricingDetails.handling ? +pricingDetails.handling : 0;
+    const listPrice = pricingDetails
+        && pricingDetails.list_price ? +pricingDetails.list_price : 0;
+    const saveAmount = pricingDetails
+        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+    const savePercent = pricingDetails
+        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+    const shipping = pricingDetails
+        && pricingDetails.shipping ? +pricingDetails.shipping : 0;
+    const shippingFactor = pricingDetails
+        && pricingDetails.shipping_factor ? +pricingDetails.shipping_factor : 0;
+    const specialPrice = pricingDetails
+        && pricingDetails.special_price ? +pricingDetails.special_price : 0;
+
+    return {
+        regularPrice,
+        corePrice,
+        handling,
+        listPrice,
+        saveAmount,
+        savePercent,
+        shipping,
+        shippingFactor,
+        specialPrice,
+    };
+};
+
+const getFitNotes = (rawFitNotes: DataFacet, vehicle: VehicleFilter, fitNoteSection?: DataFacet) => {
+    const vehicleFit = createFitmentFilter(vehicle).fitment[0];
+    const fitNotes: Fitnotes[] = [];
+    const vehicleWithFitNotes: Fitnotes[] = [];
+    const ymmseid = new Set();
+
+    if (fitNoteSection?.values && fitNoteSection.values.length) {
+        fitNoteSection.values.forEach((value) => {
+            const sections = (value as string).split(':');
+            ymmseid.add(sections[0]);
+            const fitNotePart = sections[1].replace(/__/g, ' ');
+            const vehicleSection = sections[0].replace(/__/g, ' ').split('_');
+
+            if (sections[0].includes(vehicleFit)) {
+                const fitnotes = {
+                    year: vehicleSection[0],
+                    make: vehicleSection[1],
+                    model: vehicleSection[2],
+                    ...(vehicleSection[3] === 'sm all' ? { submodel: 'All Submodels' } : { submodel: vehicleSection[3] }),
+                    ...(vehicleSection[4] === 'eng all' ? { engine: 'All Engines' } : { engine: vehicleSection[4] }),
+                    fnotes: fitNotePart,
+                };
+
+                vehicleWithFitNotes.push(fitnotes);
+            }
+        });
+    }
+
+    if (rawFitNotes.values && rawFitNotes.values.length) {
+        rawFitNotes.values.forEach((value) => {
+            const entries = String(value).replace(/__/g, ' ').split('_');
+            if (entries.length >= 5 && !ymmseid.has(value) && (value as string).includes(vehicleFit)) {
+                fitNotes.push({
+                    year: entries[0],
+                    make: entries[1],
+                    model: entries[2],
+                    submodel: entries[3] === 'ALL' ? 'All Submodels' : entries[3],
+                    engine: entries[4] === 'ALL' ? 'All Engines' : entries[4],
+                });
+            }
+        });
+    }
+
+    return [...vehicleWithFitNotes, ...fitNotes];
+};
+
+const getVehicle = (vehicleDetails: VehicleFilter) => {
+    const vehicle: Vehicle = {
+        year: vehicleDetails.year,
+        make: vehicleDetails.make,
+        model: vehicleDetails.model
+    }
+
+    if (vehicleDetails.submodel) {
+        vehicle.submodel = vehicleDetails.submodel
+    }
+    if (vehicleDetails.cylinders && vehicleDetails.liter) {
+        vehicle.engine = `${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`
+    }
+
+    return vehicle
+}
+
+const replaceSpaceByDoubleUnderscore = (value?: string) => {
+    if (!value) {
+        return ''
+    }
+    return value.replace(/ /g, "__")
+}
+
+const createFitmentFilter = (vehicle: VehicleFilter) => {
+    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
+        `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : ''}${vehicle.cylinders && vehicle.cylinders ?
+        `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : ''}`;
+
+    return { fitment: [fitment, 'universal'] };
+}
+
+const createNLPFitmentFilter = (fitments) => {
+    let fitmentFilter = {};
+
+    fitments.forEach((fitment) => {
+        if (!['Universal', 'universal'].includes(fitment)) {
+            const fitmentDetails = fitment.split('_');
+            fitmentFilter = {
+                year: fitmentDetails[0],
+                make: fitmentDetails[1],
+                model: fitmentDetails[2],
+            };
+        }
+    });
+
+    return fitmentFilter;
+};
+
+export {
+    searchDataMapper,
+    refinementMapping,
+    filterMapper,
+    getSortingDetails,
+    getFinalSearchResponse,
+    createFitmentFilter,
+    createNLPFitmentFilter
+}

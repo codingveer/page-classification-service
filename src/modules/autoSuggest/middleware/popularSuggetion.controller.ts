@@ -14,10 +14,11 @@ const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestR
                 section: 'Search Suggestions',
             });
             const formattedResponse = autoSuggestDataMapper(response.response.results as Section);
-            reply.code(200).send({ suggestion: formattedResponse });
+            return reply.code(200).send({ suggestion: formattedResponse });
         } catch (error) {
             reply.code(500).send({ error: 'Internal Server Error' });
         }
+        
         return;
     }
 

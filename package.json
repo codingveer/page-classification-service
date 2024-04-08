@@ -26,9 +26,14 @@
     "dotenv": "^16.4.1",
     "fastify": "^4.25.2",
     "fastify-swagger": "^5.2.0",
+    "http-status-codes": "^2.3.0",
+    "is-url": "^1.2.4",
     "newrelic": "^11.10.1",
-    "redis": "^4.6.13",
-    "uuid": "^9.0.1"
+    "pluralize": "^8.0.0",
+    "qs": "^6.11.2",
+    "uuid": "^9.0.1",
+    "validatorjs": "^3.22.1",
+    "redis": "^4.6.13"
   },
   "devDependencies": {
     "@types/newrelic": "^9.14.3",
