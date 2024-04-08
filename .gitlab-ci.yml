@@ -5,6 +5,13 @@ cache:
   paths:
     - node_modules/
 
+gitlab-console:
+  stage: debug
+  script:
+    - echo "Interactive debugging session"
+  rules:
+    - if: $CI_DEBUG_TRACE
+
 before_script:
   - npm install
   - npm ci --cache .npm --prefer-offline
