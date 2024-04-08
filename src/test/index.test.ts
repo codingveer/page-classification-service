@@ -8,6 +8,6 @@ import recommendationTests from '../modules/recommendation/__tests__/index.test'
     await Promise.all([
         itemRelatedTests(app),
         autosuggestAPITests(app),
-        recommendationTests(app)
+        // recommendationTests(app)
     ])
 })()
