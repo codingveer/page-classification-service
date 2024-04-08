@@ -9,9 +9,9 @@ import errorValidationTests from './errorValidations.test';
 const recommendationTests = async (app: FastifyInstance): Promise<void> => { 
     const baseUrl = '/v2/recommendations/';
 
-    errorValidationTests(app, baseUrl);
     bestsellersTests(app, baseUrl);
     alternativeTests(app, baseUrl);
+    errorValidationTests(app, baseUrl);
     complimentaryTests(app, baseUrl);
     popularEssentialTests(app, baseUrl);
     //Todo: Uncomment once the query recommendation recommendations are returning right results
