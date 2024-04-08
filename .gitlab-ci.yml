@@ -6,7 +6,7 @@ cache:
     - node_modules/
 
 gitlab-console:
-  stage: debug
+  stage: test
   script:
     - echo "Interactive debugging session"
   rules:
