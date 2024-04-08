@@ -1,13 +1,10 @@
-
 import searchController from './search.controller'
-// import { searchSchema } from './search.schema'
-// import searchMiddlewares from './middleware'
-
-// enum 
+import searchSchema  from './search.schema'
+import searchMiddleware from './middleware'
 
 const searchOptions = {
-    // schema: searchSchema,
-    // preHandler: searchMiddlewares,
+    schema: searchSchema,
+    preHandler: searchMiddleware,
     handler: searchController
 }
 
