@@ -36,6 +36,8 @@ const recommendationHandler = async (
         userParameters
     )
 
+    console.log('response', constructorData)
+
     return formatResponse(constructorData, domain, itemCount, hasVehicleFilter);
 }
 
