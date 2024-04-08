@@ -6,6 +6,7 @@ cache:
     - node_modules/
 
 before_script:
+  - export $(grep -v '^#' "$PRODUCTION_ENV_FILE" | xargs)
   - npm install
   - npm ci --cache .npm --prefer-offline
 
@@ -15,6 +16,5 @@ lint:
 
 test:
   script:
-    - cp .env.example .env.development
     - npm run test
 
