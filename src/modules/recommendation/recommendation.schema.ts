@@ -54,6 +54,9 @@ const recommendationSchema = {
                     resultId: { type: 'string' },
                     sku: { type: 'string' },
                     skuStatus: { type: 'string' },
+                    categoryLevelOne: { type: 'string' },
+                    categoryLevelTwo: { type: 'string' },
+                    categoryLevelThree: { type: 'string' },
                     team_id: { type: 'number' },
                 }
             }
