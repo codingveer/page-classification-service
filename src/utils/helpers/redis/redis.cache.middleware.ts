@@ -4,6 +4,7 @@ import {
 } from "fastify";
 import { IRecommendationRequestParams, IRecommendationRequestQS } from '../../../modules/recommendation/recommendation.type';
 import { getCache, getHashedKey, setCache } from "./redis.service";
+import { routeToRedisFlagMapping } from "./routeToRedisMapping";
 
 export const redisGetCacheMiddleware = async (
     req: FastifyRequest<{ 
@@ -55,8 +56,7 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
     try {
-        const routeTitle = (req.url.split('/')[1] || '').toUpperCase()
-        return process.env[routeTitle] === 'true';
+        return req.method === 'GET' && process.env[routeToRedisFlagMapping[req.routerPath]] === 'true'
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error)
         return false
