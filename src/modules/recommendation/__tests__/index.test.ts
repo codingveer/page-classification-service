@@ -11,9 +11,9 @@ const recommendationTests = async (app: FastifyInstance): Promise<void> => {
 
     bestsellersTests(app, baseUrl);
     alternativeTests(app, baseUrl);
-    errorValidationTests(app, baseUrl);
     complimentaryTests(app, baseUrl);
     popularEssentialTests(app, baseUrl);
+    errorValidationTests(app, baseUrl);
     //Todo: Uncomment once the query recommendation recommendations are returning right results
     // queryRecommendationsTests(app, baseUrl);
 }

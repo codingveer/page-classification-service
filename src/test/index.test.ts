@@ -6,8 +6,8 @@ import recommendationTests from '../modules/recommendation/__tests__/index.test'
 (async () => {
     const app = await buildApp()
     await Promise.all([
-        recommendationTests(app),
         itemRelatedTests(app),
-        autosuggestAPITests(app)
+        autosuggestAPITests(app),
+        recommendationTests(app)
     ])
 })()
