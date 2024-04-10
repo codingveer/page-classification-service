@@ -1,9 +1,8 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
+import { AllFilters, IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
 import Inventory from "../../utils/shared/Inventory"
-import { strategiesRequireFilters, strategiesRequireItemIds, strategiesRequireTerm } from "./constants"
 
 export const formatResponse = async (
     constructorData: RecommendationsResponse,
@@ -84,7 +83,7 @@ export const validateFilter = (jsonObject: { [key: string]: string }) => {
     }
 }
 
-export const makeFilterParameters = (query: IRecommendationRequestQS, podName: string) => {
+export const makeFilterParameters = (query: IRecommendationRequestQS) => {
     const {
         term = '',
         itemId = '',
@@ -92,31 +91,36 @@ export const makeFilterParameters = (query: IRecommendationRequestQS, podName: s
         vehicle = null
     } = query;
 
+    let allFilters: AllFilters = {} as AllFilters
     const vehicleFilter = vehicle && createFitmentFilter(vehicle)
 
-    if (strategiesRequireFilters.includes(podName)) {
+    if (Object.keys(filters).length) {
         validateFilter(filters);
         const formattedFilters: { [key: string]: string | string[] } = vehicleFilter ? vehicleFilter : {}
         Object.keys(filters).forEach(key => {
             formattedFilters[key] = filters[key]
         })
-        return {
+        allFilters = {
             filters: formattedFilters
         };
-    } else if (strategiesRequireTerm.includes(podName)) {
+    }  
+    
+    if (term) {
         validateFilter({ term });
-        return {
+        allFilters =  {
             term: term,
-            ...(vehicleFilter && { filters: vehicleFilter })
+            ...(vehicleFilter ? { filters: vehicleFilter, ...allFilters.filters } : allFilters),
         };
-    } else if (strategiesRequireItemIds.includes(podName)) {
-        return {
-            itemIds: itemId,
-            ...(vehicleFilter && { filters: vehicleFilter })
-        };
-    } else {
-        return {};
     }
+    
+    if (Array.isArray(itemId) ? itemId.length : !!itemId) {
+        allFilters = {
+            itemIds: itemId,
+            ...(vehicleFilter ? { filters: vehicleFilter, ...allFilters.filters } : allFilters)
+        };
+    }
+
+    return allFilters
 }
 
 export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
