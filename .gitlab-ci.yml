@@ -1,0 +1,40 @@
+image: node:latest
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+
+gitlab-console:
+  stage: test
+  script:
+    - echo "Interactive debugging session"
+  rules:
+    - if: $CI_DEBUG_TRACE
+
+before_script:
+  - npm install
+  - npm ci --cache .npm --prefer-offline
+  - export CONSTRUCTOR_PROD_API_KEY=$CONSTRUCTOR_PROD_API_KEY
+  - export CONSTRUCTOR_SECURITY_TOKEN=$CONSTRUCTOR_SECURITY_TOKEN 
+  - export CONSTRUCTOR_SERVICE_URL=$CONSTRUCTOR_SERVICE_URL 
+  - export CONSTRUCTOR_VEHICLE_API_KEY=$CONSTRUCTOR_VEHICLE_API_KEY 
+  - export SECURE_URL_GATEWAY=$SECURE_URL_GATEWAY
+  - export UNSECURE_URL_GATEWAY=$UNSECURE_URL_GATEWAY 
+  - export CLOUDINARY_API=$CLOUDINARY_API 
+  - export HTTP_CLIENT_TIMEOUT=$HTTP_CLIENT_TIMEOUT 
+  - export API_GATEWAY_KEY=$API_GATEWAY_KEY 
+  - export API_PROXY_KEY=$API_PROXY_KEY 
+  - export SHIPPING_EXPECTATIONS_API_URL=$SHIPPING_EXPECTATIONS_API_URL 
+  - export INVENTORY_SERVICE_URL=$INVENTORY_SERVICE_URL
+  - export INVENTORY_MAX_BATCH_SIZE=$INVENTORY_MAX_BATCH_SIZE
+  - export INVENTORY_SERVICE_CLIENT_ID=$INVENTORY_SERVICE_CLIENT_ID
+
+lint:
+  script:
+    - npm run lint
+
+test:
+  script:
+    - npm run test
+

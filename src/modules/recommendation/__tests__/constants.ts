@@ -1,6 +1,6 @@
 const constants = {
     bestsellers: {
-        pod: 'bestsellers',
+        pod: 'home_bestsellers',
         strategy: 'bestsellers'
     },
     pdpAlternative: {
