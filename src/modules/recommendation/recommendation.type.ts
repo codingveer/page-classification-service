@@ -133,4 +133,12 @@ export interface VehicleFilter {
     engine?: string
 }
 
+export interface AllFilters {
+    filters: {
+        [key: string]: string | string[]
+    }
+    term?: string;
+    itemIds?: string | string[]
+}
+
 
