@@ -1,0 +1,324 @@
+import {
+  _, merge, get, set,
+} from 'lodash';
+import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
+import { convertToUNBXDFormat, getUpdatedPricing } from '../../utils/shared/core/helpers';
+import BaseController from '../../utils/shared/BaseController';
+import Seo from '../../utils/shared/configs/services/Seo';
+import Blogs from '../../utils/shared/Blog';
+import Breadcrumb from '../../utils/shared/Breadcrumb';
+import Meta from '../../utils/shared/Meta';
+import Vehicle from '../../utils/shared/Vehicle';
+import Widgets from '../../utils/shared/StrapiWidget';
+import Category from '../../utils/shared/Category';
+import SeoFormatter from '../../utils/shared/core/library/seo/url/formatter';
+import Products from '../../utils/shared/Products';
+import Videos from '../../utils/shared/Videos';
+import Headings from '../../utils/shared/Headings';
+import StructuredData from '../../utils/shared/StructuredData';
+import CustomerReview from '../../utils/shared/CustomerReview';
+import Content from '../../utils/shared/Content';
+import VideosConfig from '../../utils/shared/configs/services/videos';
+import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
+import MetasConfig from '../../utils/shared/configs/services/metas';
+import WidgetsConfig from '../../utils/shared/configs/services/widgets';
+import VLPTransformer from '../../utils/shared/transformers/VLPTransformer';
+import Logger from '../../utils/shared/core/Logger';
+import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
+import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+
+export default class PartController extends BaseController {
+  vehicles: Vehicle;
+  widgets: any;
+  blogs: Blogs;
+  breadcrumbs: Breadcrumb;
+  meta: Meta;
+  category: any;
+  videos: Videos;
+  products: Products;
+  headings: Headings;
+  structuredData: StructuredData;
+  seo: Seo;
+  vlpTransformer: VLPTransformer;
+  customerReview: CustomerReview;
+  content: Content;
+  articleTransformer: ArticleTransformer;
+  questions: CustomerQuestions;
+  /** @inheritdoc */
+  constructor() {
+    super();
+    this.vehicles = new Vehicle();
+    this.widgets = new Widgets();
+    this.blogs = new Blogs();
+    this.breadcrumbs = new Breadcrumb();
+    this.meta = new Meta();
+    this.category = new Category();
+    this.products = new Products();
+    this.videos = new Videos();
+    this.headings = new Headings();
+    this.seo = new Seo();
+    this.structuredData = new StructuredData();
+    this.vlpTransformer = new VLPTransformer();
+    this.customerReview = new CustomerReview();
+    this.content = new Content();
+    this.articleTransformer = new ArticleTransformer();
+    this.questions = new CustomerQuestions();
+  }
+
+  /**
+   * Get models for specific makes.
+   *
+   * @param {Object} request
+   * @param {String} domain
+   * @param {String} page
+   *
+   * @returns {Object<Promise>}
+   */
+  async index(request, domain, page) {
+    const { query } = request;
+    const vehicle = _.get(query, 'vehicle', []);
+    const blog = _.get(query, 'blog', '1') === '1';
+
+    const result = await Promise.all(this._aggregatedCall(
+      domain,
+      query,
+      page,
+      blog,
+    ))
+      .then(([
+        years,
+        products,
+        realtimePrice,
+        relatedData,
+        relatedParts,
+        widgets,
+        meta,
+        breadcrumbs,
+        videos,
+        headers,
+        ratings,
+        reviews,
+        blogs,
+        contents,
+        questions,
+        popularProducts,
+      ]) => {
+        const fetchedShopByMakes = relatedData.shopByMakes;
+        const fetchedShopByBrands = relatedData.shopByBrands;
+
+
+        if (products && products.items && realtimePrice) {
+          _.each(products.items, (product, idx) => {
+            const id = _.get(product, 'id');
+            const pricing = _.get(product, 'pricing');
+            const newPricing = _.get(realtimePrice, id, {});
+            const updatedPricing = getUpdatedPricing(pricing, newPricing);
+
+            _.set(products, `items[${idx}].pricing`, updatedPricing);
+          });
+
+          const updatedLowestPrice = this.products.getLowestPrice(_.get(products, 'items'), 'pricing.regularPrice');
+          _.set(products, 'lowestPrice', updatedLowestPrice);
+        }
+
+        return Promise.resolve({
+          summary: get(contents, 'summary', {}),
+          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type'), 0, products),
+          articles: this.articleTransformer.transform(
+            get(contents, 'articles', {}),
+            page.attributes,
+            products, _.get(page, 'page_type'),
+            get(query, 'currentpage', 1),
+          ),
+          breadcrumbs,
+          header: get(headers, 'page', null),
+          headings: {
+            summary: this.headings.products(page.attributes),
+            products: this.headings.get('PRODUCTS'),
+            articles: this.headings.getcompiled('ARTICLES_PARTIAL',
+              { subject: _.get(page, 'attributes.part.part_name', '') }),
+            shopByBrands: this.headings.get('SHOP_BY_BRANDS'),
+            videos: VideosConfig.heading,
+            reviews: this.headings.get('REVIEWS'),
+            shopByMakes: this.headings.get('SHOP_BY_MAKES'),
+          },
+          meta: { ...meta, title: contents.metaTitle || meta.title || '' },
+          products,
+          relatedParts,
+          shopByBrands: fetchedShopByBrands,
+          shopByMakes: fetchedShopByMakes,
+          videos,
+          widgets,
+          years,
+          ratings,
+          reviews: this.customerReview.postFormatter(reviews, vehicle),
+          blogs,
+          questions,
+          popularProducts,
+        });
+      });
+
+    if ('error' in result.products && result.products.error.status === 404) {
+      result["redirectUri"] = this.vlpTransformer.convertToVLPFormat(query.vehicle);
+    }
+
+    const structuredData = this.structuredData.generate({
+      BreadcrumbList: result.breadcrumbs,
+      Product: result.products.items,
+      _ratings: result.ratings,
+      _meta: result.meta,
+    });
+
+    const metaTitle = _.get(result, 'meta.title', '');
+
+    if (metaTitle !== '') {
+      const lowestPrice = _.get(result, 'products.lowestPrice', 0);
+      result.meta.title = this.meta.transformTitle(metaTitle, page, lowestPrice);
+    }
+    set(result, 'attributes', get(page, 'attributes'));
+
+    _.unset(result, 'ratings');
+    result["structuredData"] = structuredData;
+
+    return result;
+  }
+
+  /**
+   * Aggregate service calls for Part page.
+   *
+   * @param {String} domain
+   * @param {Object} query
+   * @param {Object} page
+   * @param {boolean} blog
+   *
+   * @return {Array}
+   */
+  _aggregatedCall(domain, query, page, blog) {
+    const attributes = get(page, 'attributes');
+    const pageType = get(page, 'page_type');
+
+    const vehicles = this.vehicles.setDomain(domain);
+    const widgets = this.widgets.setDomain(domain);
+    const breadcrumbs = this.breadcrumbs.setDomain(domain);
+    const meta = this.meta.setDomain(domain);
+    const category = this.category.setDomain(domain);
+    const headings = this.headings.setDomain(domain);
+    const structuredData = this.structuredData.setDomain(domain);
+    const products = this.products.setDomain(domain);
+    const seo = this.seo.setDomain(domain);
+    const content = this.content.setDomain(domain);
+    const questions = this.questions.setDomain(domain);
+
+    const { videos } = this;
+    const pageAttributes = merge({}, attributes);
+    pageAttributes.part.part_name = encodeURIComponent(pageAttributes.part.part_name);
+
+    const params = {
+      part: attributes.part.part_name,
+    };
+
+    const unbxdParams = convertToUNBXDFormat(attributes, query);
+    unbxdParams.seo = true;
+    const productSearchPromise = products.elsSearch(unbxdParams);
+
+    const rtpiPromise = productSearchPromise
+      .then((productList:{productIds:[]}) => products._getUpdatedPrices(productList.productIds, domain))
+      .catch((error) => {
+        Logger.error(error);
+
+        return {};
+      });
+
+    const ratingPromise = productSearchPromise
+      .then((productList:{productIds:[]}) => {
+        if (!_.has(productList, 'productIds')) {
+          return null;
+        }
+        const productIds = merge([], productList.productIds);
+
+        return structuredData.getRatings(productIds);
+      });
+
+    const reviewPromise = productSearchPromise
+      .then((productList:{productIds:[]}) => {
+        const { productIds } = productList;
+        if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
+          return null;
+        }
+
+        return this.customerReview.getReviews(productList, pageType, query.uri, 1, false);
+      });
+
+    const partKey = _.get(attributes, 'part.part') || '';
+
+    const yearPromise = vehicles.elsYears();
+
+    const relatedDataParams = {
+      part: encodeURIComponent(attributes.part.part_name),
+    };
+    const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
+      .catch(compositeErrorHandler);
+    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const blogPosts = blog
+      ? this.blogs.getPostViaTags({ part: partKey }, pageType).catch(compositeErrorHandler)
+      : undefined;
+
+    const contentParams = { uri: query.uri, pageType, attributes };
+    const contentPromise = content.getArticles(query.uri, pageType, attributes)
+      .catch(error => content._emptyArticle(contentParams, error))
+      .catch(compositeErrorHandler);
+    const relatedPartsPromise = blog
+      ? productSearchPromise.then((productList:{productIds:[],items?}) => {
+        const { items } = productList;
+        if (!productList || (Array.isArray(items) && items.length < 1)) {
+          return null;
+        }
+        const topLevel = _.get(items, '[0].topLevelCategory', '');
+        const secondLevel = _.get(items, '[0].category', '');
+
+        const levelParam = { topLevel, secondLevel };
+        const elsPartcategoriesParam = queryString.stringify(
+          { vehicle: {}, ...levelParam }, { encodeValuesOnly: true },
+        );
+
+        const relatedParts = category.getElsRelatedParts(elsPartcategoriesParam,
+          { part: params.part });
+
+        return relatedParts;
+      }).catch(compositeErrorHandler)
+      : undefined;
+
+    const customerQuestions = blog ? productSearchPromise
+      .then((productList:{productIds:[]}) => {
+        const { productIds } = productList;
+        if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
+          return null;
+        }
+
+        return questions.getAggregatedQuestions(productList, pageType);
+      }) : undefined;
+
+    const popularProducts = blog ? productSearchPromise
+      .then(productList => products.getPopularProduct(productList,
+        unbxdParams, 6, 'Brand', pageType, query.uri)).catch(compositeErrorHandler) : undefined;
+
+    return [
+      yearPromise.catch(compositeErrorHandler),
+      productSearchPromise.catch(compositeErrorHandler),
+      rtpiPromise.catch(compositeErrorHandler),
+      relatedDataPromise,
+      relatedPartsPromise,
+      widgets.getByPage(Widgets.SEO_PART),
+      meta.getByPage(Metas.PART, params, pimcoreData).catch(compositeErrorHandler),
+      breadcrumbs.getByPage(breadcrumbs.PART, params).catch(compositeErrorHandler),
+      videos.getCommon().catch(compositeErrorHandler),
+      headings.getPageHeader(pageType, params).catch(compositeErrorHandler),
+      ratingPromise.catch(compositeErrorHandler),
+      reviewPromise.catch(compositeErrorHandler),
+      blogPosts,
+      contentPromise,
+      customerQuestions,
+      popularProducts,
+    ];
+  }
+}

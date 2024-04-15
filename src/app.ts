@@ -18,6 +18,7 @@ import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
 import yearsRoute from './modules/years/years.route'
 import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
+import pagesRoute from './modules/pages/pages.route'
 async function buildApp(): Promise<FastifyInstance> {
     const app: FastifyInstance = fastify({
         logger: {
@@ -102,6 +103,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(compositeSeoRoute);
     app.register(yearsRoute)
     app.register(InventoryRoute)
+    app.register(pagesRoute)
     app.register(navigationCatgoryRoute)
 
     return app

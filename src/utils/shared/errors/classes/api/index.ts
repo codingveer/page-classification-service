@@ -1,6 +1,6 @@
 // export * from './CustomError';
 // export * from './ContentError';
-// export * from './BlogsError';
+export * from './BlogsError';
 // export * from './BreadcrumbsError';
 // export * from './MetaError';
 export * from './PageError';

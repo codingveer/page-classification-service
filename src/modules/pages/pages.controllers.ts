@@ -1,0 +1,222 @@
+import { _, merge, set } from 'lodash';
+import nr from 'newrelic';
+import Page from '../../utils/shared/Page';
+import BrandController from './BrandController.controller';
+import BrandPartController from './BrandPartController.controller';
+import CategoryController from './CategoryController.controller';
+import MakeModelController from './MakeModelController.controller';
+import MakeController from './MakeController.controller';
+import MakeModelPartController from './MakeModelPartController.controller';
+import MakePartController from './MakePartController.controller';
+import YearMakeModelPartController from './YearMakeModelPartController';
+import PageNotFound from './PagenotfoundController.controller';
+import PageRedirect from './PageredirectController.controller';
+import PartController from './PartController';
+import NonStandardController from './NonStandardController.controller';
+import PdpController from './PdpController';
+import { isNewrelicEnabled } from '../../utils/shared/core/helpers';
+import Config from '../../utils/shared/configs/pages';
+import pdpPageTypes from '../../utils/shared/configs/pdp';
+import BaseController from '../../utils/shared/BaseController';
+
+const page=new Page()
+const category=new CategoryController()
+  /**
+   * Construct a class mapping based from the request uri submitted.
+   *
+   * @param {Object} request
+   * @param {Object} response
+   *
+   * @return {Array<Object>}
+   */
+const PagesController= async(request:any, reply:any) =>{
+    const baseController=new BaseController()
+  
+    const domain = baseController.getDomain(request);
+  
+    const uri = _.get(request.query, 'uri', '');
+    const tid = _.get(request.query, 'TID', _.get(request.query, 'tid'));
+  
+    if (_.isEmpty(uri)) {
+      return reply.code(400).send('Missing URI parameter');
+    }
+  
+    let pages;
+    let result;
+  
+    try {
+      pages = await _getPageTypeData(domain, uri, tid);
+    } catch (error) {
+      return reply.code(500).send('Error fetching page data');
+    }
+  
+    const responseCode = pages.status_code || pages.status || 404;
+  
+    switch (responseCode) {
+      case 301:
+      case 302:
+        _.set(reply, 'page', pages);
+        _.set(pages, 'page_type', 'page_redirect');
+        break;
+      case 404:
+        _.set(pages, 'page_type', 'page_notfound');
+        break;
+      case 200:
+      default:
+    }
+  
+    let pageType = _.get(pages, 'page_type', '');
+    let transaction = pageType;
+  
+    try {
+      switch (pageType) {
+        case 'category':
+          result = category.index(request, domain, pages);
+          pageType = _determineCategoryLevel(pages); // Override Page Type for Category only
+          transaction = pageType;
+          break;
+        case 'make':
+          result = await MakeController.index(request, domain, pages);
+          break;
+        case 'brand':
+          result = await BrandController.index(request, domain, pages);
+          break;
+        case 'part':
+          result = await PartController.index(request, domain, pages);
+          break;
+        case 'make_part':
+          result = await MakePartController.index(request, domain, pages);
+          break;
+        case 'brand_part':
+          result = await BrandPartController.index(request, domain, pages);
+          break;
+        case 'make_model':
+          result = await MakeModelController.index(request, domain, pages);
+          break;
+        case 'make_model_part':
+          result = await MakeModelPartController.index(request, domain, pages);
+          break;
+        case 'year_make_model_part':
+          result = await YearMakeModelPartController.index(request, domain, pages);
+          break;
+        case 'nonstandard':
+          result = await NonStandardController.index(request, domain, pages);
+          break;
+        case 'sku':
+        case 'univ_sku':
+        case 'ymm_bp_sku':
+        case 'mm_bp_sku':
+        case 'mm_yb_sku':
+        case 'ymm_sku':
+        case 'ymms_sku':
+        case 'ymmse_sku':
+        case 'ymms_pla_sku':
+        case 'sku_pla':
+        case 'univ_sku_pla':
+        case 'ymm_bp_sku_pla':
+        case 'mm_bp_sku_pla':
+        case 'mm_yb_sku_pla':
+        case 'ymm_sku_pla':
+        case 'ymms_sku_pla':
+        case 'ymmse_sku_pla':
+        case 'ymms_pla_sku_pla':
+          result = await PdpController.index(request, page);
+  
+          if (!_.isUndefined(result.error)) {
+            result = await PageNotFound.index(request, reply);
+          }
+  
+          return reply.code(200).send(result);
+        case 'page_notfound':
+          return reply.code(200).send(await PageNotFound.index(request, reply));
+        case 'page_redirect':
+          return reply.code(200).send(PageRedirect.index(request, reply));
+        default:
+          return reply.code(500).send('Unknown page type.');
+      }
+  
+      if (isNewrelicEnabled() && transaction) {
+        nr.setTransactionName(`/v1/pages/${transaction}`);
+      }
+  
+      _.set(result, 'selectedAttributes', _getSelectedAttributes(pages.attributes, request.query));
+      _.set(result, 'headings.page', _.get(result, 'header', ''));
+      _.set(result, 'pageType', _.get(Config, pageType, ''));
+  
+      if (_addCanonicalUri(result, request.query, tid)) {
+        _.set(result, 'canonicalUri', uri);
+      }
+  
+      return reply.code(200).send(result);
+    } catch (error) {
+      return reply.code(500).send(error.message);
+    }
+  }
+
+  /**
+   * Aggregate service calls for home page.
+   *
+   * @param {String} domain
+   * @param {String} uri
+   * @param {String} tid
+   *
+   * @return {Promise<Object>}
+   */
+  const  _getPageTypeData=async(domain, uri, tid)=> {
+    return page.setDomain(domain).getData(uri, tid);
+  }
+
+  const _getSelectedAttributes=async(attributes, queryParams)=> {
+    let selectedAttributes;
+    const vehicleParams = merge({}, queryParams.vehicle);
+
+    if ('make' in attributes || 'make' in vehicleParams) {
+      selectedAttributes.make = _.get(attributes, 'make.make_name',
+        _.get(attributes, 'make.makeName',
+          _.get(vehicleParams, 'make', '')));
+    }
+
+    if ('model' in attributes || 'model' in vehicleParams) {
+      selectedAttributes.model = _.get(attributes, 'model.model_name',
+        _.get(attributes, 'model.modelName',
+          _.get(vehicleParams, 'model', '')));
+    }
+
+    if ('year' in attributes || 'year' in vehicleParams) {
+      selectedAttributes.year = _.get(attributes, 'year.year',
+        _.get(vehicleParams, 'year', ''));
+    }
+
+    if ('brand' in attributes || 'brand' in vehicleParams) {
+      selectedAttributes.brand = _.get(attributes, 'brand.brand_name',
+        _.get(attributes, 'brand.brandName',
+          _.get(vehicleParams, 'brand', '')));
+    }
+
+    if ('sku' in attributes) {
+      selectedAttributes.sku = _.get(attributes, 'sku.sku', '');
+    }
+
+    return selectedAttributes;
+  }
+
+  const _addCanonicalUri=async(result, query, tid)=>{
+    const { canonicalUri, pageType } = result;
+    const { vehicle, uri } = query;
+    const isPdp = pdpPageTypes.indexOf(pageType) !== -1;
+
+    return canonicalUri === undefined
+      && (!isPdp || (isPdp
+        && (vehicle !== undefined || uri.split('/').length < 5)
+        && tid === undefined));
+  }
+
+  const _determineCategoryLevel= async (page) =>{
+    const { cat } = page.attributes;
+    if (typeof cat !== 'undefined') {
+      return 'second_level_category';
+    }
+
+    return 'first_level_category';
+  }
+ export default PagesController;

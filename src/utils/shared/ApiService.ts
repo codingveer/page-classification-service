@@ -78,7 +78,7 @@ export default class ApiService {
    *
    * @returns {axios}
    */
-    _getClient(timeout = process.env.HTTP_CLIENT_TIMEOUT) {
+    _getClient(timeout:number|string = process.env.HTTP_CLIENT_TIMEOUT) {
         const client = axios.create({
             timeout: parseInt(timeout as string, 10),
         });

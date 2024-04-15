@@ -1,0 +1,357 @@
+import {
+  merge, get, _, indexOf, set,
+} from 'lodash';
+import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
+import BaseController from '../../utils/shared/BaseController';
+import Seo from '../../utils/shared/configs/services/Seo';
+import Vehicle from '../../utils/shared/Vehicle';
+import StrapiWidget from '../../utils/shared/StrapiWidget';
+import Blogs from '../../utils/shared/Blog';
+import Breadcrumb from '../../utils/shared/Breadcrumb';
+import Meta from '../../utils/shared/Meta';
+import Videos from '../../utils/shared/Videos';
+import Headings from '../../utils/shared/Headings';
+import StructuredData from '../../utils/shared/StructuredData';
+import Products from '../../utils/shared/Products';
+import CustomerReview from '../../utils/shared/CustomerReview';
+import Content from '../../utils/shared/Content';
+import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
+import Metas from '../../utils/shared/configs/services/metas';
+import Widgets from '../../utils/shared/configs/services/widgets';
+import VideosConfig from '../../utils/shared/configs/services/videos';
+import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
+import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
+import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
+import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
+import topModels from '../../utils/shared/configs/static/top/makemodel.json';
+import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+
+export default class YearMakeModelPartController extends BaseController {
+  /** @inheritdoc */
+  constructor() {
+    super();
+    this.widgets = new Widgets();
+    this.vehicles = new Vehicle();
+    this.blogs = new Blogs();
+    this.breadCrumb = new BreadCrumb();
+    this.meta = new Meta();
+    this.category = new Category();
+    this.products = new Products();
+    this.videos = new Videos();
+    this.headings = new Headings();
+    this.structuredData = new StructuredData();
+    this.customerReview = new CustomerReview();
+    this.content = new Content();
+    this.minYear = 1990;
+    this.featuredBrandsEnabled = true;
+    this.articleTransformer = new ArticleTransformer();
+    this.questions = new CustomerQuestions();
+  }
+
+  /**
+   * Perform the Get YearMakeModelPart request
+   *
+   * @param {Object} request
+   * @param {String} domain
+   * @param {String} page
+   *
+   * @returns {Object<Promise>}
+   */
+  async index(request, domain, page) {
+    const { query } = request;
+    const vehicle = _.get(query, 'vehicle', []);
+    const blog = _.get(query, 'blog', '1') === '1';
+    const make = get(page, 'attributes.make.make_name', '');
+    const model = get(page, 'attributes.model.model_name', '');
+    const makeModels = _.filter(topModels, { make, model }) || [];
+
+    const result = await Promise.all(this._aggregatedCall(
+      domain,
+      query,
+      page,
+      blog,
+    ))
+      .then(([
+        widgets,
+        years,
+        breadcrumbs,
+        products,
+        realtimePrice,
+        relatedParts,
+        meta,
+        videos,
+        headers,
+        ratings,
+        reviews,
+        blogs,
+        featuredBrands,
+        contents,
+        questions,
+      ]) => {
+        let featuredBrandsList = [];
+        if (_.isArray(featuredBrands)) {
+          featuredBrandsList = featuredBrands;
+        } else if (_.isObject(products) && _.has(products, 'items') && !_.isEmpty(products.items)) {
+          featuredBrandsList.push(products.items[0]);
+        }
+        if (products && products.items && realtimePrice) {
+          _.each(products.items, (product, idx) => {
+            const id = _.get(product, 'id');
+            const pricing = _.get(product, 'pricing');
+            const newPricing = _.get(realtimePrice, id, {});
+            const updatedPricing = getUpdatedPricing(pricing, newPricing);
+
+            _.set(products, `items[${idx}].pricing`, updatedPricing);
+          });
+
+          _.each(featuredBrands, (featuredProduct, idx) => {
+            const id = _.get(featuredProduct, 'id');
+            const pricing = _.get(featuredProduct, 'pricing');
+            const newPricing = _.get(realtimePrice, id, {});
+            const updatedPricing = getUpdatedPricing(pricing, newPricing);
+
+            _.set(featuredBrands, `${idx}.pricing`, updatedPricing);
+          });
+
+          const updatedLowestPrice = this.products.getLowestPrice(_.get(products, 'items'), 'pricing.regularPrice');
+          _.set(products, 'lowestPrice', updatedLowestPrice);
+        }
+
+
+        return Promise.resolve({
+          articles: _.get(contents, 'articles', {}),
+          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type'), 0, products, makeModels),
+          summary: _.get(contents, 'summary', {}),
+          breadcrumbs,
+          header: get(headers, 'page', null),
+          meta: { ...meta, title: contents.metaTitle || meta.title || '' },
+          products,
+          relatedParts,
+          widgets,
+          years,
+          videos,
+          headings: {
+            summary: this.headings.products(page.attributes),
+            products: this.headings.get('PRODUCTS'),
+            articles: this.headings.get('ARTICLES'),
+            videos: VideosConfig.heading,
+            reviews: this.headings.get('REVIEWS_YMMP'),
+          },
+          ratings,
+          reviews: this.customerReview.postFormatter(reviews, vehicle),
+          blogs,
+          featuredBrands: featuredBrandsList,
+          questions,
+        });
+      });
+
+    const structuredData = this.structuredData.generate({
+      BreadcrumbList: result.breadcrumbs,
+      Product: result.products.items,
+      _ratings: result.ratings,
+      _meta: result.meta,
+    });
+
+    const metaTitle = _.get(result, 'meta.title', '');
+
+    if (metaTitle !== '') {
+      const lowestPrice = _.get(result, 'products.lowestPrice', 0);
+      result.meta.title = this.meta.transformTitle(metaTitle, page, lowestPrice);
+    }
+    set(result, 'attributes', get(page, 'attributes'));
+
+    _.unset(result, 'ratings');
+    result.structuredData = structuredData;
+
+    const minYear = page.attributes.year.year < this.minYear;
+    const minProduct = _.get(result, 'products.resultCount', 0) < 3;
+
+    if (minYear || minProduct || result.products.allUniversal || indexOf(PrunedMakes, make) > -1) {
+      _.set(result, 'canonicalUri', '');
+      result.meta.tags.push(this.meta.noIndexNoFollow());
+    }
+
+    return result;
+  }
+
+  /**
+   * Aggregate service calls for year make model part page.
+   *
+   * @param {String} domain
+   * @param {Object} query
+   * @param {Object} page
+   * @param {boolean} blog
+   *
+   * @return {Array}
+   */
+  _aggregatedCall(domain, query, page, blog) {
+    const attributes = get(page, 'attributes');
+    const pageType = get(page, 'page_type');
+
+    const vehicles = this.vehicles.setDomain(domain);
+    const pageAttributes = merge({}, attributes);
+    const widgets = this.widgets.setDomain(domain);
+    const breadCrumb = this.breadCrumb.setDomain(domain);
+    const structuredData = this.structuredData.setDomain(domain);
+    const meta = this.meta.setDomain(domain);
+    const category = this.category.setDomain(domain);
+    const products = this.products.setDomain(domain);
+    const headings = this.headings.setDomain(domain);
+    const content = this.content.setDomain(domain);
+    const questions = this.questions.setDomain(domain);
+
+    const paramQuery = query;
+    const { videos } = this;
+
+    const requestDataAttribute = {
+      prm1: pageAttributes.part.part,
+      prm2: pageAttributes.make.make,
+      prm3: pageAttributes.model.model,
+      prm4: pageAttributes.year.year,
+      part: pageAttributes.part.part_name,
+      make: pageAttributes.make.make_name,
+      model: pageAttributes.model.model_name,
+      year: pageAttributes.year.year,
+    };
+
+    const params = {
+      make: pageAttributes.make.make_name,
+      model: pageAttributes.model.model_name,
+      part: pageAttributes.part.part_name,
+      year: pageAttributes.year.year,
+    };
+
+    paramQuery.filters = merge({ universal: false }, paramQuery.filters);
+    const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
+    unbxdParams.seo = true;
+    const productSearchPromise = products.elsSearch(unbxdParams);
+    let pids = [];
+
+    const featuredBrandsPromise = productSearchPromise
+      .then((productList) => {
+        pids = _.get(productList, 'productIds', []);
+
+        if (!_.has(productList, 'productIds') || !this.featuredBrandsEnabled) {
+          return null;
+        }
+        const limit = 5;
+
+        return products.getFeaturedProducts(productList, unbxdParams, limit);
+      });
+
+    const rtpiPromise = featuredBrandsPromise
+      .then((featuredProducts) => {
+        _.map(featuredProducts, (product) => {
+          const pid = _.get(product, 'id');
+          pids = _.concat(pids, pid);
+        });
+
+        return products._getUpdatedPrices(_.uniq(pids), domain);
+      })
+      .catch((error) => {
+        Logger.error(error);
+
+        return {};
+      });
+
+    const ratingPromise = productSearchPromise
+      .then((productList) => {
+        if (!_.has(productList, 'productIds')) {
+          return null;
+        }
+
+        const productIds = merge([], productList.productIds);
+
+        return structuredData.getRatings(productIds);
+      });
+
+    const reviewPromise = productSearchPromise
+      .then((productList) => {
+        const { productIds } = productList;
+
+        if (!productList
+          || (Array.isArray(productIds) && productIds.length < 1)
+          || params.year < this.minYear) {
+          return null;
+        }
+
+        return this.customerReview.getReviews(productList, pageType, query.uri, 1, false);
+      });
+
+    const makeKey = _.get(pageAttributes, 'make.make') || '';
+    const modelKey = _.get(pageAttributes, 'model.model') || '';
+    const partKey = _.get(pageAttributes, 'part.part') || '';
+    const yearKey = _.get(pageAttributes, 'year.year') || '';
+
+    const yearPromise = vehicles.elsYears();
+    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const blogPosts = blog
+      ? this.blogs.getPostViaTags({
+        make: makeKey,
+        model: modelKey,
+        part: partKey,
+        year: yearKey,
+      }, pageType, 6).catch(compositeErrorHandler)
+      : undefined;
+
+    const contentParams = { uri: query.uri, pageType, attributes };
+    const contentPromise = content.getArticles(query.uri, pageType, attributes)
+      .catch(error => content.emptyArticles(contentParams, error));
+    const relatedPartsPromise = blog
+      ? productSearchPromise.then((productList) => {
+        const { items } = productList;
+        if (!productList || (Array.isArray(items) && items.length < 1)) {
+          return null;
+        }
+        const topLevel = _.get(items, '[0].topLevelCategory', '');
+        const secondLevel = _.get(items, '[0].category', '');
+        const ymmEls = {
+          year: params.year,
+          make: params.make,
+          model: params.model,
+        };
+
+        const levelParam = { topLevel, secondLevel };
+        const elsPartcategoriesParam = queryString.stringify(
+          { vehicle: ymmEls, ...levelParam }, { encodeValuesOnly: true },
+        );
+
+        const relatedParts = category.getElsRelatedParts(elsPartcategoriesParam, params);
+
+        return relatedParts;
+      }).catch(compositeErrorHandler)
+      : undefined;
+
+    const customerQuestions = blog ? productSearchPromise
+      .then((productList) => {
+        const { productIds } = productList;
+        if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
+          return null;
+        }
+
+        return questions.getAggregatedQuestions(productList, pageType);
+      }) : undefined;
+
+    return [
+      widgets.getByPage(WidgetsConfig.SEO_YMMP),
+      yearPromise.catch(compositeErrorHandler),
+      breadCrumb.getByPage(
+        BreadcrumbConfig.YEAR_MAKE_MODEL_PART, params,
+      ).catch(compositeErrorHandler),
+      productSearchPromise.catch(compositeErrorHandler),
+      rtpiPromise.catch(compositeErrorHandler),
+      relatedPartsPromise,
+      meta.getByPage(
+        Metas.YEAR_MAKE_MODEL_PART, requestDataAttribute, pimcoreData,
+      ).catch(compositeErrorHandler),
+      videos.getCommon().catch(compositeErrorHandler),
+      headings.getPageHeader(pageType, params).catch(compositeErrorHandler),
+      ratingPromise.catch(compositeErrorHandler),
+      reviewPromise.catch(compositeErrorHandler),
+      blogPosts,
+      featuredBrandsPromise.catch(compositeErrorHandler),
+      contentPromise,
+      customerQuestions,
+    ];
+  }
+}
