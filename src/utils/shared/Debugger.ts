@@ -1,5 +1,5 @@
 class Debugger {
-    _data: any;
+    _data: object;
     /**
      * Create debugger instance.
      */

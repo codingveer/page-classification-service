@@ -21,8 +21,7 @@ export default class ApiService {
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
             ELASTIC_GATEWAY,
-            IS_BOT,
-      
+            IS_BOT, 
         } = process.env;
 
         this.domain = null;
@@ -32,7 +31,6 @@ export default class ApiService {
         this.headers = { apiKey: API_GATEWAY_KEY };
         this.elasticUrl = `${ELASTIC_GATEWAY}`;
         this.isBot = IS_BOT === '1';
-
     }
 
 

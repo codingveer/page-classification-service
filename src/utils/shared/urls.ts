@@ -21,7 +21,6 @@ export default {
     BREAD_CRUMBS: '/Seo/v1/breadcrumbs/byPageType/',
     METAS: '/Seo/v1/meta/byPageType/',
     SEO_CONTENTS: '/Contents/v1.0/getcontents',
-    STRAPI: '/page-config-cms/chaukidar',
     MYACCOUNT_PROXY: '/proxy-myaccount/Account/v1.0/index',
     EMAIL: '/v4.0/Email/',
     EMAIL_2: '/v5.0/Email/',

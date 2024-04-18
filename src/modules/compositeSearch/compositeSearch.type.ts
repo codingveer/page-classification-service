@@ -1,3 +1,20 @@
+import { Product } from "../search/search.type";
+
+export interface Response { 
+    meta: object;  
+    products: Product; 
+    breadcrumbs: object; 
+    years: object; 
+    pageType: string; 
+}
+
+export interface RedirectResponse { 
+    pageType: string; 
+    redirectUri: string; 
+    requestUri: string;
+    statusCode: number; 
+}
+
 export const VEHICLE_PARAMS = {
     year: 'year',
     make: 'make_name',
@@ -39,8 +56,7 @@ export const SORT_PARAMS = {
   
 export const PAGINATION_PARAMS = {
     currentpage: 'start',
-    itemsperpage: 'row',
+    itemperpage: 'row',
 };
   
 export const ATTRIBUTE_PARAM = 'p_attr_';
-  

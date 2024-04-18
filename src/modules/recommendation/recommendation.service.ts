@@ -22,7 +22,7 @@ const recommendationHandler = async (
         userAgent: req.headers['user-agent']
     }
 
-    const parameters = makeFilterParameters(req.query, req.params.podName);
+    const parameters = makeFilterParameters(req.query);
     const domain = req.query.domain || 'carparts.com'
     const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 11
     const hasVehicleFilter = !!req.query?.vehicle

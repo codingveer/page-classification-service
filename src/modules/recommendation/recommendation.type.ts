@@ -109,6 +109,9 @@ export interface RecommendationResponse {
     price: number;
     strategyId: string;
     resultId: string;
+    categoryLevelOne: string;
+    categoryLevelTwo: string;
+    categoryLevelThree: string;
 }
 
 export interface FinalPricingDetails {
@@ -128,6 +131,14 @@ export interface VehicleFilter {
     model: string;
     submodel?: string;
     engine?: string
+}
+
+export interface AllFilters {
+    filters: {
+        [key: string]: string | string[]
+    }
+    term?: string;
+    itemIds?: string | string[]
 }
 
 

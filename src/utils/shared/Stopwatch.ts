@@ -1,5 +1,4 @@
 export default class Stopwatch {
-    // _time: NodeJS.Process["hrtime"] | null |  NodeJS.HRTime
     _time: [number, number] | undefined
     /**
      * Create instance of Stopwatch.

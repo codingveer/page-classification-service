@@ -2,6 +2,16 @@ import HTTP from 'http-status-codes';
 import Debugger from './Debugger';
 import Stopwatch from './Stopwatch';
 
+interface Data {
+    error: Body 
+}
+
+interface Body {
+    body: {
+        partial: boolean
+    }
+}
+
 /**
  * Nodes of data could be for a composite route response
  * or a normal route response. This method processes data
@@ -14,11 +24,11 @@ import Stopwatch from './Stopwatch';
 function processData(nodes) {
     // Determine if nodes is an array or an object
     let newNodes = Array.isArray(nodes) ? [] : {};
-    const errors: any = [];
+    const errors = [];
 
     // Iterate through nodes
-    Object.entries(nodes).forEach(([name, data]: any) => {
-        let node = data;
+    Object.entries(nodes).forEach(([name, data]: [name: string, data: Data]) => {
+        let node: Data | boolean = data;
 
         // Check for and handle errors
         if (data && data.error) {
@@ -46,7 +56,7 @@ function processData(nodes) {
         newNodes = nodes;
     }
 
-    const result: any = { data: newNodes };
+    const result: {data: object, errors?: object[]} = { data: newNodes };
 
     // Add errors to result if any
     if (errors.length > 0) {
@@ -69,10 +79,10 @@ function processData(nodes) {
 function processArrayData(nodes) {
     // Determine if nodes is an array or an object
     const newNodes = Array.isArray(nodes) ? [] : {};
-    const errors: any = [];
+    const errors = [];
 
     // Iterate through nodes
-    Object.entries(nodes).forEach(([name, data]: any) => {
+    Object.entries(nodes).forEach(([name, data]: [name: string, data: Data]) => {
         let node = data;
 
         // Check for and handle errors
@@ -93,7 +103,7 @@ function processArrayData(nodes) {
         newNodes[name] = node;
     });
 
-    const result: any = { data: newNodes };
+    const result: {data: object, errors?: object[]} = { data: newNodes };
 
     // Add errors to result if any
     if (errors.length > 0) {
@@ -120,23 +130,12 @@ function customMethods() {
     return {
         setCompositeStatus(result) {
             let responseStatus = HTTP.OK;
-            const { data, errors } = result;
+            const { errors } = result;
 
-            const dataNode = data || {};
-            const nodeCount = Object.keys(dataNode).length;
             const errorCount = (errors && errors.length) || 0;
 
             if (errorCount > 0) {
                 responseStatus = HTTP.PARTIAL_CONTENT;
-            }
-
-            if (errorCount >= nodeCount || this._hasWidgetError(dataNode)) {
-                responseStatus = HTTP.INTERNAL_SERVER_ERROR;
-            }
-
-            if (errorCount >= nodeCount && !dataNode.widgets) {
-                const [{ status, code }] = errors;
-                responseStatus = status || code || HTTP.INTERNAL_SERVER_ERROR;
             }
 
             this.status(responseStatus)
@@ -144,15 +143,8 @@ function customMethods() {
             return this
         },
 
-        _hasWidgetError(data) {
-            return !data || data.widgets === null;
-        },
-
         withData(data) {
             const result = processData(data);
-            // 
-            const value = this.setCompositeStatus(result)
-            // 
             return result
         },
 
@@ -209,12 +201,17 @@ export default (request, response, next) => {
 
         Object.assign(response, {
             withData(data) {
-                const debug: any = {
+                const debug:  {
+                    elapsed: number;
+                    version: string;
+                    env: string;
+                    devVersion?: string
+                } = {
                     elapsed: watch.stop(),
                     version: process.env.npm_package_version,
                     env: process.env.NODE_ENV,
                 };
-                const devVersion: any = process.env.DEV_VERSION;
+                const devVersion: string = process.env.DEV_VERSION;
 
                 if (devVersion) {
                     debug.devVersion = devVersion;

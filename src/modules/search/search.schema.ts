@@ -142,7 +142,7 @@ const SearchRequestSchema = {
             additionalProperties: { type: 'string' }
         },
         size: { type: 'integer' },
-        itemsperpage: { type: 'string' }, 
+        itemperpage: { type: 'string' }, 
         currentpage: { type: 'string' }, 
         sort: { type: 'string' }
     },
