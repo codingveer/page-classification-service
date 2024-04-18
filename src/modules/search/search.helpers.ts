@@ -193,7 +193,7 @@ const getFinalSearchResponse = (
         resultCount: response?.response?.total_num_results || 0,
         pagination: {
             numberOfPages: Math.ceil(+response.response.total_num_results / (+(response?.request?.num_results_per_page || 1))),
-            currentPage: response.request.num_results_per_page,
+            currentPage: response.request.page,
             productsPerPage: response.request.num_results_per_page
         },
         sortBy: response.request.sort_by,
