@@ -45,8 +45,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    facets: ResponseFacet[],
-    searchKeyWord: string
+    facets: ResponseFacet[]
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -56,7 +55,7 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements) : []
 
-    const currentUrl = restructuringURL(req.url, searchKeyWord)
+    const currentUrl = req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -162,23 +161,12 @@ const getSortingDetails = (sort?: string) => {
     return sortingOption
 }
 
-const restructuringURL = (urlString: string, searchKeyword: string) => {
-    let queryParams: string | string[] = urlString.split('?')[1];
-
-    queryParams = queryParams.split('&').filter(param => param !== `q=${searchKeyword}`);
-    queryParams.unshift(`q=${searchKeyword}`);
-    const newUrlString = `?${queryParams.join('&')}`;
-
-    return newUrlString;
-}
-
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse,
-    searchKeyWord: string
+    response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const searchTerm = response?.request?.term?.split('_').join(' ') || ''
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
@@ -358,6 +346,28 @@ const createNLPFitmentFilter = (fitments) => {
     return fitmentFilter;
 };
 
+const formatRefinements = (refinements: FacetType) => {
+    const formattedRefinements = {}
+
+    Object.keys(refinements).forEach((key: string) => {
+        let formattedKey = key
+        switch(key) {
+            case 'brand':
+                formattedKey = 'Brand';
+                break;
+            case 'part':
+                formattedKey = 'Part';
+                break;
+            default:
+                formattedKey = key;               
+        }
+
+        formattedRefinements[formattedKey] = refinements[key].split("_").join(" ")
+    })
+
+    return formattedRefinements
+}
+
 export {
     searchDataMapper,
     refinementMapping,
@@ -365,5 +375,6 @@ export {
     getSortingDetails,
     getFinalSearchResponse,
     createFitmentFilter,
-    createNLPFitmentFilter
+    createNLPFitmentFilter,
+    formatRefinements
 }

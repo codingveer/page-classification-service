@@ -25,7 +25,7 @@ const pageNumberSearch = async (app: FastifyInstance, baseUrl: string) => {
             })
             const res = JSON.parse(response.payload);
             t.equal(response.statusCode, 400, 'should return status 200');            
-            t.ok(res.error, 'An error object is present');
+            t.ok(res.message, 'An error object is present');
         });
 
         t.test('it should result in error if currentpage is provided as string', async (t: Test) => {
@@ -35,7 +35,7 @@ const pageNumberSearch = async (app: FastifyInstance, baseUrl: string) => {
             })
             const res = JSON.parse(response.payload);
             t.equal(response.statusCode, 400, 'should return status 200');            
-            t.ok(res.error, 'An error object is present');
+            t.ok(res.message, 'An error object is present');
         });
 
         t.test('it should get items from provided currentpage', async (t: Test) => {
