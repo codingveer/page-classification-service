@@ -1,0 +1,12 @@
+import { type FastifyInstance } from 'fastify'
+import basicTest from './basicSearch.test';
+import searchSize from './searchSize.test';
+
+const searchTests = async (app: FastifyInstance): Promise<void> => { 
+    const baseUrl = '/esearch';
+
+    basicTest(app, baseUrl);
+    searchSize(app, baseUrl);
+}
+
+export default searchTests
