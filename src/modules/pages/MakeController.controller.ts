@@ -23,7 +23,7 @@ import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-import topModels from '../../utils/shared/configs/static/top/makemodel.json';
+const topModels = require('../../utils/shared/configs/static/top/makemodel.json');
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 
 export default class MakeController extends BaseController {

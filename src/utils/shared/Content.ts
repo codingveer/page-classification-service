@@ -2,16 +2,18 @@ import queryString from 'qs';
 import _ from 'lodash';
 import { INTERNAL_SERVER_ERROR, NOT_FOUND } from 'http-status-codes';
 import ApiService from './ApiService';
-import CacheInstance from '../core/Cache';
-import Logger from '../core/Logger';
-import { urls, cache } from '../configs/services';
-import { killSwitch } from '../configs/services/content';
-import operationKeys from '../configs/services/operation-keys';
-import ContentTransformer from '../transformers/ContentTransformer';
-import { ContentError } from '../errors/classes/api';
-import { config } from '../configs/services/articles/index';
+import CacheInstance from './core/Cache';
+import Logger from './core/Logger';
+import { urls, cache } from './configs/services';
+import { killSwitch } from './configs/services/content';
+import operationKeys from './configs/services/operation-keys';
+import ContentTransformer from './transformers/ContentTransformer';
+import { ContentError } from './errors/classes/api';
+import { config } from './configs/services/articles/index';
 
 export default class Content extends ApiService {
+  cache:any
+  transformer: ContentTransformer;
   /**
    * Create service instance.
    */
@@ -56,7 +58,7 @@ export default class Content extends ApiService {
 
     return new Promise((resolve, reject) => {
       this._get(urls.CONTENT_2, query, operation)
-        .then((result) => {
+        .then((result:{value?}) => {
           const { value } = result;
           const contents = value ? this.transformer.forHome(value) : null;
 
@@ -131,7 +133,7 @@ export default class Content extends ApiService {
     });
 
     return this.cache
-      .remember(cacheKey, cache.GET_CONTENTS, fn)
+      .remember(cacheKey, this.cache.GET_CONTENTS, fn)
       .catch((error) => {
         const message = error.message || 'Unable to process the request.';
         const details = { url, query, opts };

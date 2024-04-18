@@ -5,7 +5,7 @@ import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
+import Widgets from '../../utils/shared/StrapiWidget';
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -16,6 +16,8 @@ import Products from '../../utils/shared/Products';
 import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
+import Category from '../../utils/shared/Category';
+import Catalog from '../../utils/shared/Catalog';
 import Metas from '../../utils/shared/configs/services/metas';
 import WidgetsConfig from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
@@ -23,8 +25,9 @@ import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-
+import SeoFormatter from '../../utils/shared/core/library/seo/url/formatter';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+import MetasConfig from '../../utils/shared/configs/services/metas';
 
 export default class NonStandardController extends BaseController {
   vehicles: Vehicle;
@@ -34,7 +37,14 @@ export default class NonStandardController extends BaseController {
   breadcrumbConfig: {};
   pageType: string;
   prefix: string;
+  catalog: Catalog;
+  widgets: Widgets;
+  seoFormatter: SeoFormatter;
+  category: Category;
+  metasConfig: {};
   widgetsConfig: {};
+ 
+  
   
   /** @inheritdoc */
   constructor() {
@@ -101,7 +111,7 @@ export default class NonStandardController extends BaseController {
     const meta = this.meta.setDomain(domain);
     const widgets = this.widgets.setDomain(domain);
     const vehicles = this.vehicles.setDomain(domain);
-    const category = this.category.setDomain(domain);
+    const category:any = this.category.setDomain(domain);
     const content = this.content.setDomain(domain);
     const brand = _.get(page, 'attributes.brand.brand_name', '');
     const widgetsKey = `${this.prefix}${this.pageType}`;

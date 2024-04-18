@@ -1,11 +1,14 @@
 import {
   merge, get, _, indexOf, set,
 } from 'lodash';
+import queryString from 'qs';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
+import Widgets from '../../utils/shared/StrapiWidget';
+import WidgetsConfig from '../../utils/shared/configs/services/widgets'
+
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -17,23 +20,41 @@ import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
-import Widgets from '../../utils/shared/configs/services/widgets';
+import Catalog from '../../utils/shared/Catalog';
+import Category from '../../utils/shared/Category';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
+import { convertToUNBXDFormat, decode, getUpdatedPricing } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-import topModels from '../../utils/shared/configs/static/top/makemodel.json';
+const topModels = require('../../utils/shared/configs/static/top/makemodel.json');
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+import Logger from '../../utils/shared/core/Logger';
 
 export default class YearMakeModelPartController extends BaseController {
+  widgets: Widgets;
+  vehicles: Vehicle;
+  blogs: Blogs;
+  breadCrumb: Breadcrumb;
+  meta: Meta;
+  category: Category;
+  products: Products;
+  videos: Videos;
+  headings: Headings;
+  structuredData: StructuredData;
+  customerReview: CustomerReview;
+  content: Content;
+  minYear: number;
+  featuredBrandsEnabled: boolean;
+  articleTransformer: ArticleTransformer;
+  questions: CustomerQuestions;
   /** @inheritdoc */
   constructor() {
     super();
     this.widgets = new Widgets();
     this.vehicles = new Vehicle();
     this.blogs = new Blogs();
-    this.breadCrumb = new BreadCrumb();
+    this.breadCrumb = new Breadcrumb();
     this.meta = new Meta();
     this.category = new Category();
     this.products = new Products();
@@ -161,7 +182,7 @@ export default class YearMakeModelPartController extends BaseController {
     set(result, 'attributes', get(page, 'attributes'));
 
     _.unset(result, 'ratings');
-    result.structuredData = structuredData;
+    result["structuredData"] = structuredData;
 
     const minYear = page.attributes.year.year < this.minYear;
     const minProduct = _.get(result, 'products.resultCount', 0) < 3;
@@ -255,7 +276,7 @@ export default class YearMakeModelPartController extends BaseController {
       });
 
     const ratingPromise = productSearchPromise
-      .then((productList) => {
+      .then((productList:{productIds:[]}) => {
         if (!_.has(productList, 'productIds')) {
           return null;
         }
@@ -266,7 +287,7 @@ export default class YearMakeModelPartController extends BaseController {
       });
 
     const reviewPromise = productSearchPromise
-      .then((productList) => {
+      .then((productList:{productIds:[]}) => {
         const { productIds } = productList;
 
         if (!productList
@@ -296,9 +317,9 @@ export default class YearMakeModelPartController extends BaseController {
 
     const contentParams = { uri: query.uri, pageType, attributes };
     const contentPromise = content.getArticles(query.uri, pageType, attributes)
-      .catch(error => content.emptyArticles(contentParams, error));
+      .catch(error => content._emptyArticle(contentParams, error));
     const relatedPartsPromise = blog
-      ? productSearchPromise.then((productList) => {
+      ? productSearchPromise.then((productList:{productIds:[],items?}) => {
         const { items } = productList;
         if (!productList || (Array.isArray(items) && items.length < 1)) {
           return null;
@@ -323,7 +344,7 @@ export default class YearMakeModelPartController extends BaseController {
       : undefined;
 
     const customerQuestions = blog ? productSearchPromise
-      .then((productList) => {
+      .then((productList:{productIds:[]}) => {
         const { productIds } = productList;
         if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
           return null;

@@ -1,8 +1,9 @@
 import { _ } from 'lodash';
 import ApiService from './ApiService';
-import VideoTransformer from '../transformers/VideoTransformer';
+import VideoTransformer from './transformers/VideoTransformer';
 
 export default class Videos extends ApiService {
+  videoTransformer: VideoTransformer;
   /** @interitdoc */
   constructor() {
     super();

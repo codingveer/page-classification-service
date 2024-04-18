@@ -48,9 +48,7 @@ export default class BrandPartController extends BaseController {
   content: Content;
   articleTransformer: ArticleTransformer;
   questions: CustomerQuestions;
-  static index(request: any, domain: any, pages: any): any {
-    throw new Error('Method not implemented.');
-  }
+  
   /** @inheritdoc */
   constructor() {
     super();

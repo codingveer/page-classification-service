@@ -3,14 +3,16 @@ import {
 } from 'lodash';
 import { plural } from 'pluralize';
 import ApiService from './ApiService';
-import TIMEOUTS from '../configs/timeouts';
-import { headings, killSwitch } from '../configs/services/headings';
-import { isFalsy } from '../core/helpers';
-import { cache, urls } from '../configs/services';
-import CacheInstance from '../core/Cache';
+import TIMEOUTS from './configs/timeouts';
+import { headings, killSwitch } from './configs/services/headings';
+import { isFalsy } from './core/helpers';
+import { cache, urls } from './configs/services';
+import CacheInstance from './core/Cache';
 
 export default class Headings extends ApiService {
   /** @inheritdoc */
+  cache:any
+  config: object;
   constructor() {
     super();
 
@@ -114,7 +116,7 @@ export default class Headings extends ApiService {
       const body = { site: this.getDomain(), data: params };
 
       return this._post(url, body, TIMEOUTS.SEO_NEXUS)
-        .then((response) => {
+        .then((response:{data?}) => {
           const { data } = response;
 
           if (isFalsy(data)) {

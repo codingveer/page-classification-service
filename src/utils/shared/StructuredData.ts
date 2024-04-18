@@ -2,20 +2,23 @@ import queryString from 'qs';
 import _ from 'lodash';
 import { BAD_REQUEST, EXPECTATION_FAILED } from 'http-status-codes';
 import ApiService from './ApiService';
-import TIMEOUTS from '../configs/timeouts';
-import { turnto as CacheInstance } from '../core/Cache';
-import { StructuredDataError } from '../errors/classes/api';
-import Logger from '../core/Logger';
-import config from '../configs/cache';
+import TIMEOUTS from './configs/timeouts';
+import { turnto as CacheInstance } from './core/Cache';
+import { StructuredDataError } from './errors/classes/api';
+import Logger from './core/Logger';
+import config from './configs/cache';
 import {
   operationKeys,
   cache,
   urls,
   turnto,
-} from '../configs/services';
+} from './configs/services';
 
 
 export default class StructuredData extends ApiService {
+  siteProtocol: string;
+  data: any[];
+  cache:any
   /** @inheritdoc */
   constructor() {
     super();
@@ -275,15 +278,15 @@ export default class StructuredData extends ApiService {
     const aggregateRate = this._getAggregateRating(ratings, isSku);
 
     if (!_.isEmpty(aggregateRate)) {
-      result.aggregateRating = aggregateRate;
+      result["aggregateRating"] = aggregateRate;
     }
 
     if (isSku) {
-      result.image = _.get(param, 'productImageUrl');
-      result.brand = _.get(param, 'brand');
-      result.sku = _.get(param, 'sku');
-      result.mpn = _.get(param, 'sku');
-      result.name = (isSku ? title : _.get(param, 'skuTitle', title));
+      result["image"] = _.get(param, 'productImageUrl');
+      result["brand"] = _.get(param, 'brand');
+      result["sku"] = _.get(param, 'sku');
+      result["mpn"] = _.get(param, 'sku');
+      result["name"] = (isSku ? title : _.get(param, 'skuTitle', title));
     }
 
     return result;
@@ -331,13 +334,13 @@ export default class StructuredData extends ApiService {
       return {};
     }
 
-    result.ratingValue = (count === 0) ? 0 : Math.round((ratingValue / count) * 100) / 100;
-    result.bestRating = bestRating;
-    result.ratingCount = ratingCount;
+    result["ratingValue"] = (count === 0) ? 0 : Math.round((ratingValue / count) * 100) / 100;
+    result["bestRating"] = bestRating;
+    result["ratingCount"] = ratingCount;
 
     if (isSku) {
       result['@type'] = 'AggregateRating';
-      result.worstRating = worstRating;
+      result["worstRating"] = worstRating;
     }
 
     return result;
@@ -364,8 +367,8 @@ export default class StructuredData extends ApiService {
     });
 
     result['@type'] = 'AggregateOffer';
-    result.lowPrice = Math.min(...prices);
-    result.highPrice = Math.max(...prices);
+    result["lowPrice"] = Math.min(...prices);
+    result["highPrice"] = Math.max(...prices);
 
     return result;
   }
@@ -384,9 +387,9 @@ export default class StructuredData extends ApiService {
     };
 
     result['@type'] = 'Offer';
-    result.url = this.siteProtocol + this.getDomain(operationKeys.GET_TURNTO_RATING)
+    result["url"] = this.siteProtocol + this.getDomain(operationKeys.GET_TURNTO_RATING)
       + param.productUri;
-    result.price = _.get(param, 'pricing.regularPrice');
+    result["price"] = _.get(param, 'pricing.regularPrice');
 
     return result;
   }

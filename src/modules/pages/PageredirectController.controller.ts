@@ -4,9 +4,7 @@ import {
 import BaseController from '../../utils/shared/BaseController';
 
 export default class PageredirectController extends BaseController {
-  static index(request: any, reply: any): any {
-    throw new Error('Method not implemented.');
-  }
+  
   /**
    * Create controller instance.
    */

@@ -4,7 +4,7 @@ import {
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
-import Vehicle from '../../utils/shared/Vehicle';
+import Vehicles from '../../utils/shared/Vehicle';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
@@ -15,15 +15,19 @@ import StructuredData from '../../utils/shared/StructuredData';
 import Products from '../../utils/shared/Products';
 import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
-import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
+import Category from '../../utils/shared/Category';
+import Logger from '../../utils/shared/core/Logger';
+import queryString from 'qs';
+import Breadcrumbs from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
 import Widgets from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
+import Catalog from '../../utils/shared/Catalog';
+import { convertToUNBXDFormat, getUpdatedPricing,encode } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-import topModels from '../../utils/shared/configs/static/top/makemodel.json';
+const topModels = require('../../utils/shared/configs/static/top/makemodel.json');
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 
 export default class MakePartController extends BaseController {
@@ -41,9 +45,10 @@ export default class MakePartController extends BaseController {
   articleTransformer: ArticleTransformer;
   questions: CustomerQuestions;
   seoTransformer: SeoTransformer;
-  static index(request: any, domain: any, pages: any): any {
-    throw new Error('Method not implemented.');
-  }
+  vehicles: Vehicles;
+  catalog: Catalog;
+  category: Category;
+  
   /**
    * Create controller instance.
    */

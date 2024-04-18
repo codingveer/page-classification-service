@@ -20,17 +20,17 @@ import CustomerReviewConfig from '../../utils/shared/configs/services/turnto';
 
 export default class CategoryController extends BaseController {
   metas: Meta;
-  widgets: any;
+  widgets: StrapiWidget;
   breadcrumb: Breadcrumb;
-  categories: any;
+  categories: CategoryService;
   vehicles: Vehicle;
   videos: Videos;
-  blogs: any;
+  blogs: Blogs;
   headings: Headings;
   products: Products;
   customerReview: CustomerReview;
   content: Content;
-  customerReviewSwitch: any;
+  customerReviewSwitch: boolean;
   /** @inheritdoc */
   constructor() {
     super();

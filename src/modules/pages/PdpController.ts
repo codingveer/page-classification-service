@@ -2,7 +2,17 @@ import {
   merge, get, _, indexOf, set,
 } from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
+import { INTERNAL_SERVER_ERROR, NOT_FOUND } from 'http-status-codes';
+import ProductTools from '../../utils/shared/ProductTools';
+import { InventoryError} from '../../utils/shared/errors/classes/api';
+import PageNotFound from './PagenotfoundController.controller';
+import PageRedirect from './PageredirectController.controller';
+import WidgetsConfig from '../../utils/shared/configs/services/widgets'
+import PagesConfig from '../../utils/shared/configs/services/pages'
+import MetaConfig from '../../utils/shared/configs/services/metas';
+import Catalog from '../../utils/shared/Catalog';
 import BaseController from '../../utils/shared/BaseController';
+
 import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
@@ -19,18 +29,22 @@ import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
 import Widgets from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
+import { convertToUNBXDFormat, decode, getUpdatedPricing, isFalsy } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+import ProductDetailsError from '../../utils/shared/errors/classes/api/ProductDetailsError';
+import Inventory from '../../utils/shared/Inventory'
+import Logger from '../../utils/shared/core/Logger';
+import { isArray } from 'util';
 /**
  * @deprecated since 1.41.0
  *
  * This class is no longer maintained
  * Please use src/controllers/api/v2/PdpController.js
  */
-export default class PdpController extends BaseController {
+export default class PdpControllerv2 extends BaseController {
   breadcrumb: Breadcrumb;
   meta: Meta;
   vehicle: Vehicle;
@@ -40,9 +54,13 @@ export default class PdpController extends BaseController {
   blog: Blogs;
   structuredData: StructuredData;
   headings: Headings;
-  inventory: any;
   questions: CustomerQuestions;
   reviews: CustomerReview;
+  pageNotFound: PageNotFound;
+  pageRedirect: PageRedirect;
+  catalog: Catalog;
+  inventory: Inventory;
+  productTools: ProductTools;
   /**
    * Create controller instance.
    */
@@ -73,9 +91,9 @@ export default class PdpController extends BaseController {
    * @param {String} domain
    * @param {Object} pageAttr
    */
-  async index(request, domain, pageAttr) {
+  async index(request, domain, pageAttr?) {
     const { query } = request;
-    const productDetails = await this._getProductDetails(domain,
+    const productDetails:any = await this._getProductDetails(domain,
       pageAttr,
       request)
       .then(result => Promise.resolve(result));
@@ -99,7 +117,7 @@ export default class PdpController extends BaseController {
       attributes: this._getAttr(pageAttr),
     };
 
-    const result = await Promise.all(this._aggregatedCall(domain,
+    const result:any = await Promise.all(this._aggregatedCall(domain,
       pageAttr,
       product,
       query))
@@ -365,7 +383,7 @@ export default class PdpController extends BaseController {
       });
 
     const inventoryCall = inventory.getInventoryById([pid])
-      .then(([item]) => {
+      .then((item) => {
         const result = item && item.stock && _.parseInt(item.stock) < 1;
 
         return result || false;
@@ -418,9 +436,9 @@ export default class PdpController extends BaseController {
         kitVehicleData,
         kitFilterByVehicleFlag,
         kitCaller,
-      ).catch((error) => {
+      )
+      .catch((error:Error) => {
         Logger.error(error);
-
         return null;
       });
 
@@ -588,7 +606,7 @@ export default class PdpController extends BaseController {
    * @returns {Object}
    */
   _getSearchParams(request, pageAttr) {
-    const searchParams = {};
+    let searchParams:{part_name?,brand_name?,sku?};
     const year = _.get(pageAttr, 'attributes.year.year', '');
 
     if (_.has(pageAttr, 'attributes.part.part_name')) {

@@ -26,7 +26,9 @@ import VLPTransformer from '../../utils/shared/transformers/VLPTransformer';
 import Logger from '../../utils/shared/core/Logger';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
-
+import Metas from '../../utils/shared/configs/services/metas';
+import queryString from 'qs';
+import Breadcrumbs from '../../utils/shared/configs/services/breadcrumbs';
 export default class PartController extends BaseController {
   vehicles: Vehicle;
   widgets: any;
@@ -308,9 +310,9 @@ export default class PartController extends BaseController {
       rtpiPromise.catch(compositeErrorHandler),
       relatedDataPromise,
       relatedPartsPromise,
-      widgets.getByPage(Widgets.SEO_PART),
+      widgets.getByPage(WidgetsConfig.SEO_PART),
       meta.getByPage(Metas.PART, params, pimcoreData).catch(compositeErrorHandler),
-      breadcrumbs.getByPage(breadcrumbs.PART, params).catch(compositeErrorHandler),
+      breadcrumbs.getByPage(Breadcrumbs.PART, params).catch(compositeErrorHandler),
       videos.getCommon().catch(compositeErrorHandler),
       headings.getPageHeader(pageType, params).catch(compositeErrorHandler),
       ratingPromise.catch(compositeErrorHandler),

@@ -1,19 +1,21 @@
 import _, { get, replace, toUpper } from 'lodash';
 import { stringify } from 'qs';
 import { EXPECTATION_FAILED } from 'http-status-codes';
-import allSettled from 'promise.allsettled';
+// import allSettled from 'promise.allsettled';
 import ApiService from './ApiService';
-import { turnto as reviewCaching } from '../core/Cache';
-import config from '../configs/cache';
-import timeouts from '../configs/timeouts';
-import { urls, turnto, cache } from '../configs/services';
-import CustomerQuestionsTransformer from '../transformers/CustomerQuestionsTransformer';
-import { killSwitch } from '../configs/services/questions';
-import { CustomerQuestionsError } from '../errors/classes/api';
-import { compositeErrorHandler } from '../errors/handlers';
+import { turnto as reviewCaching } from './core/Cache';
+import config from './configs/cache';
+import timeouts from './configs/timeouts';
+import { urls, turnto, cache } from './configs/services';
+import CustomerQuestionsTransformer from './transformers/CustomerQuestionsTransformer';
+import { killSwitch } from './configs/services/questions';
+import { CustomerQuestionsError } from '../shared/errors/CustomerQuestionsError';
+import { compositeErrorHandler } from './errors/handlers';
 
 
 export default class CustomerQuestions extends ApiService {
+  transformer: CustomerQuestionsTransformer;
+  cache:any
   constructor() {
     super();
     this.cache = reviewCaching;
@@ -218,7 +220,7 @@ export default class CustomerQuestions extends ApiService {
         qnaPromises.push(this.getQuestionPdp(id, productUri[index]));
       });
 
-      await allSettled(qnaPromises)
+      await Promise.allSettled(qnaPromises)
         .then((results) => {
           const error = _.filter(results, { status: 'rejected' });
           const data = _.filter(results, { status: 'fulfilled' });

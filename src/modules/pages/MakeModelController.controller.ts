@@ -1,11 +1,12 @@
 import {
-  merge, get, _, indexOf, set,
+  merge, get, _, indexOf, set,filter
 } from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
+import Widgets from '../../utils/shared/StrapiWidget';
+import WidgetConfig from '../../utils/shared/configs/services/widgets';
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -17,15 +18,14 @@ import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
-import Widgets from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
+import { convertToUNBXDFormat, getUpdatedPricing, } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
-
+import Logger from '../../utils/shared/core/Logger';
 export default class MakeModelController extends BaseController {
   vehicles: Vehicle;
   blogs: Blogs;
@@ -41,6 +41,7 @@ export default class MakeModelController extends BaseController {
   SeoTransformer: SeoTransformer;
   content: Content;
   articleTransformer: ArticleTransformer;
+  widgets: Widgets;
   
   /** @inheritdoc */
   constructor() {
@@ -224,7 +225,7 @@ export default class MakeModelController extends BaseController {
       });
 
     const ratingPromise = productSearchPromise
-      .then((productList) => {
+      .then((productList:{productIds:[]}) => {
         if (!_.has(productList, 'productIds')) {
           return null;
         }

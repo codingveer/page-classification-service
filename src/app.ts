@@ -19,7 +19,9 @@ import yearsRoute from './modules/years/years.route'
 import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 import pagesRoute from './modules/pages/pages.route'
+
 async function buildApp(): Promise<FastifyInstance> {
+
     const app: FastifyInstance = fastify({
         logger: {
             transport: {

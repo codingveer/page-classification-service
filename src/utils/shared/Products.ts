@@ -93,7 +93,7 @@ export default class Products extends ApiService {
    */
     _elsSearchRequest(queryParams, opt: any = {}) {
         return new Promise((resolve, reject) => {
-            const url = `http://localhost:8005${urls.ELS_ESEARCH}`;
+            const url = `https://api-cp.carparts-stag.io/${urls.ELS_ESEARCH}`;
             const query = this._getElsSearchQuery(queryParams);
             const options = {
                 headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },

@@ -12,7 +12,7 @@ export default class Meta extends ApiService {
         this.transformer = new MetaTransformer();
     }
 
-    getByPage(page, params, content?) {
+    getByPage(page, params?, content?) {
         const fn = () => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.METAS}${page}`;
             const body = { site: this.getDomain(), data: params };
