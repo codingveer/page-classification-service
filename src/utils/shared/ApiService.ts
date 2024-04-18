@@ -4,7 +4,7 @@ import Stopwatch from './Stopwatch';
 import isUrl from 'is-url';
 
 export default class ApiService {
-    domain: string | null;
+   domain: string | null;
     http: AxiosInstance;
     baseUrl: string;
     securedUrl: string;
@@ -24,7 +24,7 @@ export default class ApiService {
             IS_BOT,
       
         } = process.env;
-
+        
         this.domain = null;
         this.http = this._getClient();
         this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
@@ -151,7 +151,7 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-  _get(url, query, operation, transform, timeout = 0) {
+  _get(url, query, operation, transform?, timeout=0) {
     const requestUrl = isUrl(url) ? url : this.baseUrl + url;
     const opts: any = { headers: this.headers };
 

@@ -52,7 +52,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
     const uri = _.get(request.query, 'uri', '');
     const tid = _.get(request.query, 'TID', _.get(request.query, 'tid'));
   
-    let pages;
+    let pages:{status?,status_code,attributes?};
     let result; 
     try {
       pages = await _getPageTypeData(domain, uri, tid);
@@ -130,7 +130,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
         case 'ymms_sku_pla':
         case 'ymmse_sku_pla':
         case 'ymms_pla_sku_pla':
-          result = await PdpController.index(request, page);
+          result = await PdpController.index(request, domain,pages);
   
           if (!_.isUndefined(result.error)) {
             result = await pageNotFound.index(request, reply);
@@ -177,7 +177,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
   }
 
   const _getSelectedAttributes=async(attributes, queryParams)=> {
-    let selectedAttributes;
+    const selectedAttributes:{make?,model?,brand?,year?,sku?}={};
     const vehicleParams = merge({}, queryParams.vehicle);
 
     if ('make' in attributes || 'make' in vehicleParams) {

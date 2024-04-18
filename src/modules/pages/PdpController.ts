@@ -410,7 +410,7 @@ export default class PdpControllerv2 extends BaseController {
         });
     }
 
-    let elsKitData = Promise.resolve(null);
+    let elsKitData:any = Promise.resolve(null);
 
     let kitVehicleData = {};
     let kitFilterByVehicleFlag = '';
@@ -437,14 +437,11 @@ export default class PdpControllerv2 extends BaseController {
         kitFilterByVehicleFlag,
         kitCaller,
       )
-      .catch((error:Error) => {
-        Logger.error(error);
-        return null;
-      });
+      
 
 
     const abCrossSell = _.get(query, 'getCrossSell', '0');
-    let elsCrossSellData = Promise.resolve(null);
+    let elsCrossSellData:any = Promise.resolve(null);
 
     const hasUpSellProductIds = Boolean(
       productDetails.upsellProductIds
@@ -475,11 +472,7 @@ export default class PdpControllerv2 extends BaseController {
           crossSellVehicleData,
           crossSellFilterByVehicleFlag,
           crossSellCaller,
-        ).catch((error) => {
-          Logger.error(error);
-
-          return null;
-        });
+        )
     }
 
 
@@ -606,7 +599,7 @@ export default class PdpControllerv2 extends BaseController {
    * @returns {Object}
    */
   _getSearchParams(request, pageAttr) {
-    let searchParams:{part_name?,brand_name?,sku?};
+    const searchParams:{part_name?,brand_name?,sku?}={};
     const year = _.get(pageAttr, 'attributes.year.year', '');
 
     if (_.has(pageAttr, 'attributes.part.part_name')) {
