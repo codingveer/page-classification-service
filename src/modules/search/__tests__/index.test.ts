@@ -4,6 +4,7 @@ import searchSize from './searchSize.test';
 import pageNumberSearch from './pageNumberSearch.test';
 import refinements from './refinements.test';
 import exceptionCases from './exceptionCases.test';
+import skuTitle from './skuTitle.test';
 
 const searchTests = async (app: FastifyInstance): Promise<void> => { 
     const baseUrl = '/esearch';
@@ -13,6 +14,7 @@ const searchTests = async (app: FastifyInstance): Promise<void> => {
     pageNumberSearch(app, baseUrl);
     refinements(app, baseUrl);
     exceptionCases(app, baseUrl);
+    skuTitle(app, baseUrl);
 }
 
 export default searchTests
