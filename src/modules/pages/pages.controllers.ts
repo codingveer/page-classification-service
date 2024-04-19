@@ -1,7 +1,6 @@
 import { _, merge, set } from 'lodash';
 import nr from 'newrelic';
 import Page from '../../utils/shared/Page';
-import StructuredData from '../../utils/shared/StructuredData';
 import BrandController from './BrandController.controller';
 import BrandPartController from './BrandPartController.controller';
 import CategoryController from './CategoryController.controller';
@@ -35,7 +34,7 @@ const MakesModelPartController = new MakeModelPartController();
 const MakesPartController = new MakePartController();
 const NonStandardsController = new NonStandardController();
 const PdpController = new PdpControllerV2();
-const structuredDataInstance = new StructuredData();
+
 
   /**
    * Construct a class mapping based from the request uri submitted.
@@ -136,7 +135,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
             result = await pageNotFound.index(request, reply);
           }
   
-          return reply.code(200).send(result);
+          return reply.code(200).send({data:result});
         case 'page_notfound':
           return reply.code(200).send(await pageNotFound.index(request, reply));
         case 'page_redirect':
@@ -157,7 +156,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
         _.set(result, 'canonicalUri', uri);
       }
   
-      return reply.code(200).send(result);
+      return reply.code(200).send({data:{result}});
     } catch (error) {
       return reply.code(500).send(error.message);
     }

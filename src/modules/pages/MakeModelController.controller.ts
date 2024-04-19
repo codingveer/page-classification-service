@@ -23,7 +23,6 @@ import { convertToUNBXDFormat, getUpdatedPricing, } from '../../utils/shared/cor
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import Logger from '../../utils/shared/core/Logger';
 export default class MakeModelController extends BaseController {
@@ -78,6 +77,8 @@ export default class MakeModelController extends BaseController {
     const blog = _.get(query, 'blog', '1') === '1';
     const make = get(page, 'attributes.make.make_name', '');
     const model = get(page, 'attributes.model.model_name', '');
+    const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
+    let topModels = JSON.parse(rawdata);
     const makeModels = _.filter(topModels, { make, model }) || [];
 
     const result = await Promise.all(this._aggregatedCall(domain, query, page, blog))

@@ -9,24 +9,12 @@ import Widgets from '../../utils/shared/StrapiWidget';
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
-import Videos from '../../utils/shared/Videos';
-import Headings from '../../utils/shared/Headings';
-import StructuredData from '../../utils/shared/StructuredData';
-import Products from '../../utils/shared/Products';
-import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Category from '../../utils/shared/Category';
 import Catalog from '../../utils/shared/Catalog';
-import Metas from '../../utils/shared/configs/services/metas';
 import WidgetsConfig from '../../utils/shared/configs/services/widgets';
-import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
-import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
-import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
-import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import SeoFormatter from '../../utils/shared/core/library/seo/url/formatter';
-import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import MetasConfig from '../../utils/shared/configs/services/metas';
 
 export default class NonStandardController extends BaseController {

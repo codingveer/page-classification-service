@@ -12,8 +12,6 @@ import PagesConfig from '../../utils/shared/configs/services/pages'
 import MetaConfig from '../../utils/shared/configs/services/metas';
 import Catalog from '../../utils/shared/Catalog';
 import BaseController from '../../utils/shared/BaseController';
-
-import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Blogs from '../../utils/shared/Blog';
@@ -24,15 +22,8 @@ import Headings from '../../utils/shared/Headings';
 import StructuredData from '../../utils/shared/StructuredData';
 import Products from '../../utils/shared/Products';
 import CustomerReview from '../../utils/shared/CustomerReview';
-import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
-import Metas from '../../utils/shared/configs/services/metas';
-import Widgets from '../../utils/shared/configs/services/widgets';
-import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode, getUpdatedPricing, isFalsy } from '../../utils/shared/core/helpers';
-import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
-import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
-import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
+import { decode, getUpdatedPricing, isFalsy } from '../../utils/shared/core/helpers';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import ProductDetailsError from '../../utils/shared/errors/classes/api/ProductDetailsError';
 import Inventory from '../../utils/shared/Inventory'

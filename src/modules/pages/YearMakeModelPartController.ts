@@ -4,11 +4,9 @@ import {
 import queryString from 'qs';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
-import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
 import Widgets from '../../utils/shared/StrapiWidget';
 import WidgetsConfig from '../../utils/shared/configs/services/widgets'
-
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -20,14 +18,11 @@ import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
-import Catalog from '../../utils/shared/Catalog';
 import Category from '../../utils/shared/Category';
 import VideosConfig from '../../utils/shared/configs/services/videos';
 import { convertToUNBXDFormat, decode, getUpdatedPricing } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
-import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-const topModels = require('../../utils/shared/configs/static/top/makemodel.json');
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import Logger from '../../utils/shared/core/Logger';
 
@@ -84,6 +79,8 @@ export default class YearMakeModelPartController extends BaseController {
     const blog = _.get(query, 'blog', '1') === '1';
     const make = get(page, 'attributes.make.make_name', '');
     const model = get(page, 'attributes.model.model_name', '');
+    const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
+    let topModels = JSON.parse(rawdata);
     const makeModels = _.filter(topModels, { make, model }) || [];
 
     const result = await Promise.all(this._aggregatedCall(

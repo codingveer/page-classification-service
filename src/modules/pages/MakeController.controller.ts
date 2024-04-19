@@ -23,9 +23,7 @@ import { convertToUNBXDFormat, decode } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-//  import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
-
 export default class MakeController extends BaseController {
   vehicles: Vehicle;
   widgets: StrapiWidget;
@@ -80,7 +78,6 @@ export default class MakeController extends BaseController {
     const make = _.get(page, 'attributes.make.make_name', '');
     const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
     let topModels = JSON.parse(rawdata);
-    console.log(topModels)
     const makeModels = _.filter(topModels, { make }) || [];
     const featuredModels = _.filter(topModels, { make }) || [];
     let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels);

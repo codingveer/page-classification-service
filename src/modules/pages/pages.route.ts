@@ -7,7 +7,6 @@ const pagesRoute = (
     done: () => void
 ): void => {
     fastify.get("/v1/pages", PagesOptions);
-
     done();
 };
 

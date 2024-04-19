@@ -97,7 +97,7 @@ export default class CategoryController extends BaseController {
     };
     let videoParam = topTier;
     let categoryData = Promise.resolve([]);
-    let breadcrumbParams:object = { first_level_category: topTierName };
+    let breadcrumbParams: object = { first_level_category: topTierName };
     let catHeader = 'Select Your Part Category';
     const vehicleObj = {};
 
@@ -341,7 +341,7 @@ export default class CategoryController extends BaseController {
 
     const reviewPromise = !this.customerReviewSwitch ? Promise.resolve(null)
       : products.elsSearch(unbxdParams)
-        .then((productList:{productIds:[]}) => {
+        .then((productList: { productIds: [] }) => {
           const { productIds } = productList;
 
           if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {

@@ -27,7 +27,6 @@ import { convertToUNBXDFormat, getUpdatedPricing,encode } from '../../utils/shar
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
-const topModels = require('../../utils/shared/configs/static/top/makemodel.json');
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 
 export default class MakePartController extends BaseController {
@@ -88,6 +87,8 @@ export default class MakePartController extends BaseController {
     const blog = _.get(query, 'blog', '1') === '1';
     const make = _.get(page, 'attributes.make.make_name', '');
     const part = _.get(page, 'attributes.part.part_name', '');
+    const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
+    let topModels = JSON.parse(rawdata);
     const makeModels = _.filter(topModels, { make }) || [];
     const featuredModels = _.filter(topModels, { make }) || [];
     let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels, part);

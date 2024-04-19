@@ -1,8 +1,5 @@
-import {
-  merge, get, _, indexOf, set,
-} from 'lodash';
+import  _ from 'lodash';
 import BaseController from '../../utils/shared/BaseController';
-
 export default class PageredirectController extends BaseController {
   
   /**

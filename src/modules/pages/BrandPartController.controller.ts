@@ -48,7 +48,7 @@ export default class BrandPartController extends BaseController {
   content: Content;
   articleTransformer: ArticleTransformer;
   questions: CustomerQuestions;
-  
+
   /** @inheritdoc */
   constructor() {
     super();
@@ -215,7 +215,7 @@ export default class BrandPartController extends BaseController {
     const questions = this.questions.setDomain(domain);
 
     const rtpiPromise = productSearchPromise
-      .then((productList:{productIds:[]}) => products._getUpdatedPrices(productList.productIds, domain))
+      .then((productList: { productIds: [] }) => products._getUpdatedPrices(productList.productIds, domain))
       .catch((error) => {
         Logger.error(error);
 
@@ -223,7 +223,7 @@ export default class BrandPartController extends BaseController {
       });
 
     const ratingPromise = productSearchPromise
-      .then((productList:{productIds:[]}) => {
+      .then((productList: { productIds: [] }) => {
         if (!_.has(productList, 'productIds')) {
           return null;
         }
@@ -235,7 +235,7 @@ export default class BrandPartController extends BaseController {
 
 
     const reviewPromise = productSearchPromise
-      .then((productList:{productIds:[]}) => {
+      .then((productList: { productIds: [] }) => {
         const { productIds } = productList;
 
         if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
@@ -268,7 +268,7 @@ export default class BrandPartController extends BaseController {
       .catch(compositeErrorHandler);
 
     const customerQuestions = blog ? productSearchPromise
-      .then((productList:{productIds:[]}) => {
+      .then((productList: { productIds: [] }) => {
         const { productIds } = productList;
         if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
           return null;

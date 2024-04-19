@@ -179,13 +179,13 @@ export default class BrandTransformer {
       'brandlist_content', 'brandlist_style',
       'sellingpoints_content', 'sellingpoints_style'];
 
-    let story:{style?,content?} ;
-    let heroshot :{style?,content?};
-    let banner :{style?,content?};
-    let valueprops :{style?,content?};
-    let sellpoint :{style?,content?};
-    let brands :{style?,content?};
-    let socialmedia :{style?,content?};
+    const story:{style?,content?}={} ;
+    const heroshot :{style?,content?}={};
+    const banner :{style?,content?}={};
+    const valueprops :{style?,content?}={};
+    const sellpoint :{style?,content?}={};
+    const brands :{style?,content?}={};
+    const socialmedia :{style?,content?}={};
 
     _.each(elements, (item) => {
       const itemName = _.get(item, 'name');
