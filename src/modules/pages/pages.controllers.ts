@@ -156,7 +156,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
         _.set(result, 'canonicalUri', uri);
       }
   
-      return reply.code(200).send({data:{result}});
+      return reply.code(200).send({data:result});
     } catch (error) {
       return reply.code(500).send(error.message);
     }
