@@ -3,13 +3,11 @@ import _ from 'lodash';
 import { BAD_REQUEST, EXPECTATION_FAILED } from 'http-status-codes';
 import ApiService from './ApiService';
 import TIMEOUTS from './configs/timeouts';
-import { turnto as CacheInstance } from './core/Cache';
 import { StructuredDataError } from './errors/classes/api';
 import Logger from './core/Logger';
-import config from './configs/cache';
+
 import {
   operationKeys,
-  cache,
   urls,
   turnto,
 } from './configs/services';
@@ -18,20 +16,13 @@ import {
 export default class StructuredData extends ApiService {
   siteProtocol: string;
   data: any[];
-  cache:any
+
   /** @inheritdoc */
   constructor() {
     super();
 
     this.siteProtocol = 'https://www.';
     this.data = [];
-    this.cache = CacheInstance;
-
-    if (_.get(config, 'driver') !== 'null') {
-      this.cache.setClient('reviews');
-      this.cache.setPrefix(_.get(config, 'clients.reviews.prefix'));
-    }
-
     this.http = this._getClient(TIMEOUTS.TURNTO);
   }
 
@@ -107,17 +98,7 @@ export default class StructuredData extends ApiService {
       }
     };
 
-
-    let key = this.cache.generateKey(ids.sort());
-    if (uri) {
-      key = _.replace(uri, /\//g, '-');
-    }
-
-    const ratings = await this.cache.remember(
-      `ratings_${key}`,
-      cache.TURNTO,
-      fn,
-    );
+    const ratings = await fn();
 
     return ratings;
   }

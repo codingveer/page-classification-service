@@ -1,6 +1,3 @@
-import {
-  merge, get, _, indexOf, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import { INTERNAL_SERVER_ERROR, NOT_FOUND } from 'http-status-codes';
 import ProductTools from '../../utils/shared/ProductTools';
@@ -29,6 +26,7 @@ import ProductDetailsError from '../../utils/shared/errors/classes/api/ProductDe
 import Inventory from '../../utils/shared/Inventory'
 import Logger from '../../utils/shared/core/Logger';
 import { isArray } from 'util';
+import { InventoryResponse } from '../inventory/inventory.type';
 /**
  * @deprecated since 1.41.0
  *
@@ -89,11 +87,11 @@ export default class PdpControllerv2 extends BaseController {
       request)
       .then(result => Promise.resolve(result));
 
-    if (!_.isUndefined(productDetails.error)) {
+    if (!productDetails.error) {
       return Promise.resolve({ error: productDetails.error });
     }
 
-    if (_.isUndefined(productDetails.sku)) {
+    if ((productDetails.sku)) {
       throw new ProductDetailsError(
         NOT_FOUND,
         'No products found.',
@@ -104,7 +102,7 @@ export default class PdpControllerv2 extends BaseController {
 
     const product = {
       ...productDetails,
-      page: _.get(pageAttr, 'page_type', null),
+      page: this._get(pageAttr, 'page_type', null),
       attributes: this._getAttr(pageAttr),
     };
 
@@ -132,7 +130,7 @@ export default class PdpControllerv2 extends BaseController {
       ]) => Promise.resolve({
         breadcrumbs,
         blogs,
-        header: _.get(headers, 'page', null),
+        header: this._get(headers, 'page', null),
         meta,
         ratings,
         vehicleFitments,
@@ -150,41 +148,41 @@ export default class PdpControllerv2 extends BaseController {
 
     result.productDetails = product;
 
-    if (_.get(pageAttr, 'page_type', null) !== 'sku' || this._withUtmTid(request)) {
-      _.set(result, 'canonicalUri', '');
+    if (this._get(pageAttr, 'page_type', null) !== 'sku' || this._withUtmTid(request)) {
+     result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }
 
     const structuredData = this.structuredData.generate({
       BreadcrumbList: result.breadcrumbs,
       Product: result.productDetails,
-      _ratings: _.get(result, 'ratings', null),
+      _ratings: this._get(result, 'ratings', null),
       _meta: result.meta,
       _complete: true,
     });
 
-    const productId = _.get(result, 'productDetails.id', null);
-    if (!_.isNull(productId) && result.isOOS && !_.isUndefined(structuredData[1])) {
+    const productId = this._get(result, 'productDetails.id', null);
+    if (productId !== null && result.isOOS && typeof structuredData[1] !== 'undefined') {
       structuredData[1].offers.availability = 'https://schema.org/OutOfStock';
     }
 
-    _.unset(result, 'isOOS');
-    _.unset(result, 'ratings');
+   delete result.isOOS;
+   delete result.ratings;
     result["structuredData"] = structuredData;
 
     let metaDesc = '';
     const oeNumber = this._getOENumber(result.productDetails.productAttributes);
 
-    if (_.isUndefined(result.meta.tags)) {
+    if (typeof result.meta.tags==='undefined') {
       result.meta.tags = [];
     }
 
     // transform meta description
-    _.forEach(result.meta.tags, (meta, index) => {
+    result.meta.tags.forEach( (meta, index) => {
       if (meta.properties[0].value === 'description') {
         metaDesc = meta.properties[1].value;
-        metaDesc = _.replace(metaDesc, '{manufacturer_num}', _.get(productDetails, 'mfrNumber', ''));
-        metaDesc = _.replace(metaDesc, '{oe_num}', oeNumber);
+        metaDesc = metaDesc.replace('{manufacturer_num}', this._get(productDetails, 'mfrNumber', ''));
+        metaDesc = metaDesc.replace('{oe_num}', oeNumber);
 
         result.meta.tags[index].properties[1].value = metaDesc;
       }
@@ -192,74 +190,72 @@ export default class PdpControllerv2 extends BaseController {
 
     result.header = metaDesc;
 
-    result.meta.title = _.replace(
-      result.meta.title,
+    result.meta.title = result.meta.title.replace(
       '{sku_title}',
-      _.get(productDetails, 'skuTitle', ''),
+      this._get(productDetails, 'skuTitle', ''),
     );
 
-    result.meta.title = _.replace(
-      result.meta.title,
+    result.meta.title = result.meta.title.replace(
       '{manufacturer_num}',
-      _.get(productDetails, 'mfrNumber', ''),
+      this._get(productDetails, 'mfrNumber', ''),
     );
 
     const updatedPricing = getUpdatedPricing(productDetails.pricing, result.newPricing);
-    _.set(result, 'productDetails.pricing', updatedPricing);
-    _.unset(result, 'newPricing');
+    result.productDetails.pricing= updatedPricing;
+    delete result.newPricing;
 
-    _.set(result, 'productDetails.repairTools', result.repairTools);
-    _.unset(result, 'repairTools');
+    result.productDetails.repairTools= result.repairTools;
+    delete result.repairTools;
 
-    _.set(result, 'productDetails.kitData', result.kitData);
-    _.unset(result, 'kitData');
+    result.productDetails.kitData= result.kitData;
+    delete result.kitData;
 
-    _.set(result, 'productDetails.upsellProducts', result.crossSellData);
-    _.unset(result, 'crossSellData');
+    result.productDetails.upsellProducts= result.crossSellData;
+    delete result.crossSellData;
 
     return result;
   }
 
   _updatedPricing(pricing, newPrice = {}) {
-    if (_.isEmpty(pricing)) {
+    if (Object.keys(pricing).length===0) {
       return {};
     }
 
     const defaultPrices = {
-      regularPrice: _.get(pricing, 'regular_price', _.get(pricing, 'regularPrice', 0)),
-      saveAmount: _.get(pricing, 'save_amount', _.get(pricing, 'saveAmount', 0)),
-      savePercent: _.get(pricing, 'save_percent', _.get(pricing, 'savePercent', 0)),
-      listPrice: _.get(pricing, 'list_price', _.get(pricing, 'listPrice', 0)),
-      shipping: _.get(pricing, 'shipping', 0),
-      handling: _.get(pricing, 'handling', 0),
-      specialPrice: _.get(pricing, 'special_price', _.get(pricing, 'specialPrice', 0)),
-      corePrice: _.get(pricing, 'core_price', _.get(pricing, 'corePrice', 0)),
-      shippingFactor: _.get(pricing, 'shipping_factor', _.get(pricing, 'shippingFactor', 0)),
+      regularPrice: this._get(pricing, 'regular_price', this._get(pricing, 'regularPrice', 0)),
+      saveAmount: this._get(pricing, 'save_amount', this._get(pricing, 'saveAmount', 0)),
+      savePercent: this._get(pricing, 'save_percent', this._get(pricing, 'savePercent', 0)),
+      listPrice: this._get(pricing, 'list_price', this._get(pricing, 'listPrice', 0)),
+      shipping: this._get(pricing, 'shipping', 0),
+      handling: this._get(pricing, 'handling', 0),
+      specialPrice: this._get(pricing, 'special_price', this._get(pricing, 'specialPrice', 0)),
+      corePrice: this._get(pricing, 'core_price', this._get(pricing, 'corePrice', 0)),
+      shippingFactor: this._get(pricing, 'shipping_factor', this._get(pricing, 'shippingFactor', 0)),
     };
 
     const updatedPrices = {
-      regularPrice: _.get(newPrice, 'regular_price', null),
-      saveAmount: _.get(newPrice, 'save_amount', null),
-      savePercent: _.get(newPrice, 'save_percent', null),
-      listPrice: _.get(newPrice, 'list_price', null),
+      regularPrice: this._get(newPrice, 'regular_price', null),
+      saveAmount: this._get(newPrice, 'save_amount', null),
+      savePercent: this._get(newPrice, 'save_percent', null),
+      listPrice: this._get(newPrice, 'list_price', null),
     };
 
     const finalPrice = {
       ...defaultPrices,
     };
 
-    _.each(defaultPrices, (value, key) => {
-      const defaultValue = parseFloat(value);
+    for(let key in defaultPrices ) {
+      const defaultValue = parseFloat(defaultPrices[key]);
       const newValue = parseFloat(updatedPrices[key]) || null;
       let finalValue = defaultValue;
-      if (newValue && !_.isNull(newValue) && newValue > 0) {
+      if (newValue && ! newValue===null && newValue > 0) {
         finalValue = newValue;
       }
 
       Object.assign(finalPrice, {
         [key]: finalValue.toFixed(2),
       });
-    });
+    };
 
     return finalPrice;
   }
@@ -315,9 +311,9 @@ export default class PdpControllerv2 extends BaseController {
     const questions = this.questions.setDomain(domain);
     const reviews = this.reviews.setDomain(domain);
     const inventory = this.inventory.setDomain(domain);
-    const sku = _.get(pageAttr, 'attributes.sku.sku', null);
-    const pid = _.get(pageAttr, 'attributes.sku.productId', null);
-    const pageType = _.get(pageAttr, 'page_type', null);
+    const sku = this._get(pageAttr, 'attributes.sku.sku', null);
+    const pid = this._get(pageAttr, 'attributes.sku.productId', null);
+    const pageType = this._get(pageAttr, 'page_type', null);
     let skuType = productDetails.isPlBrand ? 'SKU_PRIVATE' : 'SKU_BRANDED';
 
     if (productDetails.isPlBrand && this._getOENumber(productDetails.productAttributes) === '') {
@@ -325,19 +321,19 @@ export default class PdpControllerv2 extends BaseController {
     }
 
     const headerParams = {
-      part: _.get(pageAttr, 'attributes.part.part_name', null),
-      brand: _.get(pageAttr, 'attributes.brand.brand_name', null),
-      sku: _.get(pageAttr, 'attributes.sku.sku', null),
+      part: this._get(pageAttr, 'attributes.part.part_name', null),
+      brand: this._get(pageAttr, 'attributes.brand.brand_name', null),
+      sku: this._get(pageAttr, 'attributes.sku.sku', null),
     };
 
     const urlSegment = `/${headerParams.sku}`;
     const requestParams = {
-      brand: _.get(pageAttr, 'attributes.brand.brandName', null),
-      part: _.get(pageAttr, 'attributes.part.partName', null),
-      make: _.get(pageAttr, 'attributes.make.make_name', null),
-      model: _.get(pageAttr, 'attributes.model.model_name', null),
-      year: _.get(pageAttr, 'attributes.year.year', null),
-      sku: _.get(pageAttr, 'attributes.sku.sku', null),
+      brand: this._get(pageAttr, 'attributes.brand.brandName', null),
+      part: this._get(pageAttr, 'attributes.part.partName', null),
+      make: this._get(pageAttr, 'attributes.make.make_name', null),
+      model: this._get(pageAttr, 'attributes.model.model_name', null),
+      year: this._get(pageAttr, 'attributes.year.year', null),
+      sku: this._get(pageAttr, 'attributes.sku.sku', null),
     };
 
     const breadcrumbPromise = breadcrumb.getByPage(BreadcrumbConfig.PDP, {
@@ -347,8 +343,8 @@ export default class PdpControllerv2 extends BaseController {
     });
 
     const blogPosts = this.blog.getPostViaTags({
-      brand: _.get(pageAttr, 'attributes.brand.brandName', null),
-      part: _.get(pageAttr, 'attributes.part.partName', null),
+      brand: this._get(pageAttr, 'attributes.brand.brandName', null),
+      part: this._get(pageAttr, 'attributes.part.partName', null),
     }, pageType, 3)
       .catch(compositeErrorHandler);
 
@@ -366,7 +362,7 @@ export default class PdpControllerv2 extends BaseController {
     const years = vehicle.elsYears();
 
     const rtpiCall = this.products._getUpdatedPrices(pid, domain)
-      .then(result => _.get(result, pid, {}))
+      .then(result => this._get(result, pid, {}))
       .catch((error) => {
         Logger.error(error);
 
@@ -374,13 +370,12 @@ export default class PdpControllerv2 extends BaseController {
       });
 
     const inventoryCall = inventory.getInventoryById([pid])
-      .then((item) => {
-        const result = item && item.stock && _.parseInt(item.stock) < 1;
-
+      .then((item:{stock?}) => {
+        const result = item && item.stock && parseInt(item.stock)< 1;
         return result || false;
       })
       .catch((error) => {
-        const code = _.isNumber(error.code) ? error.code : INTERNAL_SERVER_ERROR;
+        const code = isNaN(error.code) ? error.code : INTERNAL_SERVER_ERROR;
         Logger.error(new InventoryError(
           code,
           error.message || 'Unable to process the request.',
@@ -389,16 +384,11 @@ export default class PdpControllerv2 extends BaseController {
         ));
       });
 
-    const abRepairTools = _.get(query, 'getTools', '0');
-    let productToolsData = Promise.resolve(null);
+    const abRepairTools = this._get(query, 'getTools', '0');
+    let productToolsData:any = Promise.resolve(null);
     if (abRepairTools === '1') {
       productToolsData = this.productTools
-        .getRepairToolsDetails(pid, abRepairTools)
-        .catch((error) => {
-          Logger.error(error);
-
-          return null;
-        });
+        .getRepairToolsDetails(pid, abRepairTools)  
     }
 
     let elsKitData:any = Promise.resolve(null);
@@ -409,12 +399,12 @@ export default class PdpControllerv2 extends BaseController {
 
     if (!productDetails.isKit) {
       kitVehicleData = {
-        year: _.get(productDetails, 'attributes.year.year', null),
-        make: _.get(productDetails, 'attributes.make.makeName', null),
-        model: _.get(productDetails, 'attributes.model.modelName', null),
-        submodel: _.get(productDetails, 'attributes.submodel.submodelName', null),
-        cylinders: _.get(productDetails, 'attributes.engine.cylinders', null),
-        liter: _.get(productDetails, 'attributes.engine.liter', null),
+        year: this._get(productDetails, 'attributes.year.year', null),
+        make: this._get(productDetails, 'attributes.make.makeName', null),
+        model: this._get(productDetails, 'attributes.model.modelName', null),
+        submodel: this._get(productDetails, 'attributes.submodel.submodelName', null),
+        cylinders: this._get(productDetails, 'attributes.engine.cylinders', null),
+        liter: this._get(productDetails, 'attributes.engine.liter', null),
       };
 
       const hasKitVehicleData = Object.values(kitVehicleData).filter(item => item);
@@ -431,7 +421,7 @@ export default class PdpControllerv2 extends BaseController {
       
 
 
-    const abCrossSell = _.get(query, 'getCrossSell', '0');
+    const abCrossSell = this._get(query, 'getCrossSell', '0');
     let elsCrossSellData:any = Promise.resolve(null);
 
     const hasUpSellProductIds = Boolean(
@@ -446,12 +436,12 @@ export default class PdpControllerv2 extends BaseController {
 
     if (abCrossSell === '1' && !productDetails.isPlBrand && shouldFetchCrossSellData) {
       const crossSellVehicleData = {
-        year: _.get(productDetails, 'attributes.year.year', null),
-        make: _.get(productDetails, 'attributes.make.makeName', null),
-        model: _.get(productDetails, 'attributes.model.modelName', null),
-        submodel: _.get(productDetails, 'attributes.submodel.submodelName', null),
-        cylinders: _.get(productDetails, 'attributes.engine.cylinders', null),
-        liter: _.get(productDetails, 'attributes.engine.liter', null),
+        year: this._get(productDetails, 'attributes.year.year', null),
+        make: this._get(productDetails, 'attributes.make.makeName', null),
+        model: this._get(productDetails, 'attributes.model.modelName', null),
+        submodel: this._get(productDetails, 'attributes.submodel.submodelName', null),
+        cylinders: this._get(productDetails, 'attributes.engine.cylinders', null),
+        liter: this._get(productDetails, 'attributes.engine.liter', null),
       };
       const hasCrossSellVehicleData = Object.values(crossSellVehicleData).filter(item => item);
       const crossSellFilterByVehicleFlag = `&filterByVehicle=${Boolean(hasCrossSellVehicleData.length)}`;
@@ -496,7 +486,7 @@ export default class PdpControllerv2 extends BaseController {
    */
   _getOENumber(productAttr) {
     let OENumber = '';
-    _.forEach(productAttr, (productAttributes) => {
+    productAttr.forEach((productAttributes) => {
       if (productAttributes.label === 'Replaces OE Number') {
         OENumber = productAttributes.value;
       }
@@ -514,67 +504,67 @@ export default class PdpControllerv2 extends BaseController {
    * @returns {Object}
    */
   _getAttr(pageAttr) {
-    const attributes = _.get(pageAttr, 'attributes', undefined);
+    const attributes = this._get(pageAttr, 'attributes', undefined);
 
-    if (_.has(attributes, 'year')) {
+    if ( 'year' in attributes) {
       attributes.year = {
-        yearId: _.get(attributes, 'year.year_id', null),
-        year: _.get(attributes, 'year.year', null),
+        yearId: this._get(attributes, 'year.year_id', null),
+        year: this._get(attributes, 'year.year', null),
       };
     }
 
-    if (_.has(attributes, 'make')) {
+    if (( 'make' in attributes)) {
       attributes.make = {
-        makeId: _.get(attributes, 'make.make_id', null),
-        makeName: _.get(attributes, 'make.make_name', null),
-        make: _.get(attributes, 'make.make', null),
+        makeId: this._get(attributes, 'make.make_id', null),
+        makeName: this._get(attributes, 'make.make_name', null),
+        make: this._get(attributes, 'make.make', null),
       };
     }
 
-    if (_.has(attributes, 'model')) {
+    if (( 'model' in attributes)) {
       attributes.model = {
-        modelId: _.get(attributes, 'model.model_id', null),
-        modelName: _.get(attributes, 'model.model_name', null),
-        model: _.get(attributes, 'model.model', null),
+        modelId: this._get(attributes, 'model.model_id', null),
+        modelName: this._get(attributes, 'model.model_name', null),
+        model: this._get(attributes, 'model.model', null),
       };
     }
 
-    if (_.has(attributes, 'submodel')) {
+    if (( 'submodel' in attributes)) {
       attributes.submodel = {
-        submodelId: _.get(attributes, 'submodel.submodel_id', null),
-        submodelName: _.get(attributes, 'submodel.submodel_name', null),
-        submodel: _.get(attributes, 'submodel.submodel', null),
+        submodelId: this._get(attributes, 'submodel.submodel_id', null),
+        submodelName: this._get(attributes, 'submodel.submodel_name', null),
+        submodel: this._get(attributes, 'submodel.submodel', null),
       };
     }
 
-    if (_.has(attributes, 'engine')) {
+    if (( 'engine' in attributes)) {
       attributes.engine = {
-        engineId: _.get(attributes, 'engine.engine_id', null),
-        cylinders: _.get(attributes, 'engine.cylinders', null),
-        liter: _.get(attributes, 'engine.liter', null),
+        engineId: this._get(attributes, 'engine.engine_id', null),
+        cylinders: this._get(attributes, 'engine.cylinders', null),
+        liter: this._get(attributes, 'engine.liter', null),
       };
     }
 
-    if (_.has(attributes, 'part')) {
+    if (( 'part' in attributes)) {
       attributes.part = {
-        partId: _.get(attributes, 'part.part_id', null),
-        partName: _.get(attributes, 'part.part_name', null),
-        part: _.get(attributes, 'part.part', null),
+        partId: this._get(attributes, 'part.part_id', null),
+        partName: this._get(attributes, 'part.part_name', null),
+        part: this._get(attributes, 'part.part', null),
       };
     }
 
-    if (_.has(attributes, 'brand')) {
+    if (( 'brand' in attributes)) {
       attributes.brand = {
-        brandId: _.get(attributes, 'brand.brand_id', null),
-        brandName: _.get(attributes, 'brand.brand_name', null),
-        brand: _.get(attributes, 'brand.brand', null),
+        brandId: this._get(attributes, 'brand.brand_id', null),
+        brandName: this._get(attributes, 'brand.brand_name', null),
+        brand: this._get(attributes, 'brand.brand', null),
       };
     }
 
-    if (_.has(attributes, 'sku')) {
+    if (( 'sku' in attributes)) {
       attributes.sku = {
-        productId: _.get(attributes, 'sku.product_id', null),
-        sku: _.get(attributes, 'sku.sku', null),
+        productId: this._get(attributes, 'sku.product_id', null),
+        sku: this._get(attributes, 'sku.sku', null),
       };
     }
 
@@ -591,56 +581,70 @@ export default class PdpControllerv2 extends BaseController {
    */
   _getSearchParams(request, pageAttr) {
     const searchParams:{part_name?,brand_name?,sku?}={};
-    const year = _.get(pageAttr, 'attributes.year.year', '');
+    const year = this._get(pageAttr, 'attributes.year.year', '');
 
-    if (_.has(pageAttr, 'attributes.part.part_name')) {
+    if (('attributes.part.part_name' in pageAttr)) {
       searchParams.part_name = pageAttr.attributes.part.part_name;
     }
 
-    if (_.has(pageAttr, 'attributes.brand.brand_name')) {
+    if (('attributes.brand.brand_name'in pageAttr)) {
       searchParams.brand_name = pageAttr.attributes.brand.brand_name;
     }
 
-    if (_.has(pageAttr, 'attributes.sku.sku')) {
+    if (('attributes.sku.sku' in pageAttr)) {
       searchParams.sku = pageAttr.attributes.sku.sku;
     }
 
     if (/\d{4}-\d{4}/.test(year)) {
-      _.set(searchParams, 'yearRange', true);
+      searchParams['yearRange']= true;
     }
 
-    if (_.has(request, 'query.vehicle')) {
-      _(request.query.vehicle).each((val, key) => {
-        _.set(searchParams, `vehicle.${key}`, decode(val));
+    if (( 'query.vehicle' in request)) {
+      (request.query.vehicle).each((val, key) => {
+       searchParams['vehicle'].key= decode(val);
       });
-
       return searchParams;
     }
 
-    if (_.has(pageAttr, 'attributes.year.year')) {
-      _.set(searchParams, 'vehicle.year', pageAttr.attributes.year.year);
+    if (('attributes.year.year' in pageAttr)) {
+      searchParams['vehicle.year']= pageAttr.attributes.year.year;
     }
 
-    if (_.has(pageAttr, 'attributes.make.make_name')) {
-      _.set(searchParams, 'vehicle.make', pageAttr.attributes.make.make_name);
+    if (('attributes.make.make_name' in pageAttr)) {
+    searchParams['vehicle.make']= pageAttr.attributes.make.make_name;
     }
 
-    if (_.has(pageAttr, 'attributes.model.model_name')) {
-      _.set(searchParams, 'vehicle.model', pageAttr.attributes.model.model_name);
+    if (('attributes.model.model_name' in pageAttr)) {
+      searchParams['vehicle.model']= pageAttr.attributes.model.model_name;
     }
 
-    if (_.has(pageAttr, 'attributes.submodel.submodel_name')) {
-      _.set(searchParams, 'vehicle.submodel', pageAttr.attributes.submodel.submodel_name);
+    if (('attributes.submodel.submodel_name' in pageAttr)) {
+      searchParams['vehicle.submodel']= pageAttr.attributes.submodel.submodel_name;
     }
 
-    if (_.has(pageAttr, 'attributes.engine.cylinders')) {
-      _.set(searchParams, 'vehicle.cylinders', pageAttr.attributes.engine.cylinders);
+    if (('attributes.engine.cylinders' in pageAttr)) {
+      searchParams['vehicle.cylinders']= pageAttr.attributes.engine.cylinders;
     }
 
-    if (_.has(pageAttr, 'attributes.engine.liter')) {
-      _.set(searchParams, 'vehicle.liter', pageAttr.attributes.engine.liter);
+    if (('attributes.engine.liter' in pageAttr)) {
+      searchParams['vehicle.liter']= pageAttr.attributes.engine.liter;
     }
 
     return searchParams;
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

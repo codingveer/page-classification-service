@@ -1,6 +1,3 @@
-import {
-  merge, get, _, indexOf, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
@@ -73,18 +70,25 @@ export default class MakeController extends BaseController {
    */
   async index(request, domain, page) {
     const { query } = request;
-    const vehicle = _.get(query, 'vehicle', []);
-    const blog = _.get(query, 'blog', '1') === '1';
-    const make = _.get(page, 'attributes.make.make_name', '');
+    const vehicle = this._get(query, 'vehicle', []);
+    const blog = this._get(query, 'blog', '1') === '1';
+    const make = this._get(page, 'attributes.make.make_name', '');
     const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
     let topModels = JSON.parse(rawdata);
-    const makeModels = _.filter(topModels, { make }) || [];
-    const featuredModels = _.filter(topModels, { make }) || [];
+    const makeModels = topModels.filter(model => model.make === make) || [];
+    const featuredModels = topModels.filter(model => model.make === make);
     let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels);
-    featuredModelsData = _.orderBy(featuredModelsData, [models => models.title.toLowerCase()], ['asc']);
+    featuredModelsData =featuredModelsData.sort((a, b) => {
+      const titleA = a.title.toLowerCase();
+      const titleB = b.title.toLowerCase();
+      
+      if (titleA < titleB) return -1;
+      if (titleA > titleB) return 1;
+      return 0;
+    });
 
 
-    const makeName = _.get(page, 'attributes.make.make_name', '');
+    const makeName = this._get(page, 'attributes.make.make_name', '');
 
     const result = await Promise.all(this._aggregatedCall(
       domain,
@@ -110,15 +114,15 @@ export default class MakeController extends BaseController {
       const fetchedShopByModels = relatedData.shopByModels;
 
       return Promise.resolve({
-        summary: get(contents, 'summary', {}),
+        summary: this._get(contents, 'summary', {}),
         featuredModels: featuredModelsData,
-        heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type'), 0, [], makeModels),
-        articles: this.articleTransformer.transform(get(contents, 'articles'), page.attributes, makeModels, _.get(page, 'page_type')),
+        heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, this._get(page, 'page_type'), 0, [], makeModels),
+        articles: this.articleTransformer.transform(this._get(contents, 'articles'), page.attributes, makeModels, this._get(page, 'page_type')),
         breadcrumbs,
         products,
         header: 'Select Your Vehicle Part',
         headings: {
-          summary: this.headings.topParts(get(headers, 'page', null)),
+          summary: this.headings.topParts(this._get(headers, 'page', null)),
           articles: this.headings.getcompiled('ARTICLES_PARTIAL',
             { subject: `${makeName}` }, 'Parts'),
           shopByModels: this.headings.get('SHOP_BY_MODELS'),
@@ -142,11 +146,11 @@ export default class MakeController extends BaseController {
       });
     });
 
-    if (indexOf(PrunedMakes, make) > -1) {
-      _.set(result, 'canonicalUri', '');
+    if (PrunedMakes.includes(make)) {
+     result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }
-    set(result, 'attributes', get(page, 'attributes'));
+    result['attributes']= this._get(page, 'attributes');
 
     return result;
   }
@@ -162,8 +166,8 @@ export default class MakeController extends BaseController {
    * @return {Array}
    */
   _aggregatedCall(domain, page, query, blog) {
-    const attributes = get(page, 'attributes');
-    const pageType = get(page, 'page_type');
+    const attributes = this._get(page, 'attributes');
+    const pageType = this._get(page, 'page_type');
 
     const vehicles = this.vehicles.setDomain(domain);
     const widgets = this.widgets.setDomain(domain);
@@ -175,7 +179,7 @@ export default class MakeController extends BaseController {
     const content = this.content.setDomain(domain);
 
     const { videos } = this;
-    const pageAttributes = merge({}, attributes);
+    const pageAttributes = { ...{}, ...attributes };
     pageAttributes.make.make_name = encodeURIComponent(pageAttributes.make.make_name);
 
     const requestDataAttribute = {
@@ -202,7 +206,7 @@ export default class MakeController extends BaseController {
         return this.customerReview.getReviews(productList, pageType, query.uri, 1, false);
       });
 
-    const makeKey = _.get(attributes, 'make.make') || '';
+    const makeKey = this._get(attributes, 'make.make') || '';
     const yearsPromise = vehicles.elsYears();
 
     const popularProducts = blog ? productSearchPromise
@@ -214,7 +218,7 @@ export default class MakeController extends BaseController {
     };
     const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
       .catch(compositeErrorHandler);
-    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const pimcoreData = this._get(page, 'contents.pimcore_data', {});
     const blogPosts = blog
       ? this.blogs.getPostViaTags({ make: makeKey }, pageType).catch(compositeErrorHandler)
       : undefined;
@@ -254,4 +258,19 @@ export default class MakeController extends BaseController {
       popularProducts,
     ];
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

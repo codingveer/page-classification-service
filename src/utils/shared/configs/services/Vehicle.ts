@@ -1,22 +1,20 @@
 import queryString from 'qs';
 import Promise from 'bluebird';
 import ApiService from '../../ApiService';
-import { cache, urls } from '../../configs/services';
+import { urls } from '../../configs/services';
 import operationKeys from '../../configs/services/operation-keys';
 import VehicleTransformer from '../../transformers/VehicleTransformer';
-import CacheInstance from '../../core/Cache';
 import { seoEncode } from '../../core/helpers';
 import TIMEOUTS from '../../configs/timeouts';
 
 export default class Vehicle extends ApiService {
-  cache: any
+
   transformer: VehicleTransformer;
   /**
    * Initialize
    */
   constructor() {
     super();
-    this.cache = CacheInstance;
     this.transformer = new VehicleTransformer();
     this.http = this._getClient(TIMEOUTS.CATALOG_2);
   }
@@ -38,8 +36,8 @@ export default class Vehicle extends ApiService {
         reject(error);
       }
     });
+    return fn()
 
-    return this.cache.remember('els_get_years', cache.GET_YEARS, fn);
   }
 
   /**

@@ -1,6 +1,3 @@
-import {
-  merge, get, _, indexOf, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
@@ -83,16 +80,23 @@ export default class MakePartController extends BaseController {
    */
   async index(request, domain, page) {
     const { query } = request;
-    const vehicle = _.get(query, 'vehicle', []);
-    const blog = _.get(query, 'blog', '1') === '1';
-    const make = _.get(page, 'attributes.make.make_name', '');
-    const part = _.get(page, 'attributes.part.part_name', '');
+    const vehicle = this._get(query, 'vehicle', []);
+    const blog = this._get(query, 'blog', '1') === '1';
+    const make = this._get(page, 'attributes.make.make_name', '');
+    const part = this._get(page, 'attributes.part.part_name', '');
     const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
     let topModels = JSON.parse(rawdata);
-    const makeModels = _.filter(topModels, { make }) || [];
-    const featuredModels = _.filter(topModels, { make }) || [];
+    const makeModels = topModels.filter(model => model.make === make) || [];
+    const featuredModels = topModels.filter(model => model.make === make) || [];
     let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels, part);
-    featuredModelsData = _.orderBy(featuredModelsData, [models => models.title.toLowerCase()], ['asc']);
+    featuredModelsData =featuredModelsData.sort((a, b) => {
+      const titleA = a.title.toLowerCase();
+      const titleB = b.title.toLowerCase();
+      
+      if (titleA < titleB) return -1;
+      if (titleA > titleB) return 1;
+      return 0;
+    });
 
     const result = await Promise.all(this._aggregatedCall(
       domain,
@@ -122,26 +126,26 @@ export default class MakePartController extends BaseController {
 
 
         if (products && products.items && realtimePrice) {
-          _.each(products.items, (product, idx) => {
-            const id = _.get(product, 'id');
-            const pricing = _.get(product, 'pricing');
-            const newPricing = _.get(realtimePrice, id, {});
+          products.items.forEach( (product, idx) => {
+            const id = this._get(product, 'id');
+            const pricing = this._get(product, 'pricing');
+            const newPricing = this._get(realtimePrice, id, {});
             const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-            _.set(products, `items[${idx}].pricing`, updatedPricing);
+            products.items[idx].pricing= updatedPricing;
           });
 
-          const updatedLowestPrice = this.products.getLowestPrice(_.get(products, 'items'), 'pricing.regularPrice');
-          _.set(products, 'lowestPrice', updatedLowestPrice);
+          const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+          products['lowestPrice']= updatedLowestPrice;
         }
 
         return Promise.resolve({
-          articles: _.get(contents, 'articles', {}),
-          summary: _.get(contents, 'summary', {}),
+          articles: this._get(contents, 'articles', {}),
+          summary: this._get(contents, 'summary', {}),
           featuredModels: featuredModelsData,
-          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type'), 0, products, makeModels),
+          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, this._get(page, 'page_type'), 0, products, makeModels),
           breadcrumbs,
-          header: _.get(headers, 'page', null),
+          header: this._get(headers, 'page', null),
           headings: {
             summary: this.headings.products(page.attributes),
             products: this.headings.get('PRODUCTS'),
@@ -173,21 +177,21 @@ export default class MakePartController extends BaseController {
       _meta: result.meta,
     });
 
-    const metaTitle = _.get(result, 'meta.title', '');
+    const metaTitle = this._get(result, 'meta.title', '');
 
     if (metaTitle !== '') {
-      const lowestPrice = _.get(result, 'products.lowestPrice', 0);
+      const lowestPrice = this._get(result, 'products.lowestPrice', 0);
       result.meta.title = this.meta.transformTitle(metaTitle, page, lowestPrice);
     }
 
-    _.unset(result, 'ratings');
+    delete result.ratings;
     result["structuredData"] = structuredData;
 
-    set(result, 'attributes', get(page, 'attributes'));
+    result['attributes']= this._get(page, 'attributes');
 
     // remove canonical and add meta robot if all products are universal
-    if (result.products.allUniversal || indexOf(PrunedMakes, make) > -1) {
-      _.set(result, 'canonicalUri', '');
+    if (result.products.allUniversal || PrunedMakes.includes(make)) {
+      result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }
 
@@ -205,8 +209,8 @@ export default class MakePartController extends BaseController {
    * @return {Array}
    */
   _aggregatedCall(domain, query, page, blog) {
-    const attributes = _.get(page, 'attributes');
-    const pageType = _.get(page, 'page_type');
+    const attributes = this._get(page, 'attributes');
+    const pageType = this._get(page, 'page_type');
 
     const vehicles = this.vehicles.setDomain(domain);
     const widgets = this.widgets.setDomain(domain);
@@ -222,7 +226,7 @@ export default class MakePartController extends BaseController {
 
     const { videos } = this;
     const paramQuery = query;
-    const pageAttr = _.merge({}, attributes);
+    const pageAttr = { ...{}, ...attributes };
 
     const headingParams = {
       part: pageAttr.part.part_name || '',
@@ -238,11 +242,11 @@ export default class MakePartController extends BaseController {
     encodedAttr.part.part_name = encodeURIComponent(encodedAttr.part.part_name);
     encodedAttr.make.make_name = encodeURIComponent(encodedAttr.make.make_name);
 
-    paramQuery.filters = _.merge({ universal: false }, paramQuery.filters);
+    paramQuery.filters = { universal: false, ...paramQuery.filters };
     const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
     unbxdParams.seo = true;
-    _.unset(unbxdParams, 'vehicle');
-    _.set(unbxdParams, 'vehicle.make', encode(attributes.make.make_name));
+    delete unbxdParams.vehicle;
+    unbxdParams['vehicle.make']= encode(attributes.make.make_name);
     const productSearchPromise = products.elsSearch(unbxdParams);
 
     const rtpiPromise = productSearchPromise
@@ -255,11 +259,11 @@ export default class MakePartController extends BaseController {
 
     const ratingPromise = productSearchPromise
       .then((productList:{productIds:[]}) => {
-        if (!_.has(productList, 'productIds')) {
+        if (!( 'productIds' in productList)) {
           return null;
         }
 
-        const productIds = merge([], productList.productIds);
+        const productIds = [...productList.productIds];
 
         return structuredData.getRatings(productIds);
       });
@@ -275,8 +279,8 @@ export default class MakePartController extends BaseController {
         return this.customerReview.getReviews(productList, pageType, query.uri, 1, false);
       });
 
-    const makeKey = _.get(attributes, 'make.make') || '';
-    const partKey = _.get(attributes, 'part.part') || '';
+    const makeKey = this._get(attributes, 'make.make') || '';
+    const partKey = this._get(attributes, 'part.part') || '';
     const yearPromise = vehicles.elsYears();
 
     const relatedDataParams = {
@@ -285,7 +289,7 @@ export default class MakePartController extends BaseController {
     };
     const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
       .catch(compositeErrorHandler);
-    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const pimcoreData = this._get(page, 'contents.pimcore_data', {});
     const blogPosts = blog
       ? this.blogs.getPostViaTags(
         { make: makeKey, part: partKey }, pageType,
@@ -301,8 +305,8 @@ export default class MakePartController extends BaseController {
         if (!productList || (Array.isArray(items) && items.length < 1)) {
           return null;
         }
-        const topLevel = _.get(items, '[0].topLevelCategory', '');
-        const secondLevel = _.get(items, '[0].category', '');
+        const topLevel = this._get(items, '[0].topLevelCategory', '');
+        const secondLevel = this._get(items, '[0].category', '');
 
         const levelParam = { topLevel, secondLevel };
         const elsPartcategoriesParam = queryString.stringify(
@@ -351,4 +355,19 @@ export default class MakePartController extends BaseController {
       popularProducts,
     ];
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

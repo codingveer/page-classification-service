@@ -1,6 +1,3 @@
-import {
-  merge, get, _, indexOf, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
@@ -76,7 +73,7 @@ export default class NonStandardController extends BaseController {
         articles: contents.articles,
         breadcrumbs: breadCrumbsResponse,
         meta: { ...metasResponse, title: contents.metaTitle || metasResponse.title || '' },
-        pageType: _.get(page, 'page_type'),
+        pageType: this._get(page, 'page_type'),
         widgets: widgetsResponse,
         years: yearsReponse,
       }));
@@ -101,19 +98,34 @@ export default class NonStandardController extends BaseController {
     const vehicles = this.vehicles.setDomain(domain);
     const category:any = this.category.setDomain(domain);
     const content = this.content.setDomain(domain);
-    const brand = _.get(page, 'attributes.brand.brand_name', '');
+    const brand = this._get(page, 'attributes.brand.brand_name', '');
     const widgetsKey = `${this.prefix}${this.pageType}`;
     const options = { brand };
-    const pageType = _.get(page, 'page_type');
-    const attributes = _.get(page, 'attributes');
+    const pageType = this._get(page, 'page_type');
+    const attributes = this._get(page, 'attributes');
 
     return [
-      widgets.getByPage(_.get(this.widgetsConfig, widgetsKey, '')),
-      breadCrumb.getByPage(_.get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
+      widgets.getByPage(this._get(this.widgetsConfig, widgetsKey, '')),
+      breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
       vehicles.elsYears().catch(compositeErrorHandler),
-      meta.getByPage(_.get(this.metasConfig, this.pageType, ''), options, '').catch(compositeErrorHandler),
+      meta.getByPage(this._get(this.metasConfig, this.pageType, ''), options, '').catch(compositeErrorHandler),
       category.get().catch(compositeErrorHandler),
       content.getArticles(uri, pageType, attributes).catch(compositeErrorHandler),
     ];
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

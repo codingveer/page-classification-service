@@ -24,6 +24,11 @@ export default class ApiService {
             IS_BOT,
       
         } = process.env;
+        // const ELASTIC_GATEWAY="https://api.carparts.com"
+        // const UNSECURE_URL_GATEWAY="https://api.carparts.com"
+        // const SECURE_URL_GATEWAY="https://api.carparts.com"
+        // const API_GATEWAY_KEY="anzhbnJvaXVz"
+        // let IS_BOT
         
         this.domain = null;
         this.http = this._getClient();

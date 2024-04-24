@@ -1,4 +1,3 @@
-import { _ } from 'lodash';
 import queryString from 'qs';
 import BaseController from '../../utils/shared/BaseController';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
@@ -45,7 +44,7 @@ export default class CategoryController extends BaseController {
     this.products = new Products();
     this.customerReview = new CustomerReview();
     this.content = new Content();
-    this.customerReviewSwitch = _.get(CustomerReviewConfig,
+    this.customerReviewSwitch = this._get(CustomerReviewConfig,
       'KILLSWITCH.CATEGORY', false);
   }
 
@@ -58,7 +57,7 @@ export default class CategoryController extends BaseController {
    */
   async index(request, domain, otherData) {
     const data = this._parseCategory(otherData);
-    const blog = _.get(request, 'query.blog', '1') === '1';
+    const blog = this._get(request, 'query.blog', '1') === '1';
 
     let vehicle = {};
     let engineData = '';
@@ -96,14 +95,14 @@ export default class CategoryController extends BaseController {
       nodeName: 'categories',
     };
     let videoParam = topTier;
-    let categoryData = Promise.resolve([]);
+    let categoryData :any= Promise.resolve([]);
     let breadcrumbParams: object = { first_level_category: topTierName };
     let catHeader = 'Select Your Part Category';
     const vehicleObj = {};
 
-    if (!_.isEmpty(vehicle)) {
+    if (Object.keys(vehicle).length!=0) {
       const queryParam = ['year', 'make', 'model'];
-      _.each(queryParam, (vehVal) => {
+      queryParam.forEach((vehVal) => {
         if (vehicle[vehVal]) {
           vehicleObj[vehVal] = vehicle[vehVal];
         }
@@ -141,7 +140,7 @@ export default class CategoryController extends BaseController {
     }
 
     // For YMM
-    if (_.isEmpty(vehicle)) {
+    if (Object.keys(vehicle).length!=0) {
       return Promise.all(this._aggregatedCategoryByLevel(
         categoryData,
         passedValue,
@@ -164,12 +163,12 @@ export default class CategoryController extends BaseController {
         reviews,
         contents,
       ]) => Promise.resolve({
-        articles: _.get(contents, 'articles', {}),
-        summary: _.get(contents, 'summary', {}),
+        articles: this._get(contents, 'articles', {}),
+        summary: this._get(contents, 'summary', {}),
         meta: this._getMetas(
-          { ...metas, title: _.get(contents, 'metaTitle') || metas.title || '' },
+          { ...metas, title: this._get(contents, 'metaTitle') || metas.title || '' },
           passedValue,
-          _.get(contents, 'metaDesc') || metas.description || '',
+          this._get(contents, 'metaDesc') || metas.description || '',
         ),
         widgets,
         breadcrumbs,
@@ -177,9 +176,9 @@ export default class CategoryController extends BaseController {
         years,
         videos,
         blogs,
-        header: _.get(headers, 'page', null),
+        header: this._get(headers, 'page', null),
         headings: {
-          summary: _.get(headers, 'page', null),
+          summary: this._get(headers, 'page', null),
           categories: catHeader,
           articles: this.headings.get('ARTICLES'),
         },
@@ -209,9 +208,9 @@ export default class CategoryController extends BaseController {
       reviews,
       contents,
     ]) => Promise.resolve({
-      articles: _.get(contents, 'articles'),
-      summary: _.get(contents, 'summary'),
-      meta: this._getMetas(metas, passedValue, _.get(otherData, 'contents.pimcore_data.description', '')),
+      articles: this._get(contents, 'articles'),
+      summary: this._get(contents, 'summary'),
+      meta: this._getMetas(metas, passedValue, this._get(otherData, 'contents.pimcore_data.description', '')),
       widgets,
       breadcrumbs,
       vehicle,
@@ -219,9 +218,9 @@ export default class CategoryController extends BaseController {
       years,
       videos,
       blogs,
-      header: _.get(headers, 'page', null),
+      header: this._get(headers, 'page', null),
       headings: {
-        summary: _.get(headers, 'page', null),
+        summary: this._get(headers, 'page', null),
         categories: catHeader,
         articles: this.headings.articles(otherData.articles.header),
       },
@@ -244,9 +243,9 @@ export default class CategoryController extends BaseController {
 
     let propertyCount = 0;
     metas.tags.forEach((properties) => {
-      const value = _.get(properties, 'properties[0].value', '');
+      const value = this._get(properties, 'properties[0].value', '');
       if (value === 'description') {
-        _.set(metas, `tags[${propertyCount}].properties[1].value`, metaDescription);
+       metas.tags[propertyCount].properties[1].value= metaDescription;
       }
       propertyCount += 1;
     });
@@ -282,12 +281,12 @@ export default class CategoryController extends BaseController {
   async _parseCharacters(url) {
     let data = url;
     // Remove HTML
-    data = _.replace(data, /\.html/g, '');
+    data = data.replace( /\.html/g, '');
     // Convert -comma- to comma
-    data = _.replace(data, /-comma-/g, ',');
-    data = _.replace(data, /-and-/g, '&');
-    data = _.replace(data, /-dot-/g, '');
-    data = _.replace(data, /_/g, ' ');
+    data = data.replace(/-comma-/g, ',');
+    data = data.replace(/-and-/g, '&');
+    data = data.replace(/-dot-/g, '');
+    data = data.replace(/_/g, ' ');
 
     return data;
   }
@@ -324,7 +323,7 @@ export default class CategoryController extends BaseController {
     const products = this.products.setDomain(domain);
     const content = this.content.setDomain(domain);
     const attributes = this._parseCategory(otherData);
-    const pageType = _.get(otherData, 'page_type');
+    const pageType = this._get(otherData, 'page_type');
 
     // Determine Category Level
     let categoryLevel = WidgetsConfig.LEVEL1_CATEGORY_PAGE;
@@ -378,4 +377,19 @@ export default class CategoryController extends BaseController {
       contentPromise,
     ];
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

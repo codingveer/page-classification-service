@@ -1,6 +1,5 @@
-import _ from 'lodash';
-import { encodeToVLP } from '../core/helpers';
 
+import { encodeToVLP } from '../core/helpers';
 export default class VLPTransformer {
   /**
   * Convert the Object Params into a VLP valid format
@@ -11,12 +10,12 @@ export default class VLPTransformer {
   */
   convertToVLPFormat(params) {
     const urlItems = [];
-    const year = _.get(params, 'year', '');
-    const make = _.get(params, 'make', '');
-    const model = _.get(params, 'model', '');
-    const submodel = _.get(params, 'submodel', '');
-    const cylinders = _.get(params, 'cylinders', '');
-    const liter = _.get(params, 'liter', '');
+    const year = this._get(params, 'year', '');
+    const make = this._get(params, 'make', '');
+    const model = this._get(params, 'model', '');
+    const submodel = this._get(params, 'submodel', '');
+    const cylinders = this._get(params, 'cylinders', '');
+    const liter = this._get(params, 'liter', '');
 
     if (year !== '') {
       urlItems.push(encodeToVLP(year));
@@ -46,4 +45,19 @@ export default class VLPTransformer {
 
     return '';
   }
+
+  _get(object, path, defaultValue) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

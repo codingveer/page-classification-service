@@ -7,24 +7,21 @@ import {
   MOVED_PERMANENTLY,
   MOVED_TEMPORARILY,
 } from 'http-status-codes';
-import CacheInstance from '../shared/core/Cache';
 import SeoApiService from './SeoApiService';
 import TIMEOUTS from '../shared/configs/timeouts';
-import { urls, cache } from '../shared/configs/services';
+import { urls} from '../shared/configs/services';
 import PageTransformer from '../shared/transformers/PageTransformer';
 import { PageError } from '../shared/errors/classes/api';
 import Logger from '../shared/core/Logger';
 
 export default class Page extends SeoApiService {
 
-  cache: any;
   pageTransformer: PageTransformer;
   
   /** @interitdoc */
   constructor() {
     super();
 
-    this.cache = CacheInstance;
     this.pageTransformer = new PageTransformer();
   }
 
@@ -48,7 +45,6 @@ export default class Page extends SeoApiService {
     }
 
     const query = queryString.stringify(params, { encodeValuesOnly: true });
-    const cacheKey = `get_page_type_${this.cache.generateKey(JSON.stringify(params))}`;
 
     const fn = () => new Promise((resolve, reject) => {
       const url = `${this.baseUrl}${urls.PAGE_TYPE}`;
@@ -147,7 +143,6 @@ export default class Page extends SeoApiService {
           );
         });
     });
-
-    return this.cache.remember(cacheKey, cache.GET_PAGE_TYPE, fn);
+return fn()
   }
 }

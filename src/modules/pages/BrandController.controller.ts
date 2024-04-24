@@ -1,6 +1,3 @@
-import {
-  _, merge, get, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import { convertToUNBXDFormat, getUpdatedPricing } from '../../utils/shared/core/helpers';
 import BaseController from '../../utils/shared/BaseController';
@@ -88,10 +85,10 @@ export default class BrandController extends BaseController {
    */
   async index(request, domain, page) {
     const { query } = request;
-    const vehicle = _.get(query, 'vehicle', []);
-    const blog = _.get(query, 'blog', '1') === '1';
-    const isBrandStore = _.get(page, 'contents.pimcore_data.template', '') === '/content/cp_brandstore.php';
-    const brandName = _.get(page, 'attributes.brand.brand_name', '');
+    const vehicle = this._get(query, 'vehicle', []);
+    const blog = this._get(query, 'blog', '1') === '1';
+    const isBrandStore = this._get(page, 'contents.pimcore_data.template', '') === '/content/cp_brandstore.php';
+    const brandName = this._get(page, 'attributes.brand.brand_name', '');
 
     let headingsProduct = this.headings.products(page.attributes);
     let dualPartDisplay = false;
@@ -122,26 +119,26 @@ export default class BrandController extends BaseController {
         const fetchedShopByParts = relatedData.shopByParts;
 
         if (products && products.items && realtimePrice) {
-          _.each(products.items, (product, idx) => {
-            const id = _.get(product, 'id');
-            const pricing = _.get(product, 'pricing');
-            const newPricing = _.get(realtimePrice, id, {});
+          products.items.forEach((product, idx) => {
+            const id = this._get(product, 'id');
+            const pricing = this._get(product, 'pricing');
+            const newPricing = this._get(realtimePrice, id, {});
             const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-            _.set(products, `items[${idx}].pricing`, updatedPricing);
+            products.items[idx].pricing = updatedPricing;
           });
 
-          const updatedLowestPrice = this.products.getLowestPrice(_.get(products, 'items'), 'pricing.regularPrice');
-          _.set(products, 'lowestPrice', updatedLowestPrice);
+          const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+          products['lowestPrice'] = updatedLowestPrice;
         }
 
         return Promise.resolve({
           brandWidgets: contents.brandWidgets || [],
-          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type')),
-          summary: _.get(contents, 'summary', {}),
-          articles: this.articleTransformer.transform(_.get(contents, 'articles', {}), page.attributes, products, _.get(page, 'page_type')),
+          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, this._get(page, 'page_type')),
+          summary: this._get(contents, 'summary', {}),
+          articles: this.articleTransformer.transform(this._get(contents, 'articles', {}), page.attributes, products, this._get(page, 'page_type')),
           breadcrumbs,
-          header: _.get(headers, 'page', null),
+          header: this._get(headers, 'page', null),
           headings: {
             summary: headingsProduct,
             products: this.headings.get('PRODUCTS'),
@@ -152,7 +149,7 @@ export default class BrandController extends BaseController {
             reviews: this.headings.get('REVIEWS'),
           },
           meta: { ...meta, title: contents.metaTitle || meta.title || '' },
-          pageType: _.get(page, 'page_type'),
+          pageType: this._get(page, 'page_type'),
           products,
           dualPartDisplay,
           isBrandStore,
@@ -177,7 +174,7 @@ export default class BrandController extends BaseController {
       result.headings.products = headingsProduct;
     }
 
-    set(result, 'attributes', get(page, 'attributes'));
+    result['attributes']= this._get(page, 'attributes');
 
     const structuredData = this.structuredData.generate({
       BreadcrumbList: result.breadcrumbs,
@@ -186,7 +183,7 @@ export default class BrandController extends BaseController {
       _meta: result.meta,
     });
 
-    _.unset(result, 'ratings');
+    delete result.ratings;
     result["structuredData"] = structuredData;
 
     return result;
@@ -203,14 +200,14 @@ export default class BrandController extends BaseController {
    * @return {Array}
    */
   _aggregatedCall(domain, query, page, blog) {
-    const attributes = _.get(page, 'attributes');
-    const pageType = _.get(page, 'page_type');
+    const attributes = this._get(page, 'attributes');
+    const pageType = this._get(page, 'page_type');
 
     const breadCrumb = this.breadCrumb.setDomain(domain);
     const meta = this.meta.setDomain(domain);
     const widgets = this.widgets.setDomain(domain);
     const vehicles = this.vehicles.setDomain(domain);
-    const products = this.products.setDomain(domain);
+    const products:Products = this.products.setDomain(domain);
     const headings = this.headings.setDomain(domain);
     const structuredData = this.structuredData.setDomain(domain);
     const seo = this.seo.setDomain(domain);
@@ -219,7 +216,7 @@ export default class BrandController extends BaseController {
     const { blogs } = this;
     const { videos } = this;
     const widgetsKey = `${this.prefix}${this.pageType}`;
-    const brand = _.get(attributes, 'brand.brand_name') || '';
+    const brand = this._get(attributes, 'brand.brand_name') || '';
     const options = { brand };
     const seoBlogLimit = 3;
     const questions = this.questions.setDomain(domain);
@@ -239,12 +236,10 @@ export default class BrandController extends BaseController {
 
     const ratingPromise = productSearchPromise
       .then((productList: { productIds: [] }) => {
-        if (!_.has(productList, 'productIds')) {
+        if (!('productIds' in productList)) {
           return null;
         }
-
-        const productIds = merge([], productList.productIds);
-
+        const productIds = [...productList.productIds];
         return structuredData.getRatings(productIds);
       });
 
@@ -261,7 +256,7 @@ export default class BrandController extends BaseController {
       });
 
 
-    const brandKey = _.get(attributes, 'brand.brand') || '';
+    const brandKey = this._get(attributes, 'brand.brand') || '';
     const yearPromise = vehicles.elsYears();
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
@@ -271,7 +266,7 @@ export default class BrandController extends BaseController {
     };
     const relatedDataPromise = this.seo.getRelatedData(pageType, relatedDataParams)
       .catch(compositeErrorHandler);
-    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const pimcoreData = this._get(page, 'contents.pimcore_data', {});
     const blogPosts = blog
 
       ? blogs.getPostViaTags(
@@ -297,13 +292,13 @@ export default class BrandController extends BaseController {
       }) : undefined;
 
     return [
-      widgets.getByPage(_.get(this.widgetsConfig, widgetsKey, '')),
-      breadCrumb.getByPage(_.get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
+      widgets.getByPage(this._get(this.widgetsConfig, widgetsKey, '')),
+      breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
       productSearchPromise.catch(compositeErrorHandler),
       rtpiPromise.catch(compositeErrorHandler),
       yearPromise.catch(compositeErrorHandler),
       meta.getByPage(
-        _.get(this.metasConfig, this.pageType),
+        this._get(this.metasConfig, this.pageType),
         options,
         pimcoreData,
       ).catch(compositeErrorHandler),
@@ -318,4 +313,19 @@ export default class BrandController extends BaseController {
       popularProducts,
     ];
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

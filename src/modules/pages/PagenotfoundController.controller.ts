@@ -1,6 +1,3 @@
-import {
-  merge, get, _, indexOf, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Vehicle from '../../utils/shared/Vehicle';

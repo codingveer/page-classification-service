@@ -2,18 +2,16 @@ import { _ } from 'lodash';
 import queryString from 'qs';
 import SeoApiService from './SeoApiService';
 import TIMEOUTS from '../shared/configs/timeouts';
-import { urls, cache } from '../shared/configs/services';
+import { urls} from '../shared/configs/services';
 import operationKeys from '../shared/configs/services/operation-keys';
 import CatalogTransformer from '../shared/transformers/CatalogTransformer';
-import CacheInstance from '../shared/core/Cache';
+
 
 export default class Catalog extends SeoApiService {
 
   catalogTransformer: CatalogTransformer;
   declare http: any;
-  cache: any;
-
-
+ 
   /** @inheritdoc */
   constructor() {
     super();
@@ -21,7 +19,7 @@ export default class Catalog extends SeoApiService {
     this.catalogTransformer = new CatalogTransformer();
     // @ts-ignore
     this.http = this._getClient(TIMEOUTS.CATALOG_2);
-    this.cache = CacheInstance;
+    
   }
 
   /**
@@ -42,8 +40,7 @@ export default class Catalog extends SeoApiService {
         .then(result => resolve(result))
         .catch(error => reject(error));
     });
-
-    return this.cache.remember(`els_all_${pageType}`, cache.GET_TOP_40_PARTS, fn);
+    return fn()
   }
 
   /**
@@ -123,9 +120,7 @@ export default class Catalog extends SeoApiService {
         vehicleFitments: _.get(result, 'vehicle_fitments', null),
         totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
       }));
-
-    const cacheKey = `get_els_fitment_${this.cache.generateKey(JSON.stringify(requestParams))}`;
-
-    return this.cache.remember(cacheKey, cache.GET_CATEGORIES, fn);
+     return fn()
+  
   }
 }

@@ -1,4 +1,3 @@
-import { _, merge, set } from 'lodash';
 import nr from 'newrelic';
 import Page from '../../utils/shared/Page';
 import BrandController from './BrandController.controller';
@@ -48,10 +47,10 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
     const baseController=new BaseController()
     const domain = baseController.getDomain(request);
   
-    const uri = _.get(request.query, 'uri', '');
-    const tid = _.get(request.query, 'TID', _.get(request.query, 'tid'));
+    const uri = _get(request.query, 'uri', '');
+    const tid = _get(request.query, 'TID', _get(request.query, 'tid'));
   
-    let pages:{status?,status_code,attributes?};
+    let pages:{status?,status_code?,attributes?};
     let result; 
     try {
       pages = await _getPageTypeData(domain, uri, tid);
@@ -64,17 +63,17 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
     switch (responseCode) {
       case 301:
       case 302:
-        _.set(reply, 'page', pages);
-        _.set(pages, 'page_type', 'page_redirect');
+        reply['page'] =pages;
+        pages['page_type']= 'page_redirect';
         break;
       case 404:
-        _.set(pages, 'page_type', 'page_notfound');
+        pages['page_type']= 'page_notfound';
         break;
       case 200:
       default:
     }
   
-    let pageType = _.get(pages, 'page_type', '');
+    let pageType = _get(pages, 'page_type', '');
     let transaction = pageType;
   
     try {
@@ -131,7 +130,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
         case 'ymms_pla_sku_pla':
           result = await PdpController.index(request, domain,pages);
   
-          if (!_.isUndefined(result.error)) {
+          if (typeof result.error != 'undefined') {
             result = await pageNotFound.index(request, reply);
           }
   
@@ -148,12 +147,12 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
         nr.setTransactionName(`/v1/pages/${transaction}`);
       }
   
-      _.set(result, 'selectedAttributes', _getSelectedAttributes(pages.attributes, request.query));
-      _.set(result, 'headings.page', _.get(result, 'header', ''));
-      _.set(result, 'pageType', _.get(Config, pageType, ''));
+      result['selectedAttributes']= await _getSelectedAttributes(pages.attributes, request.query);
+      result['headings.page']= _get(result, 'header', '');
+      result['pageType']= _get(Config, pageType, '');
   
       if (_addCanonicalUri(result, request.query, tid)) {
-        _.set(result, 'canonicalUri', uri);
+        result['canonicalUri']= uri;
       }
   
       return reply.code(200).send({data:result});
@@ -177,33 +176,33 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
 
   const _getSelectedAttributes=async(attributes, queryParams)=> {
     const selectedAttributes:{make?,model?,brand?,year?,sku?}={};
-    const vehicleParams = merge({}, queryParams.vehicle);
+    const vehicleParams = {...{}, ...queryParams.vehicle};
 
     if ('make' in attributes || 'make' in vehicleParams) {
-      selectedAttributes.make = _.get(attributes, 'make.make_name',
-        _.get(attributes, 'make.makeName',
-          _.get(vehicleParams, 'make', '')));
+      selectedAttributes.make = _get(attributes, 'make.make_name',
+        _get(attributes, 'make.makeName',
+          _get(vehicleParams, 'make', '')));
     }
 
     if ('model' in attributes || 'model' in vehicleParams) {
-      selectedAttributes.model = _.get(attributes, 'model.model_name',
-        _.get(attributes, 'model.modelName',
-          _.get(vehicleParams, 'model', '')));
+      selectedAttributes.model = _get(attributes, 'model.model_name',
+        _get(attributes, 'model.modelName',
+          _get(vehicleParams, 'model', '')));
     }
 
     if ('year' in attributes || 'year' in vehicleParams) {
-      selectedAttributes.year = _.get(attributes, 'year.year',
-        _.get(vehicleParams, 'year', ''));
+      selectedAttributes.year = _get(attributes, 'year.year',
+        _get(vehicleParams, 'year', ''));
     }
 
     if ('brand' in attributes || 'brand' in vehicleParams) {
-      selectedAttributes.brand = _.get(attributes, 'brand.brand_name',
-        _.get(attributes, 'brand.brandName',
-          _.get(vehicleParams, 'brand', '')));
+      selectedAttributes.brand = _get(attributes, 'brand.brand_name',
+        _get(attributes, 'brand.brandName',
+          _get(vehicleParams, 'brand', '')));
     }
 
     if ('sku' in attributes) {
-      selectedAttributes.sku = _.get(attributes, 'sku.sku', '');
+      selectedAttributes.sku = _get(attributes, 'sku.sku', '');
     }
 
     return selectedAttributes;
@@ -228,4 +227,19 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
 
     return 'first_level_category';
   }
+
+  const _get=(object, path, defaultValue?)=> {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
  export default PagesController;

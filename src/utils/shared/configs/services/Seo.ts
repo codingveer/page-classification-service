@@ -1,9 +1,8 @@
 import queryString from 'qs';
-import CacheInstance from '../../core/Cache';
 import TIMEOUTS from '../../configs/timeouts';
 import SeoApiService from './SeoApiService';
 import urls from '../../configs/services/urls';
-import { operationKeys, cache } from '../../../../utils/shared/configs/services';
+import { operationKeys} from '../../../../utils/shared/configs/services';
 import VehicleTransformer from '../../transformers/VehicleTransformer';
 import BrandTransformer from '../../transformers/BrandTransformer';
 import SeoTransformer from '../../transformers/SeoTransformer';
@@ -11,7 +10,6 @@ import CategoryTransformer from '../../transformers/CategoryTransformer';
 import Vehicle from './Vehicle';
 
 export default class Seo extends SeoApiService {
-  cache:any
   vehicleTransformer: VehicleTransformer;
   brandsTransformer: BrandTransformer;
   seoTransformer: SeoTransformer;
@@ -21,8 +19,6 @@ export default class Seo extends SeoApiService {
   /** @interitdoc */
   constructor() {
     super();
-
-    this.cache = CacheInstance;
     this.vehicleTransformer = new VehicleTransformer();
     this.brandsTransformer = new BrandTransformer();
     this.seoTransformer = new SeoTransformer();
@@ -94,8 +90,7 @@ export default class Seo extends SeoApiService {
         .then(result => resolve(result))
         .catch(error => reject(error));
     });
-
-    return this.cache.remember('get_static_data_content', cache.GET_STATIC_CONTENT, fn);
+    return fn()
   }
 
   /**
@@ -222,11 +217,8 @@ export default class Seo extends SeoApiService {
         throw error;
       });
 
-    const cacheKey = `els_get_seo_related_data_${this.cache.generateKey(
-      `${pageType}${JSON.stringify(requestParams)}`,
-    )}`;
-
-    return this.cache.remember(cacheKey, cache.GET_LISTING_DATA, fn);
+    return fn()
+  
   }
 
   transformShopByModels(shopBYmodels, featuredModels) {

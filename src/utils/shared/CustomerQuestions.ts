@@ -3,10 +3,8 @@ import { stringify } from 'qs';
 import { EXPECTATION_FAILED } from 'http-status-codes';
 // import allSettled from 'promise.allsettled';
 import ApiService from './ApiService';
-import { turnto as reviewCaching } from './core/Cache';
-import config from './configs/cache';
 import timeouts from './configs/timeouts';
-import { urls, turnto, cache } from './configs/services';
+import { urls, turnto } from './configs/services';
 import CustomerQuestionsTransformer from './transformers/CustomerQuestionsTransformer';
 import { killSwitch } from './configs/services/questions';
 import { CustomerQuestionsError } from '../shared/errors/CustomerQuestionsError';
@@ -15,17 +13,10 @@ import { compositeErrorHandler } from './errors/handlers';
 
 export default class CustomerQuestions extends ApiService {
   transformer: CustomerQuestionsTransformer;
-  cache:any
   constructor() {
     super();
-    this.cache = reviewCaching;
     this.http = this._getClient(timeouts.TURNTO);
     this.transformer = new CustomerQuestionsTransformer();
-
-    if (get(config, 'driver') !== 'null') {
-      this.cache.setClient('reviews');
-      this.cache.setPrefix(get(config, 'clients.reviews.prefix'));
-    }
   }
 
   /**
@@ -68,8 +59,7 @@ export default class CustomerQuestions extends ApiService {
           ),
         ));
     });
-
-    return this.cache.remember(key, cache.TURNTO, fn);
+    return fn()
   }
 
   /**

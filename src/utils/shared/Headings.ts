@@ -6,17 +6,16 @@ import ApiService from './ApiService';
 import TIMEOUTS from './configs/timeouts';
 import { headings, killSwitch } from './configs/services/headings';
 import { isFalsy } from './core/helpers';
-import { cache, urls } from './configs/services';
-import CacheInstance from './core/Cache';
+import {  urls } from './configs/services';
+
 
 export default class Headings extends ApiService {
   /** @inheritdoc */
-  cache:any
+
   config: object;
   constructor() {
     super();
 
-    this.cache = CacheInstance;
     this.config = headings;
   }
 
@@ -132,9 +131,7 @@ export default class Headings extends ApiService {
         .catch(error => reject(error));
     });
 
-    const cacheKey = this.cache.generateKey(JSON.stringify({ params }));
-
-    return this.cache.remember(`get_page_header_${pageType}_${cacheKey}`, cache.GET_PAGE_HEADER, fn);
+    return fn()
   }
 
   /**

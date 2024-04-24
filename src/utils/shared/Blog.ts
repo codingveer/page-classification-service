@@ -1,9 +1,7 @@
 import _ from 'lodash';
 import { EXPECTATION_FAILED } from 'http-status-codes';
-import CacheInstance from '../shared/core/Cache';
 import TIMEOUTS from '../shared/configs/timeouts';
 import BlogTransformer from './transformers/BlogTransformer';
-import { cache } from '../shared/configs/services';
 import ApiService from './ApiService';
 import { template as TEMPLATES, killSwitch as KILLSWITCH, config } from '../shared/configs/services/blog';
 import BlogsError  from '../shared/errors/classes/api/BlogsError';
@@ -12,7 +10,6 @@ import BlogsError  from '../shared/errors/classes/api/BlogsError';
 export default class Blog extends ApiService {
   transformer: BlogTransformer;
   pageType: string;
-  cache:any;
   exclude: string[];
   thumbWidth: any;
   thumbHeight: any;
@@ -26,7 +23,6 @@ export default class Blog extends ApiService {
     this.http = this._getClient(TIMEOUTS.BLOGS);
     this.http.defaults.headers.common['User-Agent'] = 'Nexus-Composite-Service';
     this.transformer = new BlogTransformer();
-    this.cache = CacheInstance;
     this.pageType = '';
     this.exclude = ['first_level_category', 'second_level_category'];
   }
@@ -96,8 +92,8 @@ export default class Blog extends ApiService {
           ),
         ));
     });
-
-    return this.cache.remember(`get_posts_${numberOfPosts}_${this.cache.generateKey(suffix)}`, cache.GET_POSTS, fn);
+    return fn()
+    
   }
 
   /**
@@ -180,8 +176,7 @@ export default class Blog extends ApiService {
           ),
         ));
     });
-
-    return this.cache.remember(`get_tags_${this.cache.generateKey(suffix)}`, cache.GET_POSTS, fn);
+    return fn()
   }
 
   /**
@@ -202,11 +197,11 @@ export default class Blog extends ApiService {
     const self = this;
 
     const fn = () => new Promise(async (resolve) => {
-      let postCollection = [];
+      let postCollection:any = [];
       const template = self.setTemplate(pageType);
       const templateCollection = self.extractTemplate(template);
       const wordPressTags = self.createWordPressTags(templateCollection, tags);
-      let tagCollection = [];
+      let tagCollection:any = [];
       let posts = [];
 
       try {
@@ -232,8 +227,7 @@ export default class Blog extends ApiService {
       }
     });
 
-    const suffix = _.join(Object.entries(tags).map(a => a.join('_')), '_');
-
-    return this.cache.remember(`get_posts_via_tags_${limit}_${this.cache.generateKey(suffix)}`, cache.GET_POSTS, fn);
+    return fn()
+  
   }
 }

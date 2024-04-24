@@ -3,26 +3,18 @@ import {
 } from 'lodash';
 import { stringify } from 'qs';
 import ApiService from './ApiService';
-import { turnto as reviewCaching } from './core/Cache';
-import config from './configs/cache';
 import timeouts from './configs/timeouts';
-import { urls, turnto, cache } from './configs/services';
+import { urls, turnto } from './configs/services';
 import CustomerReviewTransformer from './transformers/CustomerReviewTransformer';
 
 export default class CustomerReview extends ApiService {
   transformer: CustomerReviewTransformer;
-  cache:any;
+
   /** @inheritdoc */
   constructor() {
     super();
-    this.cache = reviewCaching;
     this.http = this._getClient(timeouts.TURNTO);
     this.transformer = new CustomerReviewTransformer();
-
-    if (get(config, 'driver') !== 'null') {
-      this.cache.setClient('reviews');
-      this.cache.setPrefix(get(config, 'clients.reviews.prefix'));
-    }
   }
 
   /**
@@ -66,8 +58,7 @@ export default class CustomerReview extends ApiService {
         })
         .catch(error => reject(error));
     });
-
-    return this.cache.remember(key, cache.TURNTO, fn);
+    return fn()
   }
 
   /**
@@ -100,8 +91,7 @@ export default class CustomerReview extends ApiService {
         })
         .catch(error => reject(error));
     });
-
-    return this.cache.remember(key, cache.TURNTO, fn);
+    return fn()
   }
 
   /**

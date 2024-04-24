@@ -2,9 +2,8 @@ import queryString from 'qs';
 import _ from 'lodash';
 import { INTERNAL_SERVER_ERROR, NOT_FOUND } from 'http-status-codes';
 import ApiService from './ApiService';
-import CacheInstance from './core/Cache';
 import Logger from './core/Logger';
-import { urls, cache } from './configs/services';
+import { urls } from './configs/services';
 import { killSwitch } from './configs/services/content';
 import operationKeys from './configs/services/operation-keys';
 import ContentTransformer from './transformers/ContentTransformer';
@@ -12,7 +11,7 @@ import { ContentError } from './errors/classes/api';
 import { config } from './configs/services/articles/index';
 
 export default class Content extends ApiService {
-  cache:any
+
   transformer: ContentTransformer;
   /**
    * Create service instance.
@@ -20,7 +19,6 @@ export default class Content extends ApiService {
   constructor() {
     super();
 
-    this.cache = CacheInstance;
     this.transformer = new ContentTransformer();
   }
 
@@ -82,13 +80,11 @@ export default class Content extends ApiService {
     const entities = _.trim(uri, '/').split('/').join('~');
     const path = `/${domain}/${pageType}/${entities}`;
     const params = { source: 'doc', path };
-    const cacheKey = `get_articles_${JSON.stringify(params)}`;
-
     const url = this.baseUrl + urls.SEO_CONTENTS;
     const query = queryString.stringify(params);
     const opts = { headers: this.headers };
 
-    const fn = () => new Promise((resolve, reject) => {
+    const fn:any = () => new Promise((resolve, reject) => {
       this.http.get(`${url}?${query}`, opts)
         .then((response) => {
           const data = _.get(response, 'data.results.data', null);
@@ -132,8 +128,8 @@ export default class Content extends ApiService {
         .catch(error => reject(error));
     });
 
-    return this.cache
-      .remember(cacheKey, this.cache.GET_CONTENTS, fn)
+    return fn()
+ 
       .catch((error) => {
         const message = error.message || 'Unable to process the request.';
         const details = { url, query, opts };

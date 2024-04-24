@@ -1,6 +1,3 @@
-import {
-  _, merge, get, set,
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import { convertToUNBXDFormat, getUpdatedPricing } from '../../utils/shared/core/helpers';
 import BaseController from '../../utils/shared/BaseController';
@@ -75,8 +72,8 @@ export default class PartController extends BaseController {
    */
   async index(request, domain, page) {
     const { query } = request;
-    const vehicle = _.get(query, 'vehicle', []);
-    const blog = _.get(query, 'blog', '1') === '1';
+    const vehicle = this._get(query, 'vehicle', []);
+    const blog = this._get(query, 'blog', '1') === '1';
 
     const result = await Promise.all(this._aggregatedCall(
       domain,
@@ -107,35 +104,35 @@ export default class PartController extends BaseController {
 
 
         if (products && products.items && realtimePrice) {
-          _.each(products.items, (product, idx) => {
-            const id = _.get(product, 'id');
-            const pricing = _.get(product, 'pricing');
-            const newPricing = _.get(realtimePrice, id, {});
+          products.items.forEach( (product, idx) => {
+            const id = this._get(product, 'id');
+            const pricing = this._get(product, 'pricing');
+            const newPricing = this._get(realtimePrice, id, {});
             const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-            _.set(products, `items[${idx}].pricing`, updatedPricing);
+            products.items[idx].pricing= updatedPricing;
           });
 
-          const updatedLowestPrice = this.products.getLowestPrice(_.get(products, 'items'), 'pricing.regularPrice');
-          _.set(products, 'lowestPrice', updatedLowestPrice);
+          const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+          products['lowestPrice']= updatedLowestPrice;
         }
 
         return Promise.resolve({
-          summary: get(contents, 'summary', {}),
-          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type'), 0, products),
+          summary: this._get(contents, 'summary', {}),
+          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, this._get(page, 'page_type'), 0, products),
           articles: this.articleTransformer.transform(
-            get(contents, 'articles', {}),
+            this._get(contents, 'articles', {}),
             page.attributes,
-            products, _.get(page, 'page_type'),
-            get(query, 'currentpage', 1),
+            products, this._get(page, 'page_type'),
+            this._get(query, 'currentpage', 1),
           ),
           breadcrumbs,
-          header: get(headers, 'page', null),
+          header: this._get(headers, 'page', null),
           headings: {
             summary: this.headings.products(page.attributes),
             products: this.headings.get('PRODUCTS'),
             articles: this.headings.getcompiled('ARTICLES_PARTIAL',
-              { subject: _.get(page, 'attributes.part.part_name', '') }),
+              { subject: this._get(page, 'attributes.part.part_name', '') }),
             shopByBrands: this.headings.get('SHOP_BY_BRANDS'),
             videos: VideosConfig.heading,
             reviews: this.headings.get('REVIEWS'),
@@ -168,15 +165,15 @@ export default class PartController extends BaseController {
       _meta: result.meta,
     });
 
-    const metaTitle = _.get(result, 'meta.title', '');
+    const metaTitle = this._get(result, 'meta.title', '');
 
     if (metaTitle !== '') {
-      const lowestPrice = _.get(result, 'products.lowestPrice', 0);
+      const lowestPrice = this._get(result, 'products.lowestPrice', 0);
       result.meta.title = this.meta.transformTitle(metaTitle, page, lowestPrice);
     }
-    set(result, 'attributes', get(page, 'attributes'));
+    result['attributes']= this._get(page, 'attributes');
 
-    _.unset(result, 'ratings');
+   delete result.ratings;
     result["structuredData"] = structuredData;
 
     return result;
@@ -193,8 +190,8 @@ export default class PartController extends BaseController {
    * @return {Array}
    */
   _aggregatedCall(domain, query, page, blog) {
-    const attributes = get(page, 'attributes');
-    const pageType = get(page, 'page_type');
+    const attributes = this._get(page, 'attributes');
+    const pageType = this._get(page, 'page_type');
 
     const vehicles = this.vehicles.setDomain(domain);
     const widgets = this.widgets.setDomain(domain);
@@ -209,7 +206,7 @@ export default class PartController extends BaseController {
     const questions = this.questions.setDomain(domain);
 
     const { videos } = this;
-    const pageAttributes = merge({}, attributes);
+    const pageAttributes = {...{}, ...attributes};
     pageAttributes.part.part_name = encodeURIComponent(pageAttributes.part.part_name);
 
     const params = {
@@ -230,10 +227,10 @@ export default class PartController extends BaseController {
 
     const ratingPromise = productSearchPromise
       .then((productList:{productIds:[]}) => {
-        if (!_.has(productList, 'productIds')) {
+        if (!( 'productIds' in productList)) {
           return null;
         }
-        const productIds = merge([], productList.productIds);
+        const productIds = [...[], ...productList.productIds];
 
         return structuredData.getRatings(productIds);
       });
@@ -248,7 +245,7 @@ export default class PartController extends BaseController {
         return this.customerReview.getReviews(productList, pageType, query.uri, 1, false);
       });
 
-    const partKey = _.get(attributes, 'part.part') || '';
+    const partKey = this._get(attributes, 'part.part') || '';
 
     const yearPromise = vehicles.elsYears();
 
@@ -257,7 +254,7 @@ export default class PartController extends BaseController {
     };
     const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
       .catch(compositeErrorHandler);
-    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const pimcoreData = this._get(page, 'contents.pimcore_data', {});
     const blogPosts = blog
       ? this.blogs.getPostViaTags({ part: partKey }, pageType).catch(compositeErrorHandler)
       : undefined;
@@ -272,8 +269,8 @@ export default class PartController extends BaseController {
         if (!productList || (Array.isArray(items) && items.length < 1)) {
           return null;
         }
-        const topLevel = _.get(items, '[0].topLevelCategory', '');
-        const secondLevel = _.get(items, '[0].category', '');
+        const topLevel = this._get(items, '[0].topLevelCategory', '');
+        const secondLevel = this._get(items, '[0].category', '');
 
         const levelParam = { topLevel, secondLevel };
         const elsPartcategoriesParam = queryString.stringify(
@@ -320,4 +317,19 @@ export default class PartController extends BaseController {
       popularProducts,
     ];
   }
+
+   _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

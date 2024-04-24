@@ -1,6 +1,3 @@
-import {
-  merge, get, _, indexOf, set,filter
-} from 'lodash';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
@@ -73,13 +70,13 @@ export default class MakeModelController extends BaseController {
    */
   async index(request, domain, page) {
     const { query } = request;
-    const vehicle = _.get(query, 'vehicle', []);
-    const blog = _.get(query, 'blog', '1') === '1';
-    const make = get(page, 'attributes.make.make_name', '');
-    const model = get(page, 'attributes.model.model_name', '');
+    const vehicle = this._get(query, 'vehicle', []);
+    const blog = this._get(query, 'blog', '1') === '1';
+    const make = this._get(page, 'attributes.make.make_name', '');
+    const model = this._get(page, 'attributes.model.model_name', '');
     const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
     let topModels = JSON.parse(rawdata);
-    const makeModels = _.filter(topModels, { make, model }) || [];
+    const makeModels = topModels.filter(model => model.make === make) || [];
 
     const result = await Promise.all(this._aggregatedCall(domain, query, page, blog))
       .then(([
@@ -104,27 +101,27 @@ export default class MakeModelController extends BaseController {
 
 
         if (products && products.items && realtimePrice) {
-          _.each(products.items, (product, idx) => {
-            const id = _.get(product, 'id');
-            const pricing = _.get(product, 'pricing');
-            const newPricing = _.get(realtimePrice, id, {});
+          products.items.forEach( (product, idx) => {
+            const id = this._get(product, 'id');
+            const pricing = this._get(product, 'pricing');
+            const newPricing = this._get(realtimePrice, id, {});
             const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-            _.set(products, `items[${idx}].pricing`, updatedPricing);
+            products.items[idx].pricing= updatedPricing;
           });
 
-          const updatedLowestPrice = this.products.getLowestPrice(_.get(products, 'items'), 'pricing.regularPrice');
-          _.set(products, 'lowestPrice', updatedLowestPrice);
+          const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+          products['lowestPrice']= updatedLowestPrice;
         }
 
         return Promise.resolve({
-          articles: _.get(contents, 'articles', {}),
-          summary: _.get(contents, 'summary', {}),
-          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, _.get(page, 'page_type'), 0, [], makeModels),
+          articles: this._get(contents, 'articles', {}),
+          summary: this._get(contents, 'summary', {}),
+          heroshot: this.articleTransformer._getHeroshotBanner(page.attributes, this._get(page, 'page_type'), 0, [], makeModels),
           breadcrumbs,
           header: 'Select Your Vehicle Part',
           headings: {
-            summary: this.headings.topParts(get(headers, 'page', null)),
+            summary: this.headings.topParts(this._get(headers, 'page', null)),
             products: this.headings.get('PRODUCTS'),
             articles: this.headings.getcompiled('ARTICLES_PARTIAL',
               { subject: `${make} ${model}` }, 'Parts'),
@@ -142,8 +139,7 @@ export default class MakeModelController extends BaseController {
           ratings,
           reviews: this.customerReview.postFormatter(reviews, vehicle),
           blogs,
-          shopByYears: filter(
-            this.seo.transformShopByYears(shopByYears, make, model),
+          shopByYears: this.seo.transformShopByYears(shopByYears, make, model).filter(
             item => parseInt(item.text) > 1984,
           ),
           questions,
@@ -158,15 +154,14 @@ export default class MakeModelController extends BaseController {
       _meta: result.meta,
     });
 
-    _.unset(result, 'ratings');
+    delete result.ratings;
     result["structuredData"] = structuredData;
 
-    if (indexOf(PrunedMakes, make) > -1) {
-      _.set(result, 'canonicalUri', '');
+    if (PrunedMakes.includes(make)) {
+      result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }
-    set(result, 'attributes', get(page, 'attributes'));
-
+    result['attributes'] = this._get(page, 'attributes');
     return result;
   }
 
@@ -182,8 +177,8 @@ export default class MakeModelController extends BaseController {
    * @return {Array}
    */
   _aggregatedCall(domain, query, page, blog) {
-    const attributes = get(page, 'attributes');
-    const pageType = get(page, 'page_type');
+    const attributes = this._get(page, 'attributes');
+    const pageType = this._get(page, 'page_type');
 
     const breadCrumb = this.breadCrumb.setDomain(domain);
     const vehicles = this.vehicles.setDomain(domain);
@@ -197,7 +192,7 @@ export default class MakeModelController extends BaseController {
 
     const { videos } = this;
     const paramQuery = query;
-    const pageAttributes = merge({}, attributes);
+    const pageAttributes = { ...{}, ...attributes };
 
     const requestDataAttribute = {
       prm1: pageAttributes.make.make,
@@ -211,7 +206,7 @@ export default class MakeModelController extends BaseController {
     };
 
     delete paramQuery.vehicle;
-    paramQuery.filters = merge({ universal: false }, paramQuery.filters);
+    paramQuery.filters = { universal: false, ...paramQuery.filters };
     const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
     unbxdParams.seo = true;
     const productSearchPromise = products.elsSearch(unbxdParams);
@@ -227,11 +222,11 @@ export default class MakeModelController extends BaseController {
 
     const ratingPromise = productSearchPromise
       .then((productList:{productIds:[]}) => {
-        if (!_.has(productList, 'productIds')) {
+        if (!( 'productIds' in productList)) {
           return null;
         }
 
-        const productIds = merge([], productList.productIds);
+        const productIds = [...productList.productIds];
 
         return structuredData.getRatings(productIds);
       });
@@ -247,8 +242,8 @@ export default class MakeModelController extends BaseController {
         return this.customerReview.getReviews(productList, pageType, query.uri, 1, false);
       });
 
-    const makeKey = _.get(attributes, 'make.make') || '';
-    const modelKey = _.get(attributes, 'model.model') || '';
+    const makeKey = this._get(attributes, 'make.make') || '';
+    const modelKey = this._get(attributes, 'model.model') || '';
     const yearsPromise = vehicles.elsYears();
 
     const relatedDataParams = {
@@ -265,7 +260,7 @@ export default class MakeModelController extends BaseController {
     }).then(result => result)
       .catch(compositeErrorHandler);
 
-    const pimcoreData = _.get(page, 'contents.pimcore_data', {});
+    const pimcoreData = this._get(page, 'contents.pimcore_data', {});
     const blogPosts = blog
       ? this.blogs.getPostViaTags(
         { make: makeKey, model: modelKey }, pageType,
@@ -311,4 +306,19 @@ export default class MakeModelController extends BaseController {
       popularProducts,
     ];
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

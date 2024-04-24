@@ -1,19 +1,15 @@
 import { get } from 'lodash';
 import { NOT_FOUND, EXPECTATION_FAILED } from 'http-status-codes';
 import ApiService from './ApiService';
-import CacheInstance from './core/Cache';
 import urls from './configs/services/urls';
-import {cache } from './configs/services';
 import TIMEOUTS from './configs/timeouts';
 import { RepairToolsError } from './errors/classes/api';
 
 export default class ProductTools extends ApiService {
-  cache:any
+
   /** @inheritdoc */
   constructor() {
     super();
-
-    this.cache = CacheInstance;
   }
 
   /**
@@ -23,12 +19,8 @@ export default class ProductTools extends ApiService {
    * @returns {Array<Promise>}
    */
   getRepairToolsDetails(productId,abRepairTools?) {
-    const key = `get_repair_tools_${this.cache.generateKey(productId)}`;
-
-    return this.cache.remember(
-      key,
-      cache.PRODUCT_TOOL_DATA,
-      () => new Promise((resolve, reject) => {
+  
+    return () => new Promise((resolve, reject) => {
         const url = `${this.baseUrl}${urls.REPAIR_TOOLS}/${productId}/tools`;
 
         this.http.get(url, {
@@ -58,7 +50,6 @@ export default class ProductTools extends ApiService {
               { url },
             ),
           ));
-      }),
-    );
+      })
   }
 }

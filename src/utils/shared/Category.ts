@@ -2,22 +2,19 @@ import _ from 'lodash';
 import queryString from 'qs';
 import ApiService from './ApiService';
 import TIMEOUTS from './configs/timeouts';
-import { urls, cache } from './configs/services';
+import { urls,  } from './configs/services';
 import operationKeys from './configs/services/operation-keys';
 import CategoryTransformer from './transformers/CategoryTransformer';
-import CacheInstance from './core/Cache';
 import Seo from './Seo';
 
 export default class Category extends ApiService {
   transformer: CategoryTransformer;
-  cache: any
   seo: Seo;
   /** @inheritdoc */
   constructor() {
     super();
 
     this.transformer = new CategoryTransformer();
-    this.cache = CacheInstance;
     this.seo = new Seo();
     this.http = this._getClient(TIMEOUTS.CATALOG_2);
   }
@@ -30,12 +27,12 @@ export default class Category extends ApiService {
   getElsCategory(query = '', transformType = 'elsNavCategories') {
     const key = `${query}_${transformType}`;
 
-    return this.cache.remember(`get_${this.cache.generateKey(key)}`, cache.GET_CATEGORIES, () => this._getELS(
+    return this._getELS(
       this.elasticUrl,
       urls.ELS_PART_CATEGORIES,
       query,
       this._transformerWithImage(this.transformer, transformType),
-    ));
+    );
   }
 
   _arrangeCategories(categories, categoryList) {
