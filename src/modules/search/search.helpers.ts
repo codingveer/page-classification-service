@@ -19,19 +19,22 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
         allUniversal = isUniversal || false;
         const price = item.data?.price || 0
         const pricing = getPricingDetails(item.data?.pricing, price)
+        const brand = item?.data?.brand || ''
+        const sku = String(item?.data?.sku) || ''
+        const productUri = formatProductUri(vehicle, brand, part, sku) 
 
         productIds.push(item?.data?.id)
         formattedResponse.push({
             id: item?.data?.id,
             productImageUrl: item?.data?.image_url,
             skuTitle: item?.value,
-            productUri: item.data?.url,
+            productUri,
             topLevelCategory: groupIds[0].split('-').join(" "),
             category: groupIds[1].split('-').join(" "),
             subCategory: groupIds[2].split('-').join(" "),
             part,
-            sku: item?.data?.sku || '',
-            brand: item?.data?.brand || '',
+            sku,
+            brand,
             mfrNumber: item?.data?.mfrNumber || '',
             isUniversal,
             pricing,
@@ -323,8 +326,8 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
     const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : ''}${vehicle.cylinders && vehicle.cylinders ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : ''}`;
+        `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
+        `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
 
     return { fitment: [fitment, 'universal'] };
 }
@@ -351,7 +354,7 @@ const formatRefinements = (refinements: FacetType) => {
 
     Object.keys(refinements).forEach((key: string) => {
         let formattedKey = key
-        switch(key) {
+        switch (key) {
             case 'brand':
                 formattedKey = 'Brand';
                 break;
@@ -359,13 +362,93 @@ const formatRefinements = (refinements: FacetType) => {
                 formattedKey = 'Part';
                 break;
             default:
-                formattedKey = key;               
+                formattedKey = key;
         }
 
         formattedRefinements[formattedKey] = refinements[key].split("_").join(" ")
     })
 
     return formattedRefinements
+}
+
+const seoEncode = (content: string = ""): string => {
+    let str: string = content.toString().trim().toLowerCase();
+
+    str = str.replace(/l-r/g, "l-and-r");
+    str = str.replace(/t-h/g, "t-and-h");
+    str = str.replace(/b-g/g, "b-and-g");
+    str = str.replace(/b-m/g, "b-and-m");
+    str = str.replace(/k-n/g, "k-and-n");
+    str = str.replace(/j-l/g, "j-and-l");
+    str = str.replace(/-fs-/g, "-");
+    str = str.replace(/-dot-/g, "");
+    str = str.replace(/-qt-/g, "");
+    str = str.replace(/-comma-/g, "");
+    str = str.replace(/-openp-/g, "");
+    str = str.replace(/-closep-/g, "");
+    str = str.replace(/\.html/g, "");
+    str = str.replace(/\/details/g, "");
+    str = str.replace(/ & /g, "-and-");
+    str = str.replace(/&/g, "-and-");
+    str = str.replace(/_/g, "-");
+    str = str.replace(/ /g, "-");
+    str = str.replace(/\./g, "");
+    str = str.replace(/\\'/g, "");
+    str = str.replace(/,/g, "");
+    str = str.replace(/\(/g, "");
+    str = str.replace(/\)/g, "");
+    str = str.replace(/---/g, "-");
+    str = str.replace(/--/g, "-");
+    str = str.replace(/\\"/g, "");
+    str = str.replace(/\//g, "-");
+    str = str.replace(/a---b/g, "a-and-b");
+    str = str.replace(/apuro/g, "apa-uro");
+    str = str.replace(/candm/g, "c-and-m");
+    str = str.replace(/pop---lock/g, "pop-and-lock");
+    str = str.replace(/vaip---vision/g, "vaip-vision");
+
+    return str;
+};
+
+const encode = (text: string = ""): string => {
+    let src: string = text.toString().trim();
+
+    src = src.replace(/&/g, "-and-");
+    src = src.replace(/,/g, "-comma-");
+    src = src.replace(/\./g, "-dot-");
+    src = src.replace(/"/g, "-qt-");
+    src = src.replace(/\(/g, "-openp-");
+    src = src.replace(/\)/g, "-closep-");
+    src = src.replace(/\+/g, "-plus-");
+    src = src.replace(/;/g, "-semi-");
+    src = src.replace(/\//g, "-fs-");
+    src = src.replace(/\s/g, "_");
+
+    return src;
+};
+
+const formatProductUri = (vehicle: VehicleFilter, brand: string, part: string, sku: string) => {
+    let productUri = ''
+
+    if(vehicle?.make) {
+        productUri = `/details/${encode(
+            vehicle.make
+        )}/${encode(vehicle.model)}/${encode(
+            brand
+        )}/${encode(part)}/${vehicle.year
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
+
+        return productUri
+    }
+
+    productUri = `/${seoEncode(part)}/${seoEncode(brand)}/${sku.toLowerCase()}`;
+    return productUri
 }
 
 export {
@@ -376,5 +459,7 @@ export {
     getFinalSearchResponse,
     createFitmentFilter,
     createNLPFitmentFilter,
-    formatRefinements
+    formatRefinements,
+    seoEncode,
+    encode
 }
