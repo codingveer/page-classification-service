@@ -181,7 +181,7 @@ export default class YearMakeModelPartController extends BaseController {
     const minYear = page.attributes.year.year < this.minYear;
     const minProduct = this._get(result, 'products.resultCount', 0) < 3;
 
-    if (minYear || minProduct || result.products.allUniversal || PrunedMakes.includes(make)) {
+    if (minYear || minProduct || result.products.allUniversal || !(PrunedMakes.includes(make))) {
       result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }

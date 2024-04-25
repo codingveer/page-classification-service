@@ -146,7 +146,7 @@ export default class MakeController extends BaseController {
       });
     });
 
-    if (PrunedMakes.includes(make)) {
+    if (!(PrunedMakes.includes(make))) {
      result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }

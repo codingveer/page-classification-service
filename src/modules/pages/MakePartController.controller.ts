@@ -190,7 +190,7 @@ export default class MakePartController extends BaseController {
     result['attributes']= this._get(page, 'attributes');
 
     // remove canonical and add meta robot if all products are universal
-    if (result.products.allUniversal || PrunedMakes.includes(make)) {
+    if (result.products.allUniversal || !(PrunedMakes.includes(make))) {
       result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }

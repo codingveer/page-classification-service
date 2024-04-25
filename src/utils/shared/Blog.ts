@@ -1,11 +1,10 @@
-import _ from 'lodash';
 import { EXPECTATION_FAILED } from 'http-status-codes';
+import _ from 'lodash' 
 import TIMEOUTS from '../shared/configs/timeouts';
 import BlogTransformer from './transformers/BlogTransformer';
 import ApiService from './ApiService';
 import { template as TEMPLATES, killSwitch as KILLSWITCH, config } from '../shared/configs/services/blog';
 import BlogsError  from '../shared/errors/classes/api/BlogsError';
-
 
 export default class Blog extends ApiService {
   transformer: BlogTransformer;
@@ -66,17 +65,17 @@ export default class Blog extends ApiService {
     const { width = 380, height = 180 } = this.getThumbsize();
     const tagList = [width, height];
 
-    if (_.isArray(tags)) {
-      _.each(tags, (tag) => {
-        options.push(`tags[${counter}]=${_.get(tag, 'id')}`);
-        tagList.push(_.get(tag, 'tag'));
+    if (Array.isArray(tags)) {
+      tags.forEach((tag) => {
+        options.push(`tags[${counter}]=${this._get(tag, 'id')}`);
+        tagList.push(this._get(tag, 'tag'));
         counter += 1;
       });
     }
 
-    const suffix = _.join(tagList, '_');
+    const suffix = tagList.join( '_');
     const fn = () => new Promise((resolve, reject) => {
-      const url = `${this.baseUrl}/wp/v2/posts?per_page=${numberOfPosts}&${_.join(options, '&')}`;
+      const url = `${this.baseUrl}/wp/v2/posts?per_page=${numberOfPosts}&${options.join( '&')}`;
       this.http.get(url)
         .then(posts => resolve(
           this.transformer
@@ -102,9 +101,9 @@ export default class Blog extends ApiService {
    * @returns {Array}
    */
   setTemplate(pageType = '') {
-    const defaultTemplate = _.get(TEMPLATES, 'default', []);
+    const defaultTemplate = this._get(TEMPLATES, 'default', []);
 
-    return _.get(TEMPLATES, _.camelCase(pageType), defaultTemplate);
+    return this._get(TEMPLATES, pageType.replace(/[-_](.)/g, (_, char) => char.toUpperCase()), defaultTemplate);
   }
 
   /**
@@ -114,8 +113,8 @@ export default class Blog extends ApiService {
    */
   extractTemplate(templates = []) {
     const extractedTemplate = [];
-    _.each(templates, (template) => {
-      const item = _.indexOf(this.exclude, template) === -1 ? _.split(template, '_') : [template];
+    templates.forEach((template) => {
+      const item = template.indexOf(this.exclude) === -1 ? template.split( '_') : [template];
       extractedTemplate.push(item);
     });
 
@@ -130,7 +129,7 @@ export default class Blog extends ApiService {
    */
   createWordPressTags(templates = [], context = {}) {
     const tags = [];
-    _.each(templates, (template) => {
+    templates.forEach( (template) => {
       tags.push(this.tagItem(template, context));
     });
 
@@ -145,11 +144,11 @@ export default class Blog extends ApiService {
    */
   tagItem(template = [], context = {}) {
     const items = [];
-    _.each(template, (pageType) => {
-      items.push(_.get(context, pageType));
+    template.forEach((pageType) => {
+      items.push(this._get(context, pageType));
     });
 
-    return _.join(items, '-');
+    return items.join( '-');
   }
 
   /**
@@ -158,8 +157,8 @@ export default class Blog extends ApiService {
    * @returns {Promise<*>}
    */
   getTagsIds(tags = []) {
-    const tagList = _.join(tags, ',');
-    const suffix = _.join(tags, '_');
+    const tagList = tags.join( ',');
+    const suffix = tags.join( '_');
 
     const fn = () => new Promise((resolve, reject) => {
       const url = `${this.baseUrl}/wp/v2/tags?slug=${tagList}`;
@@ -187,8 +186,8 @@ export default class Blog extends ApiService {
    * @returns {Promise<*>}
    */
   async getPostViaTags(tags:object = [], pageType = '', limit = 3) {
-    const key = _.toUpper(pageType);
-    const isEnabled = _.get(KILLSWITCH, key, false);
+    const key = pageType.toUpperCase();
+    const isEnabled = this._get(KILLSWITCH, key, false);
 
     if (!isEnabled) {
       return [];
@@ -214,7 +213,7 @@ export default class Blog extends ApiService {
 
         self.pageType = pageType;
 
-        if (!_.isEmpty(tagCollection)) postCollection = await self.getPosts(limit, tagCollection);
+        if (!tagCollection) postCollection = await self.getPosts(limit, tagCollection);
 
         posts = self.transformer.mapTagAttributesToPosts(
           postCollection,
@@ -230,4 +229,19 @@ export default class Blog extends ApiService {
     return fn()
   
   }
+
+  _get(object, path, defaultValue?) {
+    const keys = path.split('.');
+    let result = object;
+  
+    for (const key of keys) {
+      if (result && typeof result === 'object' && key in result) {
+        result = result[key];
+      } else {
+        return defaultValue;
+      }
+    }
+  
+    return result !== undefined ? result : defaultValue;
+  };
 }

@@ -178,7 +178,7 @@ export default class MakeModelController extends BaseController {
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }
 
-    if (PrunedMakes.includes(make)) {
+    if (!(PrunedMakes.includes(make))) {
       result['canonicalUri']= '';
       result.meta.tags.push(this.meta.noIndexNoFollow());
     }
