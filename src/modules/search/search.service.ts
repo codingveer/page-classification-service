@@ -7,7 +7,7 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
     let searchKeyWord = req.query.q.split('_').join(' ');
     let nlpFilters = {};
 
-    if (!req.query.isNERDisabled && !req.query.refinements) {
+    if (!req.query.isNERDisabled && !req.query.refinements && !req.query.vehicle) {
         const constructorDevAPIKey = process.env.CONSTRUCTOR_DEV_API_KEY;
         const constructorIO = constructorInstance(constructorDevAPIKey)
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord)
@@ -16,6 +16,9 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
         const { fitment } = nlpResponse.request.filters;
         req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
         searchKeyWord = nlpResponse.request.term;
+        req.query.q = nlpResponse.request.term
+        const finalResponse = getFinalSearchResponse(req, nlpResponse)
+        return finalResponse 
     }
 
     const resultsPerPage = +(req?.query?.itemperpage || 20)
