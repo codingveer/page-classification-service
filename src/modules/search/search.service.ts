@@ -15,10 +15,9 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
             ? nlpResponse.request.filters : {};
         const { fitment } = nlpResponse.request.filters;
         req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
-        searchKeyWord = nlpResponse.request.term;
-        req.query.q = nlpResponse.request.term
+        req.query.q = searchKeyWord
         const finalResponse = getFinalSearchResponse(req, nlpResponse)
-        return finalResponse 
+        return finalResponse
     }
 
     const resultsPerPage = +(req?.query?.itemperpage || 20)

@@ -16,7 +16,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
         const fitNotes = vehicle
             && fitNotesRawDetails ? getFitNotes(fitNotesRawDetails, vehicle, vehiclesWithFitNote) : [];
         const isUniversal = !!item?.data?.isUniversal;
-        allUniversal = isUniversal || false;
+        allUniversal = allUniversal ? isUniversal : false;
         const price = item.data?.price || 0
         const pricing = getPricingDetails(item.data?.pricing, price)
         const brand = item?.data?.brand || ''
@@ -186,7 +186,7 @@ const getFinalSearchResponse = (
     const searchSuggestions = response.response.results
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
-    const searchTerm = response?.request?.term?.split('_').join(' ') || ''
+    const searchTerm = req.query.q
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
