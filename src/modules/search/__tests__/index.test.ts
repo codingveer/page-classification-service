@@ -7,6 +7,9 @@ import exceptionCases from './exceptionCases.test';
 import skuTitle from './skuTitle.test';
 import skuSearch from './sku.test';
 import productUri from './productUri.test';
+import mfrNumber from './mfrNumber.test';
+import fuzziness from './fuzziness.test';
+import exceptionRulesForRefinements from './exceptionRulesForRefinements.test';
 
 const searchTests = async (app: FastifyInstance): Promise<void> => { 
     const baseUrl = '/esearch';
@@ -19,6 +22,9 @@ const searchTests = async (app: FastifyInstance): Promise<void> => {
     skuTitle(app, baseUrl);
     skuSearch(app, baseUrl);
     productUri(app, baseUrl);
+    mfrNumber(app, baseUrl);
+    fuzziness(app, baseUrl);
+    exceptionRulesForRefinements(app, baseUrl);
 }
 
 export default searchTests

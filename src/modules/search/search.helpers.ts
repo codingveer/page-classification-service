@@ -21,13 +21,16 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
         const pricing = getPricingDetails(item.data?.pricing, price)
         const brand = item?.data?.brand || ''
         const sku = String(item?.data?.sku) || ''
-        const productUri = formatProductUri(vehicle, brand, part, sku) 
+        const productUri = formatProductUri(vehicle, brand, part, sku)
+        const isPrivateLabel = item?.data?.facets.find(facet => facet.name === 'privatelabel')?.values[0] === 'True'
+        const mfrNumber = item?.data?.mfrNumber ?? '' 
+        const skuTitle = formatSkuTitle(item?.value, vehicle, isPrivateLabel, mfrNumber)
 
         productIds.push(item?.data?.id)
         formattedResponse.push({
             id: item?.data?.id,
             productImageUrl: item?.data?.image_url,
-            skuTitle: item?.value,
+            skuTitle,
             productUri,
             topLevelCategory: groupIds[0].split('-').join(" "),
             category: groupIds[1].split('-').join(" "),
@@ -35,11 +38,12 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
             part,
             sku,
             brand,
-            mfrNumber: item?.data?.mfrNumber || '',
+            mfrNumber,
             isUniversal,
             pricing,
             fitNotes,
-            productAttributes
+            productAttributes,
+            isPlBrand: isPrivateLabel
         })
     });
 
@@ -56,7 +60,7 @@ const refinementMapping = (
     }
     const partInfo = { isPartSelected: false, partValue: '' }
 
-    const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements) : []
+    const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
     const currentUrl = req.url
     facets.forEach((facet) => {
@@ -84,9 +88,9 @@ const refinementMapping = (
                 let treat = 'append'
                 let value = facetDetails.values[0].value
 
-                if (selectedRefinementKeys.includes(facetDetails.name)) {
+                if (selectedRefinementKeys.includes(facetDetails.name.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.name]
+                    delete refinementsCopy[facetDetails.name.toLowerCase()]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
@@ -94,9 +98,20 @@ const refinementMapping = (
                     treat = 'append'
                     value = req.query.refinements[facetDetails.name]
                 }
-                if (facetDetails.name === 'Part') {
-                    partInfo.partValue = req.query?.refinements?.Part
+                if (['Part', 'part'].includes(facetDetails.name)) {
+                    partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part 
                     partInfo.isPartSelected = true
+                    const vehicle = req?.query?.vehicle
+                    if(vehicle?.make) {
+                        if(!selectedRefinementKeys.includes('brand')) {
+                            link = `/vehicle/${vehicle.year}/${
+                                vehicle.make}/${
+                                vehicle.model}${
+                                vehicle?.submodel ? + '/' + vehicle.submodel : ''}${
+                                vehicle?.cylinders ? + '/' + vehicle.cylinders + '_Cyl_' + encode(vehicle.liter) + 'L': ''}`
+                            value = 'redirect'
+                        }
+                    }
                 }
                 if (['Price', 'price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value)
@@ -325,15 +340,21 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
-    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+    const fitmentDetails = {fitment: []}
+    if(vehicle?.year && vehicle?.make && vehicle?.model) {
+        const fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+        
+        fitmentDetails.fitment.push(fitmentValue, 'universal')
+    }
 
-    return { fitment: [fitment, 'universal'] };
+
+    return fitmentDetails;
 }
 
 const createNLPFitmentFilter = (fitments) => {
-    let fitmentFilter = {};
+    let fitmentFilter: VehicleFilter = {};
 
     fitments.forEach((fitment) => {
         if (!['Universal', 'universal'].includes(fitment)) {
@@ -346,7 +367,7 @@ const createNLPFitmentFilter = (fitments) => {
         }
     });
 
-    return fitmentFilter;
+    return fitmentFilter?.year && fitmentFilter?.make && fitmentFilter?.model ? fitmentFilter : {};
 };
 
 const formatRefinements = (refinements: FacetType) => {
@@ -449,6 +470,16 @@ const formatProductUri = (vehicle: VehicleFilter, brand: string, part: string, s
 
     productUri = `/${seoEncode(part)}/${seoEncode(brand)}/${sku.toLowerCase()}`;
     return productUri
+}
+
+const formatSkuTitle = (title: string, vehicle: VehicleFilter, isPrivateLabel: boolean, mfrNumber: string) => {
+    let formattedTitle = title;
+    const isVehicleLocked = vehicle?.year && vehicle?.make && vehicle?.model
+    if(!isPrivateLabel && !isVehicleLocked && !formattedTitle.includes(mfrNumber)) {
+        formattedTitle = `${mfrNumber} ${title}`
+    }
+
+    return formattedTitle
 }
 
 export {

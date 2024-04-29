@@ -51,6 +51,7 @@ const ProductItem = {
         sku: { type: 'string' },
         mfrNumber: { type: 'string'},
         isUniversal: { type: 'boolean' },
+        isPlBrand: { type: 'boolean' },
         brand: { type: 'string' },
         pricing: {
             type: 'object',
