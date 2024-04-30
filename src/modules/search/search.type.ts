@@ -245,6 +245,7 @@ export interface ItemResponse {
     value?: string;
     mfrNumber?: string;
     isUniversal?: boolean;
+    isPlBrand?: boolean
 }
 
 export interface Vehicle {
@@ -253,6 +254,8 @@ export interface Vehicle {
     model?: string;
     submodel?: string;
     year?: string;
+    cylinders?: string;
+    liter?: string;
 }
 
 export interface Pricing {

@@ -18,10 +18,6 @@ const searchValidator = (
     reply: FastifyReply,) => {
     const { query, body } = req;
 
-    if (!req?.query?.q) {
-        reply.code(400).send({ message: "query parameter q is missing." });
-    }
-
     if (!body?.domain && !query.domain) {
         return reply.code(400).send({ message: "domain parameter is missing." });
     }

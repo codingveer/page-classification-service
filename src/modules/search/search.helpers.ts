@@ -16,27 +16,34 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
         const fitNotes = vehicle
             && fitNotesRawDetails ? getFitNotes(fitNotesRawDetails, vehicle, vehiclesWithFitNote) : [];
         const isUniversal = !!item?.data?.isUniversal;
-        allUniversal = isUniversal || false;
+        allUniversal = allUniversal ? isUniversal : false;
         const price = item.data?.price || 0
         const pricing = getPricingDetails(item.data?.pricing, price)
+        const brand = item?.data?.brand || ''
+        const sku = String(item?.data?.sku) || ''
+        const productUri = formatProductUri(vehicle, brand, part, sku)
+        const isPrivateLabel = item?.data?.facets.find(facet => facet.name === 'privatelabel')?.values[0] === 'True'
+        const mfrNumber = item?.data?.mfrNumber ?? '' 
+        const skuTitle = formatSkuTitle(item?.value, vehicle, isPrivateLabel, mfrNumber)
 
         productIds.push(item?.data?.id)
         formattedResponse.push({
             id: item?.data?.id,
             productImageUrl: item?.data?.image_url,
-            skuTitle: item?.value,
-            productUri: item.data?.url,
+            skuTitle,
+            productUri,
             topLevelCategory: groupIds[0].split('-').join(" "),
             category: groupIds[1].split('-').join(" "),
             subCategory: groupIds[2].split('-').join(" "),
             part,
-            sku: item?.data?.sku || '',
-            brand: item?.data?.brand || '',
-            mfrNumber: item?.data?.mfrNumber || '',
+            sku,
+            brand,
+            mfrNumber,
             isUniversal,
             pricing,
             fitNotes,
-            productAttributes
+            productAttributes,
+            isPlBrand: isPrivateLabel
         })
     });
 
@@ -45,8 +52,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    facets: ResponseFacet[],
-    searchKeyWord: string
+    facets: ResponseFacet[]
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -54,9 +60,9 @@ const refinementMapping = (
     }
     const partInfo = { isPartSelected: false, partValue: '' }
 
-    const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements) : []
+    const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = restructuringURL(req.url, searchKeyWord)
+    const currentUrl = req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -82,9 +88,9 @@ const refinementMapping = (
                 let treat = 'append'
                 let value = facetDetails.values[0].value
 
-                if (selectedRefinementKeys.includes(facetDetails.name)) {
+                if (selectedRefinementKeys.includes(facetDetails.name.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.name]
+                    delete refinementsCopy[facetDetails.name.toLowerCase()]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
@@ -92,9 +98,20 @@ const refinementMapping = (
                     treat = 'append'
                     value = req.query.refinements[facetDetails.name]
                 }
-                if (facetDetails.name === 'Part') {
-                    partInfo.partValue = req.query?.refinements?.Part
+                if (['Part', 'part'].includes(facetDetails.name)) {
+                    partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part 
                     partInfo.isPartSelected = true
+                    const vehicle = req?.query?.vehicle
+                    if(vehicle?.make) {
+                        if(!selectedRefinementKeys.includes('brand')) {
+                            link = `/vehicle/${vehicle.year}/${
+                                vehicle.make}/${
+                                vehicle.model}${
+                                vehicle?.submodel ? + '/' + vehicle.submodel : ''}${
+                                vehicle?.cylinders ? + '/' + vehicle.cylinders + '_Cyl_' + encode(vehicle.liter) + 'L': ''}`
+                            value = 'redirect'
+                        }
+                    }
                 }
                 if (['Price', 'price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value)
@@ -162,25 +179,14 @@ const getSortingDetails = (sort?: string) => {
     return sortingOption
 }
 
-const restructuringURL = (urlString: string, searchKeyword: string) => {
-    let queryParams: string | string[] = urlString.split('?')[1];
-
-    queryParams = queryParams.split('&').filter(param => param !== `q=${searchKeyword}`);
-    queryParams.unshift(`q=${searchKeyword}`);
-    const newUrlString = `?${queryParams.join('&')}`;
-
-    return newUrlString;
-}
-
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse,
-    searchKeyWord: string
+    response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
-    const searchTerm = response?.request?.term?.split('_').join(' ') || ''
+    const searchTerm = req.query.q
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
@@ -193,7 +199,7 @@ const getFinalSearchResponse = (
         resultCount: response?.response?.total_num_results || 0,
         pagination: {
             numberOfPages: Math.ceil(+response.response.total_num_results / (+(response?.request?.num_results_per_page || 1))),
-            currentPage: response.request.num_results_per_page,
+            currentPage: response.request.page,
             productsPerPage: response.request.num_results_per_page
         },
         sortBy: response.request.sort_by,
@@ -334,15 +340,21 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
-    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : ''}${vehicle.cylinders && vehicle.cylinders ?
-        `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : ''}`;
+    const fitmentDetails = {fitment: []}
+    if(vehicle?.year && vehicle?.make && vehicle?.model) {
+        const fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+        
+        fitmentDetails.fitment.push(fitmentValue, 'universal')
+    }
 
-    return { fitment: [fitment, 'universal'] };
+
+    return fitmentDetails;
 }
 
 const createNLPFitmentFilter = (fitments) => {
-    let fitmentFilter = {};
+    let fitmentFilter: VehicleFilter = {};
 
     fitments.forEach((fitment) => {
         if (!['Universal', 'universal'].includes(fitment)) {
@@ -355,8 +367,120 @@ const createNLPFitmentFilter = (fitments) => {
         }
     });
 
-    return fitmentFilter;
+    return fitmentFilter?.year && fitmentFilter?.make && fitmentFilter?.model ? fitmentFilter : {};
 };
+
+const formatRefinements = (refinements: FacetType) => {
+    const formattedRefinements = {}
+
+    Object.keys(refinements).forEach((key: string) => {
+        let formattedKey = key
+        switch (key) {
+            case 'brand':
+                formattedKey = 'Brand';
+                break;
+            case 'part':
+                formattedKey = 'Part';
+                break;
+            default:
+                formattedKey = key;
+        }
+
+        formattedRefinements[formattedKey] = refinements[key].split("_").join(" ")
+    })
+
+    return formattedRefinements
+}
+
+const seoEncode = (content: string = ""): string => {
+    let str: string = content.toString().trim().toLowerCase();
+
+    str = str.replace(/l-r/g, "l-and-r");
+    str = str.replace(/t-h/g, "t-and-h");
+    str = str.replace(/b-g/g, "b-and-g");
+    str = str.replace(/b-m/g, "b-and-m");
+    str = str.replace(/k-n/g, "k-and-n");
+    str = str.replace(/j-l/g, "j-and-l");
+    str = str.replace(/-fs-/g, "-");
+    str = str.replace(/-dot-/g, "");
+    str = str.replace(/-qt-/g, "");
+    str = str.replace(/-comma-/g, "");
+    str = str.replace(/-openp-/g, "");
+    str = str.replace(/-closep-/g, "");
+    str = str.replace(/\.html/g, "");
+    str = str.replace(/\/details/g, "");
+    str = str.replace(/ & /g, "-and-");
+    str = str.replace(/&/g, "-and-");
+    str = str.replace(/_/g, "-");
+    str = str.replace(/ /g, "-");
+    str = str.replace(/\./g, "");
+    str = str.replace(/\\'/g, "");
+    str = str.replace(/,/g, "");
+    str = str.replace(/\(/g, "");
+    str = str.replace(/\)/g, "");
+    str = str.replace(/---/g, "-");
+    str = str.replace(/--/g, "-");
+    str = str.replace(/\\"/g, "");
+    str = str.replace(/\//g, "-");
+    str = str.replace(/a---b/g, "a-and-b");
+    str = str.replace(/apuro/g, "apa-uro");
+    str = str.replace(/candm/g, "c-and-m");
+    str = str.replace(/pop---lock/g, "pop-and-lock");
+    str = str.replace(/vaip---vision/g, "vaip-vision");
+
+    return str;
+};
+
+const encode = (text: string = ""): string => {
+    let src: string = text.toString().trim();
+
+    src = src.replace(/&/g, "-and-");
+    src = src.replace(/,/g, "-comma-");
+    src = src.replace(/\./g, "-dot-");
+    src = src.replace(/"/g, "-qt-");
+    src = src.replace(/\(/g, "-openp-");
+    src = src.replace(/\)/g, "-closep-");
+    src = src.replace(/\+/g, "-plus-");
+    src = src.replace(/;/g, "-semi-");
+    src = src.replace(/\//g, "-fs-");
+    src = src.replace(/\s/g, "_");
+
+    return src;
+};
+
+const formatProductUri = (vehicle: VehicleFilter, brand: string, part: string, sku: string) => {
+    let productUri = ''
+
+    if(vehicle?.make) {
+        productUri = `/details/${encode(
+            vehicle.make
+        )}/${encode(vehicle.model)}/${encode(
+            brand
+        )}/${encode(part)}/${vehicle.year
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
+
+        return productUri
+    }
+
+    productUri = `/${seoEncode(part)}/${seoEncode(brand)}/${sku.toLowerCase()}`;
+    return productUri
+}
+
+const formatSkuTitle = (title: string, vehicle: VehicleFilter, isPrivateLabel: boolean, mfrNumber: string) => {
+    let formattedTitle = title;
+    const isVehicleLocked = vehicle?.year && vehicle?.make && vehicle?.model
+    if(!isPrivateLabel && !isVehicleLocked && !formattedTitle.includes(mfrNumber)) {
+        formattedTitle = `${mfrNumber} ${title}`
+    }
+
+    return formattedTitle
+}
 
 export {
     searchDataMapper,
@@ -365,5 +489,8 @@ export {
     getSortingDetails,
     getFinalSearchResponse,
     createFitmentFilter,
-    createNLPFitmentFilter
+    createNLPFitmentFilter,
+    formatRefinements,
+    seoEncode,
+    encode
 }
