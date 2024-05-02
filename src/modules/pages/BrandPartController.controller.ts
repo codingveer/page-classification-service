@@ -212,7 +212,7 @@ export default class BrandPartController extends BaseController {
     const questions = this.questions.setDomain(domain);
 
     const rtpiPromise = productSearchPromise
-      .then((productList: { productIds: [] }) => products._getUpdatedPrices(productList.productIds, domain))
+      .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))
       .catch((error) => {
         Logger.error(error);
 
@@ -244,7 +244,7 @@ export default class BrandPartController extends BaseController {
 
     const brandKey = this._get(attributes, 'brand.brand') || '';
     const partKey = this._get(attributes, 'part.part') || '';
-    const yearPromise = vehicles.elsYears();
+    const yearPromise = vehicles.elsPageYears();
 
     const relatedDataParams = {
       brand: encodeURIComponent(attributes.brand.brand_name),

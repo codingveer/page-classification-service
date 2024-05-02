@@ -207,7 +207,7 @@ export default class MakeController extends BaseController {
       });
 
     const makeKey = this._get(attributes, 'make.make') || '';
-    const yearsPromise = vehicles.elsYears();
+    const yearsPromise = vehicles.elsPageYears();
 
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',

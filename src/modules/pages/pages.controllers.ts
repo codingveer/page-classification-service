@@ -80,7 +80,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
       switch (pageType) {
         case 'category':
           result = await category.index(request, domain, pages);
-          pageType = _determineCategoryLevel(pages); // Override Page Type for Category only
+          pageType = await _determineCategoryLevel(pages); // Override Page Type for Category only
           transaction = pageType;
           break;
         case 'make':
@@ -128,7 +128,7 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
         case 'ymms_sku_pla':
         case 'ymmse_sku_pla':
         case 'ymms_pla_sku_pla':
-          result = await PdpController.index(request, domain,pages);
+          result = await PdpController.index(request,pages);
   
           if (typeof result.error != 'undefined') {
             result = await pageNotFound.index(request, reply);

@@ -6,11 +6,12 @@ import isUrl from 'is-url';
 export default class ApiService {
    domain: string | null;
     http: AxiosInstance;
-    baseUrl: string;
+
     securedUrl: string;
     headers: object;
     elasticUrl: string;
     isBot: boolean 
+  baseUrl: string;
 
     /**
    * Create ApiService instance.
@@ -21,8 +22,7 @@ export default class ApiService {
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
             ELASTIC_GATEWAY,
-            IS_BOT,
-      
+            IS_BOT, 
         } = process.env;
         // const ELASTIC_GATEWAY="https://api.carparts.com"
         // const UNSECURE_URL_GATEWAY="https://api.carparts.com"
@@ -37,7 +37,6 @@ export default class ApiService {
         this.headers = { apiKey: API_GATEWAY_KEY };
         this.elasticUrl = `${ELASTIC_GATEWAY}`;
         this.isBot = IS_BOT === '1';
-
     }
 
 
@@ -56,7 +55,6 @@ export default class ApiService {
    */
     getDomain(operation?: string) {
         const { domain } = this;
-
         if (!domain) {
             throw new Error(
                 '"domain" needs to be set to execute this service.',

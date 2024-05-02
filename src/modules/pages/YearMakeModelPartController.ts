@@ -261,7 +261,7 @@ export default class YearMakeModelPartController extends BaseController {
           pids = pids.concat( pid);
         });
 
-        return products._getUpdatedPrices(Array.from(new Set(pids)), domain);
+        return products.getUpdatedPrices(Array.from(new Set(pids)), domain);
       })
       .catch((error) => {
         Logger.error(error);
@@ -298,7 +298,7 @@ export default class YearMakeModelPartController extends BaseController {
     const partKey = this._get(pageAttributes, 'part.part') || '';
     const yearKey = this._get(pageAttributes, 'year.year') || '';
 
-    const yearPromise = vehicles.elsYears();
+    const yearPromise = vehicles.elsPageYears();
     const pimcoreData = this._get(page, 'contents.pimcore_data', {});
     const blogPosts = blog
       ? this.blogs.getPostViaTags({

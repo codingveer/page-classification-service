@@ -1,9 +1,5 @@
 import ConstructorIOClient from '@constructor-io/constructorio-node';
 
-const constructorIO = new ConstructorIOClient({
-    apiKey: process.env.CONSTRUCTOR_API_KEY || 'key_4rqb86yvgWiFMTWA',
-});
-
 export const constructorInstance = (apiKey: string) => {
     const CIO = new ConstructorIOClient({
         apiKey,
@@ -13,5 +9,3 @@ export const constructorInstance = (apiKey: string) => {
     });
     return CIO
 }
-
-export default constructorIO

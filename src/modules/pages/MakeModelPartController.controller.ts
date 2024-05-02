@@ -246,7 +246,7 @@ export default class MakeModelController extends BaseController {
     const productSearchPromise = products.elsSearch(unbxdParams);
 
     const rtpiPromise = productSearchPromise
-      .then((productList:{productIds:[]}) => products._getUpdatedPrices(productList.productIds, domain))
+      .then((productList:{productIds:[]}) => products.getUpdatedPrices(productList.productIds, domain))
       .catch((error) => {
         Logger.error(error);
 
@@ -280,7 +280,7 @@ export default class MakeModelController extends BaseController {
     const makeKey = this._get(pageAttributes, 'make.make') || '';
     const modelKey = this._get(pageAttributes, 'model.model') || '';
     const partKey = this._get(pageAttributes, 'part.part') || '';
-    const yearPromise = vehicles.elsYears();
+    const yearPromise = vehicles.elsPageYears();
 
     const relatedDataParams = {
       make: encodeURIComponent(attributes.make.make_name),

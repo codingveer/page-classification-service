@@ -1,6 +1,20 @@
 import decode from './decode';
 import { seoEncode } from './seoEncode';
 
+export interface BreadcrumbTransformerInterface {
+    collection(items: Item[]): object;
+    collectionYmm(items: Item[]): Result[] | undefined[];
+} 
+
+interface Item {
+    text: string;
+    url: string
+}
+
+interface Result {
+    text: string;
+    value: string;
+}
 export default class BreadcrumbTransformer {
     /**
    * Transform breadcrumbs array.
@@ -9,26 +23,26 @@ export default class BreadcrumbTransformer {
    *
    * @returns {Object}
    */
-    collection(items: any): any {
+    collection(items: Item[]): object {
         if (!items) {
             return [];
         }
-        const result: any[] = [];
+        const result: Result[] = [];
 
-        items.forEach((item: any) => {
+        items.forEach((item: Item) => {
             result.push({ text: decode(decodeURIComponent(item.text)), value: item.url });
         });
 
         return result;
     }
 
-    collectionYmm(items: any): any {
+    collectionYmm(items: Item[]): Result[] | undefined[] {
         if (!items) {
             return [];
         }
-        const result: any[] = [];
+        const result: Result[] = [];
 
-        items.forEach((item: any, index: number) => {
+        items.forEach((item: Item, index: number) => {
             const correctCasing = item.text;
             let urls = item.url;
             // YMM Casing only

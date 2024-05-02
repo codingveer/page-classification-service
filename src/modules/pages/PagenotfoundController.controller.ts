@@ -50,7 +50,7 @@ export default class PagenotfoundController extends BaseController {
       metas.getByPage(METAS.PAGE_NOT_FOUND).catch(compositeErrorHandler),
       breadcrumbs.getByPage(BREADCRUMBS.PAGE_NOT_FOUND).catch(compositeErrorHandler),
       widgets.getByPage(WIDGETS.PAGE_NOT_FOUND),
-      vehicles.elsYears().catch(compositeErrorHandler),
+      vehicles.elsPageYears().catch(compositeErrorHandler),
     ];
   }
 

@@ -1,46 +1,45 @@
 export const VEHICLE_PARAMS = {
-    year: 'year',
-    make: 'make_name',
-    model: 'model_name',
-    submodel: 'submodel_name',
-    cylinders: 'cylinders',
-    liter: 'liter',
+  year: 'year',
+  make: 'make_name',
+  model: 'model_name',
+  submodel: 'submodel_name',
+  cylinders: 'cylinders',
+  liter: 'liter',
 };
-  
+
 export const ELS_VEHICLE_PARAMS = {
-    year: 'year',
-    make: 'make',
-    model: 'model',
-    submodel: 'submodel',
-    cylinders: 'cylinders',
-    liter: 'liter',
+  year: 'year',
+  make: 'make',
+  model: 'model',
+  submodel: 'submodel',
+  cylinders: 'cylinders',
+  liter: 'liter',
 };
-  
+
 export const FILTER_PARAMS = {
-    toplevelcategory: 'tlc_name_list',
-    category: 'cat_name_list',
-    subcategory: 'scat_name_list',
-    part: 'part_name',
-    brand: 'brand_name',
-    price: 'price',
-    position: 'position',
+  toplevelcategory: 'tlc_name_list',
+  category: 'cat_name_list',
+  subcategory: 'scat_name_list',
+  part: 'part_name',
+  brand: 'brand_name',
+  price: 'price',
+  position: 'position',
 };
-  
+
 export const FILTER_BOOLEAN = {
-    true: 1,
-    false: 0,
+  true: 1,
+  false: 0,
 };
-  
+
 export const SORT_PARAMS = {
-    'best-match': '',
-    'price-low': 'ASC',
-    'price-high': 'DESC',
+  'best-match': '',
+  'price-low': 'ASC',
+  'price-high': 'DESC',
 };
-  
+
 export const PAGINATION_PARAMS = {
-    currentpage: 'start',
-    itemsperpage: 'row',
+  currentpage: 'start',
+  itemsperpage: 'row',
 };
-  
+
 export const ATTRIBUTE_PARAM = 'p_attr_';
-  

@@ -371,7 +371,7 @@ export default class CategoryController extends BaseController {
       blogPosts,
       breadcrumbs.getByPage(passedData.key, breadcrumbParams).catch(compositeErrorHandler),
       videos.getCategoryVideo(videoParam).catch(compositeErrorHandler),
-      vehicles.elsYears().catch(compositeErrorHandler),
+      vehicles.elsPageYears().catch(compositeErrorHandler),
       headings.getPageHeader('category', otherData).catch(compositeErrorHandler),
       reviewPromise.catch(compositeErrorHandler),
       contentPromise,

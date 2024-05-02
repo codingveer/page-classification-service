@@ -97,6 +97,7 @@ export default class MakeModelController extends BaseController {
         questions,
         popularProducts,
       ]) => {
+  
         const fetchedTopParts = relatedData.topParts;
 
 
@@ -213,7 +214,7 @@ export default class MakeModelController extends BaseController {
     const questions = this.questions.setDomain(domain);
 
     const rtpiPromise = productSearchPromise
-      .then((productList:{productIds:[]}) => products._getUpdatedPrices(productList.productIds, domain))
+      .then((productList:{productIds:[]}) => products.getUpdatedPrices(productList.productIds, domain))
       .catch((error) => {
         Logger.error(error);
 
@@ -244,7 +245,7 @@ export default class MakeModelController extends BaseController {
 
     const makeKey = this._get(attributes, 'make.make') || '';
     const modelKey = this._get(attributes, 'model.model') || '';
-    const yearsPromise = vehicles.elsYears();
+    const yearsPromise = vehicles.elsPageYears();
 
     const relatedDataParams = {
       make: encodeURIComponent(attributes.make.make_name),
@@ -254,7 +255,7 @@ export default class MakeModelController extends BaseController {
     const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
       .catch(compositeErrorHandler);
 
-    const shopByYears = this.vehicles.getElasticShopByPageType({
+    const shopByYears = vehicles.getElasticShopByPageType({
       make: encodeURIComponent(attributes.make.make_name),
       model: encodeURIComponent(attributes.model.model_name),
     }).then(result => result)

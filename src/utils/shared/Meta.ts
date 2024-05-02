@@ -1,26 +1,30 @@
-import { plural } from 'pluralize';
 import ApiService from './ApiService';
-import TIMEOUTS from '../shared/configs/timeouts';
-import urls  from '../shared/configs/services/urls';
-import MetaTransformer from './MetaTransformer';
+import { plural } from 'pluralize';
+import TIMEOUTS from './timeouts';
+import urls  from './urls';
+import MetaTransformer, { MetaItem, MetaTransformerInterface } from './MetaTransformer';
 
-export default class Meta extends ApiService {
-    transformer: any;
+export interface MetaInterface extends ApiService {
+    getByPage(page: string, params: object, content?: {title: string}): Promise<object>
+}
+export default class Meta extends ApiService implements MetaInterface {
+    transformer: MetaTransformerInterface;
+    transformers: MetaTransformer;
     constructor() {
         super();
 
-        this.transformer = new MetaTransformer();
+        this.transformers = new MetaTransformer();
     }
 
-    getByPage(page, params?, content?) {
-        const fn = () => new Promise((resolve, reject) => {
+    getByPage(page: string, params?: object, content?: {title: string}): Promise<object> {
+        const fn = (): Promise<object> => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.METAS}${page}`;
             const body = { site: this.getDomain(), data: params };
             const options = {
                 headers: this.headers,
                 timeout: TIMEOUTS.SEO_NEXUS,
             };
-            let newMeta: any = {};
+            let newMeta: MetaItem = {} as MetaItem;
             this.http.post(url, body, options)
                 .then((response) => {
                     const { data } = response.data;
@@ -28,7 +32,7 @@ export default class Meta extends ApiService {
                     if (content && content.title) {
                         newMeta.tags.title = content.title;
                     }
-                    resolve(this.transformer.collection(newMeta));
+                    resolve(this.transformers.collection(newMeta));
                 })
                 .catch(error => reject({
                     code: error.code || 400,
@@ -144,3 +148,5 @@ export default class Meta extends ApiService {
         return formattedTitle;
     }
 }
+
+

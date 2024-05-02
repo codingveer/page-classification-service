@@ -14,7 +14,7 @@ export default class Seo extends SeoApiService {
   brandsTransformer: BrandTransformer;
   seoTransformer: SeoTransformer;
   categoryTransformer: CategoryTransformer;
-  vehicles: any;
+  vehicles: Vehicle;
   
   /** @interitdoc */
   constructor() {

@@ -1,5 +1,6 @@
 export interface QueryType {
-    q: string
+    q: string;
+    size?: number
 }
 
 export interface AutoSuggestConstructorResponse {

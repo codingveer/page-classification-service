@@ -1,32 +1,13 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
+import { AllFilters, IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
 import Inventory from "../../utils/shared/Inventory"
 
-const strategiesRequireTerm = [
-    "nomatch_1_query",
-]
-const strategiesRequireFilters = [
-    "search_page_1",
-    "item_page_3"
-]
-const strategiesRequireItemIds = [
-    "pdp_2_comp",
-    "pdp_1_alt",
-    "cart_page_1",
-    "plp_2",
-    "plp_1",
-    "similarskus",
-    "bundles",
-    "item_page_1",
-    "item_page_2"
-]
-
 export const formatResponse = async (
-    constructorData: RecommendationsResponse, 
-    domain: string, 
-    itemCount: number, 
+    constructorData: RecommendationsResponse,
+    domain: string,
+    itemCount: number,
     hasVehicleFilter: boolean
 ) => {
     if (!constructorData?.response?.results?.length) {
@@ -53,6 +34,7 @@ export const formatResponse = async (
             const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
             const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : '';
             const pricing = getPricingDetails(updatedPricingObject[currentProductId])
+            const groupIds = data?.group_ids[0].split('>')
             finalResponse.push(
                 {
                     id: data?.id,
@@ -74,7 +56,10 @@ export const formatResponse = async (
                     part,
                     price: pricing.regularPrice,
                     strategyId: rec?.strategy?.id ?? '',
-                    resultId: rec.result_id
+                    resultId: rec.result_id,
+                    categoryLevelOne: groupIds[0],
+                    categoryLevelTwo: groupIds[1],
+                    categoryLevelThree: groupIds[2],
                 }
             )
         }
@@ -98,7 +83,7 @@ export const validateFilter = (jsonObject: { [key: string]: string }) => {
     }
 }
 
-export const makeFilterParameters = (query: IRecommendationRequestQS, podName: string) => {
+export const makeFilterParameters = (query: IRecommendationRequestQS) => {
     const {
         term = '',
         itemId = '',
@@ -106,31 +91,36 @@ export const makeFilterParameters = (query: IRecommendationRequestQS, podName: s
         vehicle = null
     } = query;
 
-    const vehicleFilter = vehicle && createFitmentFilter(vehicle) 
+    let allFilters: AllFilters = {} as AllFilters
+    const vehicleFilter = vehicle && createFitmentFilter(vehicle)
 
-    if (strategiesRequireFilters.includes(podName)) {
+    if (Object.keys(filters).length) {
         validateFilter(filters);
-        const formattedFilters: {[key:string] : string | string[]} = vehicleFilter ? vehicleFilter : {}
+        const formattedFilters: { [key: string]: string | string[] } = vehicleFilter ? vehicleFilter : {}
         Object.keys(filters).forEach(key => {
             formattedFilters[key] = filters[key]
         })
-        return {
+        allFilters = {
             filters: formattedFilters
         };
-    } else if (strategiesRequireTerm.includes(podName)) {
+    }  
+    
+    if (term) {
         validateFilter({ term });
-        return {
+        allFilters =  {
             term: term,
-            ...(vehicleFilter && {filters: vehicleFilter})
+            ...(vehicleFilter ? { filters: vehicleFilter, ...allFilters.filters } : allFilters),
         };
-    } else if (strategiesRequireItemIds.includes(podName)) {
-        return {
-            itemIds: itemId,
-            ...(vehicleFilter && {filters: vehicleFilter})
-        };
-    } else {
-        return {};
     }
+    
+    if (Array.isArray(itemId) ? itemId.length : !!itemId) {
+        allFilters = {
+            itemIds: itemId,
+            ...(vehicleFilter ? { filters: vehicleFilter, ...allFilters.filters } : allFilters)
+        };
+    }
+
+    return allFilters
 }
 
 export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
@@ -167,12 +157,12 @@ const replaceSpaceByDoubleUnderscore = (value: string) => {
     if (!value) {
         return '';
     }
-  
+
     return value.replace(/ /g, '__');
 };
-  
+
 const createFitmentFilter = (vehicle: VehicleFilter) => {
     const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.engine && vehicle.engine ? `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}` : '_*'}`;
-  
+
     return { fitment: [fitment, 'universal'] };
 };

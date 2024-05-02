@@ -1,10 +1,14 @@
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
-import urls  from './urls';
-import BreadcrumbTransformer from './BreadcrumbTransformer';
+import urls from './urls';
+import BreadcrumbTransformer, { BreadcrumbTransformerInterface } from './BreadcrumbTransformer';
+import { Result } from '../../modules/search/search.type';
 
+export interface BreadcrumbInterface extends ApiService {
+    getByPage(page: string, params: object): Promise<object>;
+}
 export default class Breadcrumb extends ApiService {
-    transformer: any;
+    transformer: BreadcrumbTransformerInterface;
     /** @inheritdoc */
     constructor() {
         super();
@@ -20,8 +24,8 @@ export default class Breadcrumb extends ApiService {
    *
    * @returns {Object<Promise>}
    */
-    getByPage(page, params?) {
-        const fn = () => new Promise((resolve, reject) => {
+    getByPage(page: string, params?: object) {
+        const fn = (): Promise<Result[] | undefined[]> | Promise<object> => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.BREAD_CRUMBS}${page}`;
             const body = { site: this.getDomain(), data: params };
             const options = {
@@ -41,13 +45,14 @@ export default class Breadcrumb extends ApiService {
                 })
                 .catch(error => reject(
                     {
-                        code:error.code || 404,
+                        code: error.code || 404,
                         message: error.message || 'Unable to process the request.',
                     },
-          
+
                 ));
         });
 
-        return  fn()
-  
-    }}
+        return fn()
+
+    }
+}

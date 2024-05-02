@@ -16,9 +16,10 @@ export default class YearsController extends BaseController {
  async search() {
         return await this.productDiscoveryGetYears();
     }
-    productDiscoveryGetYears() {
-        return vehicleHandler({ query: { op: operationKeys.GET_YEARS, pipeDelimited: 1 } })
-            .then((data) => {
+    async productDiscoveryGetYears() {
+        const query:any={ query: { op: operationKeys.GET_YEARS, pipeDelimited: 1 } }
+        return await vehicleHandler(query)
+            .then((data:any) => {
                 let years = data._payload.result.getYears.value ? data._payload.result.getYears.value.split('|') : [];
                 years = years.map(str => parseInt(str));
                 return { years };

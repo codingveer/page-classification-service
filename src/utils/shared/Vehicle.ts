@@ -1,34 +1,43 @@
-import queryString from 'qs';
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
+import VehicleTransformer, { VehicleTransformerInterface } from './VehicleTransformer';
+import vehicleHandler from '../../modules/vehicle/vehicle.service';
+import { AllowedOpKeys, YearsQuery } from '../../modules/vehicle/vehicle.types';
+import queryString from 'qs';
 import { seoEncode } from './seoEncode';
 import  urls from './urls';
 import operationalKeys from './operationalKeys';
-import VehicleTransformer from './VehicleTransformer';
 
-export default class Vehicle extends ApiService {
-    transformer: any;
+
+export interface VehicleInterface extends ApiService {
+    elsYears(): Promise<string[]>
+}
+
+export default class Vehicle extends ApiService implements VehicleInterface {
+    transformer: VehicleTransformerInterface;
+    transformers: VehicleTransformer;
     /**
    * Initialize
    */
     constructor() {
         super();
-        this.transformer = new VehicleTransformer();
+        this.transformers = new VehicleTransformer();
         this.http = this._getClient(`${TIMEOUTS.CATALOG_2}`);
     }
 
-    /**
-   * Get years from elastic.
-   *
-   * @returns {Object<Promise>}
-   */
-    elsYears() {
-        const fn = () => new Promise((resolve, reject) => {
+      elsYears() {
+        const fn = async(): Promise<string[]> => new Promise((resolve, reject) => {
             try {
-                const query = this._yearsQuery();
-
-                this._getELS("http://localhost:8005", urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformer, 'elsYears'))
-                    .then(result => resolve(result))
+                const request = {
+                    query: {
+                        op: AllowedOpKeys.getYears
+                    }
+                }
+               vehicleHandler(request as YearsQuery)
+                    .then(result => {
+                        const years = (result._payload.result['getYears'].value as string).split("|")
+                        return resolve(years)
+                    })
                     .catch(error => reject(error));
             } catch (error) {
                 reject(error);
@@ -38,22 +47,22 @@ export default class Vehicle extends ApiService {
         return fn();
     }
 
-    /**
-   * Uri query for years request.
-   */
-    _yearsQuery() {
-        const operation = operationalKeys.GET_YEARS;
-
-        return queryString.stringify({
-            op: operation,
-            data: JSON.stringify(
-                {
-                    pipeDelimited: 1,
-                },
-            ),
-        }, { encode: false });
-    }
-
+    elsPageYears(){
+            const fn = () => new Promise((resolve, reject) => {
+                try {
+                    const query = this._yearsQuery();
+    
+                    this._getELS(this.elasticUrl, urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformers, 'elsYears'))
+                        .then(result => resolve(result))
+                        .catch(error => reject(error));
+                } catch (error) {
+                    reject(error);
+                }
+            });
+    
+            return fn();
+        }
+      
     getElasticShopByPageType(data) {
         return new Promise((resolve, reject) => {
             const { year, make, model } = data;
@@ -79,7 +88,7 @@ export default class Vehicle extends ApiService {
                 this.elasticUrl,
                 urls.ELS_SEO_REFINEMENTS,
                 query,
-                this._transformerWithImage(this.transformer, method),
+                this._transformerWithImage(this.transformers, method),
             )
                 .then(result => resolve(result))
                 .catch((error) => {
@@ -88,29 +97,17 @@ export default class Vehicle extends ApiService {
         });
     }
 
-    getElasticSubmodels(data) {
-        return new Promise((resolve, reject) => {
-            const method = 'getElasticSubmodels';
+    _yearsQuery() {
+        const operation = operationalKeys.GET_YEARS;
 
-            const query = queryString.stringify(data, { encodeValuesOnly: true });
-
-            this._getELS(this.elasticUrl, urls.ELS_VEHICLE,
-                query, this._transformerWithImage(this.transformer, method))
-                .then(result => resolve(result))
-                .catch(error => reject(error));
-        });
+        return queryString.stringify({
+            op: operation,
+            data: JSON.stringify(
+                {
+                    pipeDelimited: 1,
+                },
+            ),
+        }, { encode: false });
     }
 
-    getVehicleSpecifications(data, vehicleSpecificationsHeader) {
-        return new Promise((resolve) => {
-            const { year, make, model } = data;
-            const BASE_URL = process.env.VEHICLE_SPECS_URL;
-            const url = `${BASE_URL}/${year}-${seoEncode(make)}-${seoEncode(model)}.json`;
-            this.http.get(url).then((vsData) => {
-                resolve(this.transformer._transformVehicleSpecs(vsData, vehicleSpecificationsHeader));
-            }).catch(() => {
-                resolve(null);
-            });
-        });
-    }
 }

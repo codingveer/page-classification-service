@@ -207,7 +207,7 @@ export default class BrandController extends BaseController {
     const meta = this.meta.setDomain(domain);
     const widgets = this.widgets.setDomain(domain);
     const vehicles = this.vehicles.setDomain(domain);
-    const products:Products = this.products.setDomain(domain);
+    const products = this.products.setDomain(domain);
     const headings = this.headings.setDomain(domain);
     const structuredData = this.structuredData.setDomain(domain);
     const seo = this.seo.setDomain(domain);
@@ -227,7 +227,7 @@ export default class BrandController extends BaseController {
     const productSearchPromise = products.elsSearch(unbxdParams);
 
     const rtpiPromise = productSearchPromise
-      .then((productList: { productIds: [] }) => products._getUpdatedPrices(productList.productIds, domain))
+      .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))
       .catch((error) => {
         Logger.error(error);
 
@@ -257,7 +257,7 @@ export default class BrandController extends BaseController {
 
 
     const brandKey = this._get(attributes, 'brand.brand') || '';
-    const yearPromise = vehicles.elsYears();
+    const yearPromise = vehicles.elsPageYears();
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
         pageType, query.uri)).catch(compositeErrorHandler) : undefined;

@@ -107,8 +107,8 @@ export default class NonStandardController extends BaseController {
     return [
       widgets.getByPage(this._get(this.widgetsConfig, widgetsKey, '')),
       breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
-      vehicles.elsYears().catch(compositeErrorHandler),
-      meta.getByPage(this._get(this.metasConfig, this.pageType, ''), options, '').catch(compositeErrorHandler),
+      vehicles.elsPageYears().catch(compositeErrorHandler),
+      meta.getByPage(this._get(this.metasConfig, this.pageType, ''), options).catch(compositeErrorHandler),
       category.get().catch(compositeErrorHandler),
       content.getArticles(uri, pageType, attributes).catch(compositeErrorHandler),
     ];

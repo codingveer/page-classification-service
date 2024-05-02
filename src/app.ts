@@ -1,4 +1,4 @@
-import fastify, { type FastifyInstance } from 'fastify'
+import fastify, { FastifyRequest, type FastifyInstance, FastifyReply, DoneFuncWithErrOrRes } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
@@ -18,10 +18,26 @@ import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
 import yearsRoute from './modules/years/years.route'
 import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
+import { configDotenv } from 'dotenv'
+import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
+import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import pagesRoute from './modules/pages/pages.route'
+//DEFINING AN EMPTY OBJECT TYPE "locals"
+interface Locals {
+    [key: string]: unknown;
+}
+
+// ADDING LOCALS OBJECT TO FastifyRequest TYPE
+declare module 'fastify' {
+    interface FastifyReply {
+        locals: Locals;
+    }
+}
 
 async function buildApp(): Promise<FastifyInstance> {
-
+    const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
+    configDotenv({ path: envFile })
+    
     const app: FastifyInstance = fastify({
         logger: {
             transport: {
@@ -50,25 +66,38 @@ async function buildApp(): Promise<FastifyInstance> {
         querystringParser: str => qs.parse(str)
     })
 
+    //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
+    app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
+        if (!reply.locals) {
+            reply.locals = {};
+        }
+        done();
+    })
+
+    // CHECKING IF RESPONSE DATA IS IN REDIS
+    app.addHook('preHandler', redisGetCacheMiddleware)
+
+    // SAVING THE RESPONSE IN REDIS IF ENABLED
+    app.addHook('onSend', redisSetCacheMiddleware)
+
     // Swagger Options
     const swaggerOptions = {
         swagger: {
             info: {
-                title: 'My Title',
-                description: 'My Description.',
-                version: '1.0.0'
+                title: 'Product Discovery',
+                description: 'Repository to handle everything related to search',
+                version: '1.0.0',
             },
-            host: 'localhost:8005',
             schemes: ['http', 'https'],
             consumes: ['application/json'],
             produces: ['application/json'],
-            tags: [{ name: 'Default', description: 'Default' }]
+
         }
     }
 
     const swaggerUiOptions = {
         routePrefix: '/docs',
-        exposeRoute: true
+        exposeRoute: true,
     }
 
     // Register Swagger
@@ -80,12 +109,9 @@ async function buildApp(): Promise<FastifyInstance> {
         origin: "*"
     })
 
-    app.addHook('preHandler', (request: any, reply: any, done: any) => {
-        // Your middleware-like logic here
-        console.log('Global preHandler hook executed');
+    app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
         response(request, reply, done)
         preloadMiddleware(request, reply, done)
-        // done();
     });
     app.register(fastifyCookie)
 
@@ -105,8 +131,9 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(compositeSeoRoute);
     app.register(yearsRoute)
     app.register(InventoryRoute)
-    app.register(pagesRoute)
     app.register(navigationCatgoryRoute)
+    app.register(shippingOptionsRoute);
+    app.register(pagesRoute)
 
     return app
 }
