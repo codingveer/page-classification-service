@@ -20,7 +20,7 @@ export default class BaseController {
           return await this._aboveFields(request, pageType);
         }
     
-        if (!fields) {
+        if (fields==undefined) {
           return await this._allFields(request, pageType);
         }
     

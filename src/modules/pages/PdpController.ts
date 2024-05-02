@@ -44,7 +44,7 @@ export default class PdpController extends BaseController {
     if (this.onLoad(request)) {
       rtpiPromise = this._realtimePrice(request, pageData);
       productToolsPromise = this._productTools(request, pageData);
-      
+
       const pr = await Promise.all([
          this.getFields(request, 'sku'),
          this._productDetails(pageData, request),
@@ -52,7 +52,8 @@ export default class PdpController extends BaseController {
       productDetails=pr[1]
       
       fields=pr[0].filter(item => !Array.isArray(item));
-      widgets=[pr[0][9]]
+      widgets=pr[0].filter(item => Array.isArray(item));
+      widgets=widgets[0]
       
     } else {
       [fields] = await this.getFields(request);
@@ -151,7 +152,6 @@ export default class PdpController extends BaseController {
 
         return this.filterByFields(fields, result);
       });
-
       return prData
   }
   
