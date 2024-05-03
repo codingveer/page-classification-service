@@ -186,6 +186,8 @@ const getFinalSearchResponse = (
     response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
+    const request = response.request
+    const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const searchTerm = req.query.q
@@ -213,7 +215,9 @@ const getFinalSearchResponse = (
         vehicleKeyword: false,
         searchKeyword: searchTerm,
         isVehicleFit,
-        productIds
+        productIds,
+        request,
+        resultId
     }
 
     return finalResponse;
