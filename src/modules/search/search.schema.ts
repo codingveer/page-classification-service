@@ -88,8 +88,6 @@ const Vehicle = {
 }
 
 export const Product = {
-    oneOf: [
-        {
             type: 'object',
             properties: {
                 items: {
@@ -140,9 +138,7 @@ export const Product = {
                     items: { type: 'string' }
                 }
             }
-        },
-        { type: 'null' }
-    ]
+        
 };
 
 const SearchRequestSchema = {
@@ -170,7 +166,7 @@ const searchSchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        products: Product
+                        products:{oneOf: [Product, {type: 'null'}, { }]} 
                     }
                 }
             }

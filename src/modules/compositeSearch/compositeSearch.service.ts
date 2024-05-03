@@ -10,7 +10,7 @@ import Vehicle, { VehicleInterface } from '../../utils/shared/Vehicle';
 import { Pricing, Product, SearchRequest } from '../search/search.type';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { UpdatePriceObject } from '../recommendation/recommendation.type';
-import { RedirectResponse, Response } from './compositeSearch.type';
+import { BreadcrumbParams, RedirectResponse, Response } from './compositeSearch.type';
 
 export default class SearchController extends BaseController {
     /**
@@ -168,8 +168,11 @@ export default class SearchController extends BaseController {
    *
    * @returns {object}
    */
-    _extractBreadcrumbParams(params) {
+    _extractBreadcrumbParams(params: BreadcrumbParams) {
         let query = {};
+        if(!params?.part) {
+            return null
+        }
 
         if (params.selectedPart) {
             query = {

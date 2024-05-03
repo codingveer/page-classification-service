@@ -51,7 +51,7 @@ const compositeSearchSchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        products: Product,
+                        products:{oneOf: [Product, {type: 'null'}, { }]},
                         meta: metaSchema,
                         breadcrumbs: {
                             oneOf: [
@@ -59,9 +59,9 @@ const compositeSearchSchema = {
                                     type: 'array',
                                     items: {}
                                 },
-                                { type: 'null' }
+                                { type: 'null' },
+                                { }
                             ]
-                    
                         },
                         pageType: { type: 'string' },
                         preload: {
