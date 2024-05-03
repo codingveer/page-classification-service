@@ -96,7 +96,7 @@ const refinementMapping = (
 
                 if (selectedRefinementKeys.includes(facetDetails.name.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.name.toLowerCase()]
+                    delete refinementsCopy[facetDetails.name]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
