@@ -26,7 +26,7 @@ const skuTitle = async (app: FastifyInstance, baseUrl: string) => {
         t.test('universal fit + no vehicle (skuTitle should start with mfrNumber)', async (t: Test) => {
             const response = await app.inject({
                 method: 'GET',
-                url: `${baseUrl}?q=RB982008`
+                url: `${baseUrl}?q=RS28150008`
             })
             const res = JSON.parse(response.payload);
             t.equal(response.statusCode, 200, 'should return status 200');

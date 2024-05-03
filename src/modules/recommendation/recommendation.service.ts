@@ -21,7 +21,7 @@ const recommendationHandler = async (
         userIp: req.ip,
         userAgent: req.headers['user-agent']
     }
-    const timeout = parseInt(process.env.HTTP_CLIENT_TIMEOUT) || 2000
+    const timeout = parseInt(process.env.RECOMMENDATION_CLIENT_TIMEOUT) || 2000
     const networkParameters = {
         timeout: timeout
     }
@@ -35,7 +35,8 @@ const recommendationHandler = async (
     const constructorData = await CIO.recommendations.getRecommendations(
         req.params.podName,
         { ...parameters, numResults: itemCount },
-        userParameters,networkParameters
+        userParameters,
+        networkParameters
     )
 
     return formatResponse(constructorData, domain, itemCount, hasVehicleFilter);
