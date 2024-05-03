@@ -128,6 +128,10 @@ export interface Result {
     labels: SearchandizedItems;
 }
 
+export interface DynamicObject {
+    [key: string]: string 
+}
+
 export interface Data {
     id: string;
     url: string;
@@ -145,6 +149,8 @@ export interface Data {
     mfrNumber: string;
     isUniversal: string;
     pricing:  ActualPriceCasing;
+    af_text?: DynamicObject[];
+    fitnote?: DynamicObject[]; 
 }
 
 
@@ -245,7 +251,9 @@ export interface ItemResponse {
     value?: string;
     mfrNumber?: string;
     isUniversal?: boolean;
-    isPlBrand?: boolean
+    isPlBrand?: boolean;
+    hasFitNote?: boolean;
+    seRequired?: boolean;
 }
 
 export interface Vehicle {
