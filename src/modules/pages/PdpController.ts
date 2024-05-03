@@ -56,7 +56,7 @@ export default class PdpController extends BaseController {
       widgets=widgets[0]
       
     } else {
-      [fields] = await this.getFields(request);
+      fields = await this.getFields(request);
       const collection = [
         'productDetails',
         'meta',
@@ -64,7 +64,7 @@ export default class PdpController extends BaseController {
         'structuredData',
         'reviews',
       ];
-      fields = [fields]
+      // fields = [fields]
       if (this.inFields(fields, ...collection)) {
         rtpiPromise = this._realtimePrice(request, pageData);
         productToolsPromise = this._productTools(request, pageData);
@@ -138,7 +138,7 @@ export default class PdpController extends BaseController {
           result['productDetails.upsellProducts']=upsellProducts;
          result['productDetails.recommendedProducts']= recommendedProducts;
 
-
+        if(result['kitData']!=undefined)
           delete(result['kitData'].kitData);
           delete(result['setKitData']);
           delete(result['upsellProducts']);
@@ -210,9 +210,9 @@ export default class PdpController extends BaseController {
   }
 
   _searchParams(request, pageAttr) {
-    let  searchParams:{part_name?,brand_name?,sku?}={};
-    const year = this._get(pageAttr, 'attributes.year.year', '');
-    
+    let  searchParams:{part_name?,brand_name?,sku?,vehicle?}={}
+    searchParams.vehicle={}
+    const year = this._get(pageAttr, 'attributes.year.year', '');    
     if (pageAttr["attributes"]["part"]!=undefined) {
       searchParams.part_name = pageAttr.attributes.part.part_name??undefined
     }
@@ -230,34 +230,38 @@ export default class PdpController extends BaseController {
     }
 
     if (( request["query"]["vehicle"])!=undefined) {
-      (request.query.vehicle).each((val, key) => {
-       searchParams['vehicle'].key= decode(val);
-      });
+      // request.query.vehicle.forEach(key => {
+      //  searchParams['vehicle'][key]= decode(request.query.vehicle[key]);
+      // });
+      for(let key in request.query.vehicle )
+      {
+        searchParams.vehicle[key]= request.query.vehicle[key] ?? undefined;
+      }
       return searchParams;
     }
 
     if (pageAttr["attributes"]["year"]!=undefined) {
-      searchParams['vehicle']['year']= pageAttr.attributes.year.year??undefined;
+      searchParams.vehicle['year']= pageAttr.attributes.year.year??undefined;
     }
 
     if (pageAttr["attributes"]["make"]!=undefined ) {
-    searchParams['vehicle']['make']= pageAttr.attributes.make.make_name??undefined
+    searchParams.vehicle['make']= pageAttr.attributes.make.make_name??undefined
     }
 
     if (pageAttr["attributes"]["model"]!=undefined) {
-      searchParams['vehicle']['model']= pageAttr.attributes.model.model_name??undefined;
+      searchParams.vehicle['model']= pageAttr.attributes.model.model_name??undefined;
     }
 
     if (pageAttr["attributes"]["submodel"]!=undefined ) {
-      searchParams['vehicle']['submodel']= pageAttr.attributes.submodel.submodel_name??undefined
+      searchParams.vehicle['submodel']= pageAttr.attributes.submodel.submodel_name??undefined
     }
 
     if (pageAttr["attributes"]["engine"]!=undefined ) {
-      searchParams['vehicle']['cylinders']= pageAttr.attributes.engine.cylinders??undefined
+      searchParams.vehicle['cylinders']= pageAttr.attributes.engine.cylinders??undefined
     }
 
     if (pageAttr["attributes"]["engine"]!=undefined) {
-      searchParams['vehicle']['liter']= pageAttr.attributes.engine.liter??undefined
+      searchParams.vehicle['liter']= pageAttr.attributes.engine.liter??undefined
     }
 
     return searchParams;

@@ -29,7 +29,7 @@ export default class BaseController {
           fieldList = ([...new Set(fieldList)]).filter(e => (e !== ''));
         }
     
-        return Promise.resolve([fieldList]);
+        return Promise.resolve(fieldList);
       }
 
        /**

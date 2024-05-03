@@ -140,7 +140,7 @@ export default class CategoryController extends BaseController {
     }
 
     // For YMM
-    if (Object.keys(vehicle).length!=0) {
+    if (Object.keys(vehicle).length==0) {
       return Promise.all(this._aggregatedCategoryByLevel(
         categoryData,
         passedValue,
