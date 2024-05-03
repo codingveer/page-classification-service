@@ -365,7 +365,6 @@ export interface Product {
     productIds: string[];
     redirect?: {value: string}
 }
-
 export interface ProductResponse {
     data: {
         products: Product

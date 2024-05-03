@@ -8,7 +8,7 @@ const RefinementValue = {
     }
 };
 
-const Refinement = {
+export const Refinement = {
     type: 'object',
     properties: {
         name: { type: 'string' },
@@ -19,7 +19,7 @@ const Refinement = {
     }
 };
 
-const SelectedRefinement = {
+export const SelectedRefinement = {
     type: 'object',
     properties: {
         link: { type: 'string' },
@@ -37,7 +37,7 @@ const ProductAttribute = {
     }
 };
 
-const ProductItem = {
+export const ProductItem = {
     type: 'object',
     properties: {
         id: { type: 'string' },
@@ -49,7 +49,7 @@ const ProductItem = {
         subCategory: { type: 'string' },
         part: { type: 'string' },
         sku: { type: 'string' },
-        mfrNumber: { type: 'string'},
+        mfrNumber: { type: 'string' },
         isUniversal: { type: 'boolean' },
         isPlBrand: { type: 'boolean' },
         hasFitNote: { type: 'boolean' },
@@ -79,7 +79,7 @@ const ProductItem = {
     }
 };
 
-const Vehicle  = {
+const Vehicle = {
     make: { type: 'string' },
     model: { type: 'string' },
     year: { type: 'string' },
@@ -87,8 +87,7 @@ const Vehicle  = {
     engine: { type: 'string' }
 }
 
-
-const Product = {
+export const Product = {
     type: 'object',
     properties: {
         items: {
@@ -128,6 +127,11 @@ const Product = {
         vehicleKeyword: { type: 'boolean' },
         allUniversal: { type: 'boolean' },
         searchKeyword: { type: 'string' },
+        resultId: { type: 'string' },
+        request: {  
+            type: 'object',
+            additionalProperties: true 
+        },
         isVehicleFit: { type: 'boolean' },
         productIds: {
             type: 'array',
@@ -145,8 +149,8 @@ const SearchRequestSchema = {
             additionalProperties: { type: 'string' }
         },
         size: { type: 'integer' },
-        itemperpage: { type: 'string' }, 
-        currentpage: { type: 'string' }, 
+        itemperpage: { type: 'string' },
+        currentpage: { type: 'string' },
         sort: { type: 'string' }
     },
     required: ['q']
@@ -170,7 +174,7 @@ const searchSchema = {
             type: 'object',
             properties: {
                 message: { type: 'string' },
-                error: { type: "string"}
+                error: { type: "string" }
             }
         }
     }
