@@ -3,7 +3,6 @@ import TIMEOUTS from './timeouts';
 import urls from './urls';
 import BreadcrumbTransformer, { BreadcrumbTransformerInterface } from './BreadcrumbTransformer';
 import { Result } from '../../modules/search/search.type';
-import { BreadcrumbParams } from '../../modules/compositeSearch/compositeSearch.type';
 
 export interface BreadcrumbInterface extends ApiService {
     getByPage(page: string, params: object): Promise<object>;

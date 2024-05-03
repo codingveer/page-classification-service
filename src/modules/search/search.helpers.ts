@@ -26,7 +26,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
             const isPrivateLabel = item?.data?.facets.find(facet => facet.name === 'privatelabel')?.values[0] === 'True'
             const mfrNumber = item?.data?.mfrNumber ?? ''
             const skuTitle = formatSkuTitle(item?.value, vehicle, isPrivateLabel, mfrNumber)
-            const hasFitNote = fitNotes?.length && !!fitNotes[0]?.fnotes
+            const hasFitNote = !!fitNotes?.length && !!fitNotes[0]?.fnotes
             const seRequired = vehicle && !!fitNotes?.length ? true : false
 
             productIds.push(item?.data?.id)
