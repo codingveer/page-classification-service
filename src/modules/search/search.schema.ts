@@ -88,56 +88,61 @@ const Vehicle = {
 }
 
 export const Product = {
-    type: 'object',
-    properties: {
-        items: {
-            type: 'array',
-            items: ProductItem
-        },
-        refinements: {
+    oneOf: [
+        {
             type: 'object',
             properties: {
-                available: {
+                items: {
                     type: 'array',
-                    items: Refinement
+                    items: ProductItem
                 },
-                selected: {
+                refinements: {
+                    type: 'object',
+                    properties: {
+                        available: {
+                            type: 'array',
+                            items: Refinement
+                        },
+                        selected: {
+                            type: 'array',
+                            items: SelectedRefinement
+                        }
+                    }
+                },
+                resultCount: { type: 'integer' },
+                pagination: {
+                    type: 'object',
+                    properties: {
+                        numberOfPages: { type: 'integer' },
+                        currentPage: { type: 'integer' },
+                        productsPerPage: { type: 'integer' }
+                    }
+                },
+                sortBy: { type: 'string' },
+                selectedPart: { type: 'string' },
+                selectedBrand: { type: 'string' },
+                selectedKeyword: { type: 'string' },
+                selectedVehicle: {
+                    type: 'object',
+                    properties: Vehicle
+                },
+                vehicleKeyword: { type: 'boolean' },
+                allUniversal: { type: 'boolean' },
+                searchKeyword: { type: 'string' },
+                resultId: { type: 'string' },
+                request: {
+                    type: 'object',
+                    additionalProperties: true
+                },
+                isVehicleFit: { type: 'boolean' },
+                productIds: {
                     type: 'array',
-                    items: SelectedRefinement
+                    items: { type: 'string' }
                 }
             }
         },
-        resultCount: { type: 'integer' },
-        pagination: {
-            type: 'object',
-            properties: {
-                numberOfPages: { type: 'integer' },
-                currentPage: { type: 'integer' },
-                productsPerPage: { type: 'integer' }
-            }
-        },
-        sortBy: { type: 'string' },
-        selectedPart: { type: 'string' },
-        selectedBrand: { type: 'string' },
-        selectedKeyword: { type: 'string' },
-        selectedVehicle: {
-            type: 'object',
-            properties: Vehicle
-        },
-        vehicleKeyword: { type: 'boolean' },
-        allUniversal: { type: 'boolean' },
-        searchKeyword: { type: 'string' },
-        resultId: { type: 'string' },
-        request: {  
-            type: 'object',
-            additionalProperties: true 
-        },
-        isVehicleFit: { type: 'boolean' },
-        productIds: {
-            type: 'array',
-            items: { type: 'string' }
-        }
-    }
+        { type: 'null' }
+    ]
 };
 
 const SearchRequestSchema = {

@@ -54,8 +54,14 @@ const compositeSearchSchema = {
                         products: Product,
                         meta: metaSchema,
                         breadcrumbs: {
-                            type: 'array',
-                            items: {}
+                            oneOf: [
+                                {
+                                    type: 'array',
+                                    items: {}
+                                },
+                                { type: 'null' }
+                            ]
+                    
                         },
                         pageType: { type: 'string' },
                         preload: {
