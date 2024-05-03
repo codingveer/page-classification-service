@@ -3,6 +3,7 @@ import TIMEOUTS from './timeouts';
 import urls from './urls';
 import BreadcrumbTransformer, { BreadcrumbTransformerInterface } from './BreadcrumbTransformer';
 import { Result } from '../../modules/search/search.type';
+import { BreadcrumbParams } from '../../modules/compositeSearch/compositeSearch.type';
 
 export interface BreadcrumbInterface extends ApiService {
     getByPage(page: string, params: object): Promise<object>;
@@ -24,7 +25,7 @@ export default class Breadcrumb extends ApiService {
    *
    * @returns {Object<Promise>}
    */
-    getByPage(page: string, params: object) {
+    getByPage(page: string, params: BreadcrumbParams) {
         const fn = (): Promise<Result[] | undefined[]> | Promise<object> => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.BREAD_CRUMBS}${page}`;
             const body = { site: this.getDomain(), data: params };
@@ -36,6 +37,10 @@ export default class Breadcrumb extends ApiService {
             this.http.post(url, body, options)
                 .then((response) => {
                     const { data } = response.data;
+                    
+                    if(!params?.part) {
+                        return resolve(null)
+                    }
 
                     if (page === 'year_make_model' || page === 'year_make_model_part') {
                         return resolve(this.transformer.collectionYmm(data.breadcrumbs));
