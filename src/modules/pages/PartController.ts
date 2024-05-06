@@ -273,16 +273,16 @@ export default class PartController extends BaseController {
         if (!productList || (Array.isArray(items) && items.length < 1)) {
           return null;
         }
-        const topLevel = this._getData(items, '[0].topLevelCategory', '');
-        const secondLevel = this._getData(items, '[0].category', '');
+        const topLevel = items[0].topLevelCategory ?? '';
+        const secondLevel = items[0].category ?? '';
 
         const levelParam = { topLevel, secondLevel };
         const elsPartcategoriesParam = queryString.stringify(
           { vehicle: {}, ...levelParam }, { encodeValuesOnly: true },
         );
 
-        const relatedParts = category.getElsRelatedParts(elsPartcategoriesParam,
-          { part: params.part });
+        const relatedParts =  category.getElsRelatedParts(elsPartcategoriesParam,
+          { part: params.part })
 
         return relatedParts;
       }).catch(compositeErrorHandler)
