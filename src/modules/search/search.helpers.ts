@@ -111,7 +111,7 @@ const refinementMapping = (
                     if (vehicle?.make) {
                         if (!selectedRefinementKeys.includes('brand')) {
                             link = `/vehicle/${vehicle.year}/${vehicle.make}/${vehicle.model}${vehicle?.submodel ? + '/' + vehicle.submodel : ''}${vehicle?.cylinders ? + '/' + vehicle.cylinders + '_Cyl_' + encode(vehicle.liter) + 'L' : ''}`
-                            value = 'redirect'
+                            treat = 'redirect'
                         }
                     }
                 }
