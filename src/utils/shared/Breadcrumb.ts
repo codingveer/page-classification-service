@@ -36,6 +36,10 @@ export default class Breadcrumb extends ApiService {
             this.http.post(url, body, options)
                 .then((response) => {
                     const { data } = response.data;
+                    
+                    if(!params) {
+                        return resolve(null)
+                    }
 
                     if (page === 'year_make_model' || page === 'year_make_model_part') {
                         return resolve(this.transformer.collectionYmm(data.breadcrumbs));

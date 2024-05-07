@@ -10,7 +10,7 @@ import Vehicle, { VehicleInterface } from '../../utils/shared/Vehicle';
 import { Pricing, Product, SearchRequest } from '../search/search.type';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { UpdatePriceObject } from '../recommendation/recommendation.type';
-import { RedirectResponse, Response } from './compositeSearch.type';
+import { BreadcrumbParams, RedirectResponse, Response } from './compositeSearch.type';
 
 export default class SearchController extends BaseController {
     /**
@@ -75,13 +75,11 @@ export default class SearchController extends BaseController {
 
             return Promise.resolve({
                 meta,
-                products,
+                products: products?.items?.length ? products : null,
                 breadcrumbs,
                 years,
                 pageType: Widgets.SEARCH,
             });
-        }).catch(error => {
-            throw new Error(error)
         })
 
         return reply.withData(result);
@@ -115,7 +113,8 @@ export default class SearchController extends BaseController {
         const rtpiPromise = productPromise
             .then(productList => products.getUpdatedPrices(productList.productIds, domain))
             .catch((error) => {
-                throw new Error(error);
+                console.log(error);
+                return {}
             });
 
         const breadcrumbs = productPromise
@@ -124,9 +123,9 @@ export default class SearchController extends BaseController {
                 this._extractBreadcrumbParams({
                     q: query.q,
                     selectedPart: productResult.selectedPart,
-                    part: productResult.items[0].part,
-                    topLevelCategory: productResult.items[0].topLevelCategory,
-                    category: productResult.items[0].category,
+                    part: productResult?.items?.[0]?.part,
+                    topLevelCategory: productResult?.items?.[0]?.topLevelCategory,
+                    category: productResult?.items?.[0]?.category,
                 }),
             ));
 
@@ -169,8 +168,11 @@ export default class SearchController extends BaseController {
    *
    * @returns {object}
    */
-    _extractBreadcrumbParams(params) {
+    _extractBreadcrumbParams(params: BreadcrumbParams) {
         let query = {};
+        if(!params?.part) {
+            return null
+        }
 
         if (params.selectedPart) {
             query = {
