@@ -94,6 +94,7 @@ export default class PdpController extends BaseController {
 
     const tasks = new PdpTasks(fields, params);
     const result = await tasks.exec();
+    result.headings={}
     const { domain, pageType } = params;
 
     // Check if URI is coming from /details
@@ -147,7 +148,7 @@ export default class PdpController extends BaseController {
 
         if (this.inFields(fields, 'header', 'headings')) {
           result['header']=this._header(result);
-          result['headings.page']=result.header;
+          result['headings'].page=result.header;
         }
 
         return this.filterByFields(fields, result);

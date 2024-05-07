@@ -213,7 +213,7 @@ export default class Blog extends ApiService {
 
         self.pageType = pageType;
 
-        if (!tagCollection) postCollection = await self.getPosts(limit, tagCollection);
+        if (tagCollection.length!=0) postCollection = await self.getPosts(limit, tagCollection);
 
         posts = self.transformer.mapTagAttributesToPosts(
           postCollection,
