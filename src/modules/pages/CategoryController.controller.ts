@@ -95,7 +95,7 @@ export default class CategoryController extends BaseController {
       nodeName: 'categories',
     };
     let videoParam = topTier;
-    let categoryData :any= Promise.resolve([]);
+    let categoryData:Promise<any> = Promise.resolve([]);
     let breadcrumbParams: object = { first_level_category: topTierName };
     let catHeader = 'Select Your Part Category';
     const vehicleObj = {};

@@ -23,9 +23,7 @@ import Logger from '../../utils/shared/core/Logger';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 export default class BrandController extends BaseController {
-  static index(request: any, domain: any, pages: any): any {
-    throw new Error('Method not implemented.');
-  }
+  
   vehicles: Vehicle;
   widgets: Widgets;
   blogs: Blogs;
@@ -36,9 +34,9 @@ export default class BrandController extends BaseController {
   meta: Meta;
   videos: Videos;
   headings: Headings;
-  breadcrumbConfig: {};
-  metasConfig: {};
-  widgetsConfig: {};
+  breadcrumbConfig:object;
+  metasConfig: object;
+  widgetsConfig:object;
   pageType: string;
   prefix: string;
   structuredData: StructuredData;
@@ -210,7 +208,6 @@ export default class BrandController extends BaseController {
     const products = this.products.setDomain(domain);
     const headings = this.headings.setDomain(domain);
     const structuredData = this.structuredData.setDomain(domain);
-    const seo = this.seo.setDomain(domain);
     const content = this.content.setDomain(domain);
 
     const { blogs } = this;

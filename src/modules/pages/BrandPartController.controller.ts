@@ -34,9 +34,9 @@ export default class BrandPartController extends BaseController {
   products: Products;
   headings: Headings;
   videos: Videos;
-  breadcrumbConfig: {};
-  metasConfig: {};
-  widgetsConfig: {};
+  breadcrumbConfig: object;
+  metasConfig: object;
+  widgetsConfig: object;
   pageType: string;
   prefix: string;
   structuredData: StructuredData;
@@ -196,7 +196,6 @@ export default class BrandPartController extends BaseController {
     const products = this.products.setDomain(domain);
     const headings = this.headings.setDomain(domain);
     const structuredData = this.structuredData.setDomain(domain);
-    const seo = this.seo.setDomain(domain);
     const content = this.content.setDomain(domain);
 
     const { videos } = this;
