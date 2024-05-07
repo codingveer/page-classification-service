@@ -227,6 +227,8 @@ export interface SearchRequest {
     sort?: string;
     vehicle?: Vehicle
     wos?: string
+    isNERDisabled?: boolean;
+    domain?: string;
 }
 
 interface Ifilters {
