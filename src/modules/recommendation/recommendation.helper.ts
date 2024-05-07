@@ -120,6 +120,12 @@ export const makeFilterParameters = (query: IRecommendationRequestQS) => {
         };
     }
 
+    if(!Object.keys(allFilters)?.length && vehicleFilter) {
+        allFilters = {
+            filters: vehicleFilter
+        }
+    }
+
     return allFilters
 }
 
