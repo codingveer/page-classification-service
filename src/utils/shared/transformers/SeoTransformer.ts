@@ -335,7 +335,7 @@ import {
       });
       // Customers Saying
       _.forEach(results.customersSaying, (item) => {
-        let date: any = new Date(_.split(_.get(item, 'ratingSourceDate.data.date', ''), ' ')[0]);
+        let date: Date|string = new Date(_.split(_.get(item, 'ratingSourceDate.data.date', ''), ' ')[0]);
         const dateArr = _.split(date, ' ');
         date = `${dateArr[1]} ${dateArr[2]}, ${dateArr[3]}`;
   
@@ -392,7 +392,7 @@ import {
      * @return {Array<Object>}
      */
     _transformProducts(collection, domain) {
-      const products: any = {};
+      const products: {items?,resultCount?,pagination?,sortBy?} = {};
   
       // products.refinements = this._transformRefinements(collection.value.getRefinements.value);
       products.items = this._transformItems(

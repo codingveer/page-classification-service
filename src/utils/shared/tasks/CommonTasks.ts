@@ -6,7 +6,7 @@ import StrapiWidget from '../StrapiWidget';
 import Tasks from './Tasks';
 
 export default class CommonTasks extends Tasks {
-  declare srvcs:any
+  declare srvcs:{strapi?,meta?,vehicle?,category?,featureConfig?}
   constructor(fields, params) {
     
     super(fields, params);

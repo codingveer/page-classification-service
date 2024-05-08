@@ -17,7 +17,6 @@ import Logger from '../core/Logger';
 import { InventoryError } from '../errors/classes/api/index';
 import metaConfig from '../configs/services/metas';
 import breadcrumbsConfig from '../configs/services/breadcrumbs';
-import Tasks from './Tasks';
 export default class PdpTasks extends CommonTasks {
 
 srvcs = this.initSrvcs({
@@ -125,7 +124,7 @@ srvcs = this.initSrvcs({
       sku,
     };
 
-    const metaData:any = await meta.getByPage(metaConfig[skuType], requestParams);
+    const metaData:{title?,tags?} = await meta.getByPage(metaConfig[skuType], requestParams);
     let { title } = metaData;
     let metaDesc = '';
 
