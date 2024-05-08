@@ -74,7 +74,7 @@ export default class MakeModelController extends BaseController {
     const blog = this._get(query, 'blog', '1') === '1';
     const make = this._get(page, 'attributes.make.make_name', '');
     const model = this._get(page, 'attributes.model.model_name', '');
-    const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
+    let rawdata = require('fs').readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
     let topModels = JSON.parse(rawdata);
     const makeModels = topModels.filter(model => model.make === make) || [];
 

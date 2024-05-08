@@ -1,10 +1,10 @@
-import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import {  FastifyRequest, FastifyReply } from 'fastify';
 import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest } from '../inventory.type';
 
 const isString = (obj:string): boolean => typeof obj === 'string';
 
 const isSkuBrandType = (obj): boolean => {
-  return obj.hasOwnProperty('sku') && obj.hasOwnProperty('brand') &&
+  return Object.prototype.hasOwnProperty.call(obj, "sku") && Object.prototype.hasOwnProperty.call(obj, "brand") &&
          isString(obj.sku) && isString(obj.brand) &&
          obj.sku.trim() !== '' && obj.brand.trim() !== '';
 };

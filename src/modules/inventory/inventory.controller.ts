@@ -1,7 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { SearchRequest } from "../search/search.type";
 import Inventory from '../../utils/shared/Inventory';
-import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest, InventoryResponse } from "./inventory.type";
+import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest } from "./inventory.type";
 const service = new Inventory()
 /**
  * Function to get default option set.

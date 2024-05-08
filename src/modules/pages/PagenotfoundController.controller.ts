@@ -19,16 +19,14 @@ export default class PagenotfoundController extends BaseController {
     super();
 
     const self = this;
-    self.vehicles = new Vehicle();
-    self.widgets = new StrapiWidget();
-    self.breadcrumbs = new Breadcrumb();
-    self.metas = new Meta();
+    this.vehicles = new Vehicle();
+    this.widgets = new StrapiWidget();
+    this.breadcrumbs = new Breadcrumb();
+    this.metas = new Meta();
   }
 
-  index(request, response) {
-    const self = this;
-
-    return self._getResponse(request, response);
+  index(request) {
+    return this._getResponse(request);
   }
 
 
@@ -41,10 +39,10 @@ export default class PagenotfoundController extends BaseController {
    */
   _tasks(domain) {
     const self = this;
-    const metas = self.metas.setDomain(domain);
-    const breadcrumbs = self.breadcrumbs.setDomain(domain);
-    const vehicles = self.vehicles.setDomain(domain);
-    const widgets = self.widgets.setDomain(domain);
+    const metas = this.metas.setDomain(domain);
+    const breadcrumbs = this.breadcrumbs.setDomain(domain);
+    const vehicles = this.vehicles.setDomain(domain);
+    const widgets = this.widgets.setDomain(domain);
 
     return [
       metas.getByPage(METAS.PAGE_NOT_FOUND).catch(compositeErrorHandler),
@@ -61,10 +59,10 @@ export default class PagenotfoundController extends BaseController {
    *
    * @return {Array}
    */
-  async _getResponse(request,response?) {
+  async _getResponse(request) {
     const self = this;
-    const domain = self.getDomain(request);
-    const result = await Promise.all(self._tasks(domain))
+    const domain = this.getDomain(request);
+    const result = await Promise.all(this._tasks(domain))
       .then(([
         meta,
         breadcrumbs,

@@ -156,7 +156,7 @@ export default class ApiService {
    */
   _get(url, query, operation, transform?, timeout=0) {
     const requestUrl = isUrl(url) ? url : this.baseUrl + url;
-    const opts: any = { headers: this.headers };
+    const opts: {headers?,timeout?} = { headers: this.headers };
 
     if (timeout > 0) {
       opts.timeout = timeout;
@@ -193,7 +193,7 @@ export default class ApiService {
    */
   _getELS(url, operation, query, transform, timeout = 0) {
     const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
-    const opts: any = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
+    const opts: {headers?,timeout?} = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
 
     if (timeout > 0) {
       opts.timeout = timeout;

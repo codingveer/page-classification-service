@@ -7,7 +7,7 @@ import WidgetTransformer from './WidgetTranformer';
 import axios from 'axios';
 
 export default class StrapiWidget extends ApiService {
-    transformer: any;
+    transformer: WidgetTransformer;
     /**
    * Create Widget service instance.
    */

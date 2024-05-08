@@ -10,8 +10,8 @@ export default class Blog extends ApiService {
   transformer: BlogTransformer;
   pageType: string;
   exclude: string[];
-  thumbWidth: any;
-  thumbHeight: any;
+  thumbWidth: string;
+  thumbHeight: string;
   /**
    * Create Blog instance.
    */
@@ -59,7 +59,7 @@ export default class Blog extends ApiService {
    */
 
   getPosts(numberOfPosts = -1, tags = []) {
-    const self = this;
+
     let counter = 0;
     const options = [];
     const { width = 380, height = 180 } = this.getThumbsize();
@@ -80,7 +80,7 @@ export default class Blog extends ApiService {
         .then(posts => resolve(
           this.transformer
             .setThumbsize(width, height)
-            .getPostsTransformer(posts.data, self.pageType),
+            .getPostsTransformer(posts.data, this.pageType),
         ))
         .catch(error => reject(
           new BlogsError(
@@ -195,34 +195,34 @@ export default class Blog extends ApiService {
 
     const self = this;
 
-    const fn = () => new Promise(async (resolve) => {
+    const fn = () => new Promise(async(resolve) => {
       let postCollection:any = [];
-      const template = self.setTemplate(pageType);
-      const templateCollection = self.extractTemplate(template);
-      const wordPressTags = self.createWordPressTags(templateCollection, tags);
+      const template = this.setTemplate(pageType);
+      const templateCollection = this.extractTemplate(template);
+      const wordPressTags = this.createWordPressTags(templateCollection, tags);
       let tagCollection:any = [];
       let posts = [];
 
       try {
         if (_.indexOf(this.exclude, pageType) === -1) {
-          tagCollection = await self.getTagsIds(wordPressTags);
+          tagCollection =  await this.getTagsIds(wordPressTags);
         } else {
           const categoryTags = this.transformer.categoryTags(wordPressTags);
-          tagCollection = await self.getTagsIds(categoryTags);
+          tagCollection =  await this.getTagsIds(categoryTags);
         }
 
-        self.pageType = pageType;
+        this.pageType = pageType;
 
-        if (tagCollection.length!=0) postCollection = await self.getPosts(limit, tagCollection);
+        if (tagCollection.length!=0) postCollection = await  this.getPosts(limit, tagCollection);
 
-        posts = self.transformer.mapTagAttributesToPosts(
+        posts = this.transformer.mapTagAttributesToPosts(
           postCollection,
           tagCollection,
           wordPressTags,
         );
       } finally {
         /* Sort  */
-        resolve(self.transformer.sortByTemplateIndex(posts));
+        resolve(this.transformer.sortByTemplateIndex(posts));
       }
     });
 
