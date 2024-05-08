@@ -7,7 +7,7 @@ import {
   import { cloudTemplates as cloudImageTemplates } from '../../shared/configs/services/cloud';
   
   export default class ArticleTranformer {
-    pageTypes: any;
+    pageTypes: Array<string>;
 
     constructor() {
       this.pageTypes = ['make', 'brand', 'part'];
@@ -124,7 +124,7 @@ import {
      * @param {Array} selectedItems
      * @returns {Array}
      */
-    _getImageFromShoByModels(selectedItems: any = []) {
+    _getImageFromShoByModels(selectedItems: Object = []) {
       const images = map(selectedItems, (item) => {
         const make = get(item, 'make');
         const model = get(item, 'model');
@@ -204,7 +204,7 @@ import {
      * @returns {Array}
      */
     _getHeroshotBanner(attributes = {}, pageType = '', currPage = 0, data = [], topMakeModels = []) {
-      let result: any = [];
+      let result: Object = [];
       const paginationLimit = 1;
       const key = this.keys(pageType);
       const attr = get(attributes, key);
@@ -218,7 +218,7 @@ import {
       let selectedItems = [];
       let images = [];
       let pageTypeValue = '';
-      let makeModels: any = [];
+      let makeModels: Object = [];
   
       const scope = {};
       const desktopTemplate = template(get(desktopImageTemplates, pageType));

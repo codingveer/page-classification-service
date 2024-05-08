@@ -41,7 +41,7 @@ export default class PageTransformer {
    * @return {Object}
    */
   transformBrandWidgets(result) {
-    let res: any = [];
+    let res: {} = [];
 
     _.each(result, (item, key) => {
       if (key === 'contents') {
@@ -264,13 +264,13 @@ export default class PageTransformer {
       'brandlist_content', 'brandlist_style',
       'sellingpoints_content', 'sellingpoints_style'];
 
-    const story: any = {};
-    const heroshot: any = {};
-    const banner: any = {};
-    const valueprops: any = {};
-    const sellpoint: any = {};
-    const brands: any = {};
-    const socialmedia: any= {};
+    const story: {style?,content?} = {};
+    const heroshot: {style?,content?} = {};
+    const banner: {style?,content?} = {};
+    const valueprops:{style?,content?} = {};
+    const sellpoint: {style?,content?} = {};
+    const brands: {style?,content?} = {};
+    const socialmedia: {style?,content?}= {};
 
     _.each(elements, (item) => {
       const itemName = _.get(item, 'name');

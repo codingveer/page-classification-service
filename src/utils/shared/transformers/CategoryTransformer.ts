@@ -51,10 +51,10 @@ export default class CategoryTransformer {
     const result = [];
 
     _.each(items, (set, name) => {
-      const sub: any = { text: name };
+      const sub: {text?,link?,categories?} = { text: name };
 
       sub.link = `/${seoEncode(name)}`;
-      // @ts-ignore
+      //@ts-expect-error
       sub.categories = this._transformCategories(set, name, domain, maxResult);
 
       result.push(sub);
@@ -71,7 +71,7 @@ export default class CategoryTransformer {
     const result = [];
 
     _.each(items, (set, name) => {
-      const sub: any = { text: name };
+      const sub: {text?,link?,categories?} = { text: name };
 
       sub.link = `/${seoEncode(name)}`;
       sub.categories = this._transformCategoriesForVLP(set, name, domain);
