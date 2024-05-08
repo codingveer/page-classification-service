@@ -17,7 +17,7 @@ import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
 import Category from '../../utils/shared/Category';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat, decode, getUpdatedPricing } from '../../utils/shared/core/helpers';
+import { convertToUNBXDFormat, getUpdatedPricing } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
@@ -76,9 +76,9 @@ export default class YearMakeModelPartController extends BaseController {
     const blog = this._get(query, 'blog', '1') === '1';
     const make = this._get(page, 'attributes.make.make_name', '');
     const model = this._get(page, 'attributes.model.model_name', '');
-    const fs = require('fs'); let rawdata = fs.readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
+    let rawdata = require('fs').readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
     let topModels = JSON.parse(rawdata);
-    const makeModels = topModels.filter(model => model.make === make) || [];
+    const makeModels = topModels.filter(topmodel => topmodel.make === make && topmodel.model === model) || [];
 
     const result = await Promise.all(this._aggregatedCall(
       domain,
@@ -103,7 +103,7 @@ export default class YearMakeModelPartController extends BaseController {
         contents,
         questions,
       ]) => {
-        let featuredBrandsList:any;
+        let featuredBrandsList;
         if (Array.isArray(featuredBrands)) {
           featuredBrandsList = featuredBrands;
         } else if ((typeof products === 'object') && ('items' in products) && products['items']) {

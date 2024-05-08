@@ -185,7 +185,6 @@ export default class BrandPartController extends BaseController {
    * @return {Array}
    */
   _aggregatedCall(domain, query, page, blog) {
-    const self = this;
     const attributes = this._get(page, 'attributes');
     const pageType = this._get(page, 'page_type');
 
@@ -274,13 +273,13 @@ export default class BrandPartController extends BaseController {
       }) : undefined;
 
     return [
-      widgets.getByPage(this._get(self.widgetsConfig, widgetsKey, '')),
-      breadCrumb.getByPage(this._get(self.breadcrumbConfig, this.pageType, ''), params).catch(compositeErrorHandler),
+      widgets.getByPage(this._get(this.widgetsConfig, widgetsKey, '')),
+      breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), params).catch(compositeErrorHandler),
       relatedDataPromise,
       productSearchPromise.catch(compositeErrorHandler),
       rtpiPromise.catch(compositeErrorHandler),
       yearPromise,
-      meta.getByPage(this._get(self.metasConfig, this.pageType, ''), params, pimcoreData).catch(compositeErrorHandler),
+      meta.getByPage(this._get(this.metasConfig, this.pageType, ''), params, pimcoreData).catch(compositeErrorHandler),
       videos.getCommon().catch(compositeErrorHandler),
       headings.getPageHeader(pageType, params).catch(compositeErrorHandler),
       ratingPromise.catch(compositeErrorHandler),

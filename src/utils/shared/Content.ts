@@ -84,7 +84,7 @@ export default class Content extends ApiService {
     const query = queryString.stringify(params);
     const opts = { headers: this.headers };
 
-    const fn:any = () => new Promise((resolve, reject) => {
+    const fn = () => new Promise((resolve, reject) => {
       this.http.get(`${url}?${query}`, opts)
         .then((response) => {
           const data = _.get(response, 'data.results.data', null);

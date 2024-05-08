@@ -1,9 +1,7 @@
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
-import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
 import Widgets from '../../utils/shared/StrapiWidget';
-import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
 import Content from '../../utils/shared/Content';
@@ -19,15 +17,15 @@ export default class NonStandardController extends BaseController {
   breadCrumb: Breadcrumb;
   meta: Meta;
   content: Content;
-  breadcrumbConfig: {};
+  breadcrumbConfig: object;
   pageType: string;
   prefix: string;
   catalog: Catalog;
   widgets: Widgets;
   seoFormatter: SeoFormatter;
   category: Category;
-  metasConfig: {};
-  widgetsConfig: {};
+  metasConfig: object;
+  widgetsConfig: object;
  
   
   

@@ -25,8 +25,7 @@ export default class Category extends ApiService {
    * @returns {Object<Promise>}
    */
   getElsCategory(query = '', transformType = 'elsNavCategories') {
-    const key = `${query}_${transformType}`;
-
+   
     return this._getELS(
       this.elasticUrl,
       urls.ELS_PART_CATEGORIES,

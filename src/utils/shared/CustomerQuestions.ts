@@ -28,7 +28,6 @@ export default class CustomerQuestions extends ApiService {
    * @returns {Object<Promise>}
    */
   getQuestions(pid, uri) {
-    const key = `turnto_questions_${pid}_${replace(uri, /\//g, '-')}`;
     const limit = turnto.QUESTIONS_LIMIT;
 
     const fn = () => new Promise((resolve, reject) => {

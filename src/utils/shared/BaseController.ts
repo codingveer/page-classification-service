@@ -1,7 +1,6 @@
 import overrides from './overrides';
 import nr from 'newrelic';
 import { isNewrelicEnabled } from './core/helpers';
-import { isString } from 'util';
 import StrapiWidget from './StrapiWidget';
 
 export default class BaseController {

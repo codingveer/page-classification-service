@@ -131,12 +131,12 @@ const PagesController= async(request:PagesRequest, reply:any) =>{
           result = await PdpController.index(request,pages);
   
           if (typeof result.error != 'undefined') {
-            result = await pageNotFound.index(request, reply);
+            result = await pageNotFound.index(request);
           }
   
           return reply.code(200).send({data:result});
         case 'page_notfound':
-          return reply.code(200).send(await pageNotFound.index(request, reply));
+          return reply.code(200).send(await pageNotFound.index(request));
         case 'page_redirect':
           return reply.code(200).send(pageRedirect.index(request, reply));
         default:

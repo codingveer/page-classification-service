@@ -1,7 +1,6 @@
 import { NOT_FOUND } from 'http-status-codes';
 import BaseController from '../../utils/shared/BaseController';
 import {
-  decode,
   getUpdatedPricing,
   getProductsForStkPricing,
   getStaticSavingAmount,
@@ -14,7 +13,6 @@ import ProductTools from '../../utils/shared/ProductTools';
 import StructuredData from '../../utils/shared/StructuredData';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Logger from '../../utils/shared/core/Logger';
-import Tasks from '../../utils/shared/tasks/Tasks';
 import PdpTasks from '../../utils/shared/tasks/PdpTasks';
 
 export default class PdpController extends BaseController {

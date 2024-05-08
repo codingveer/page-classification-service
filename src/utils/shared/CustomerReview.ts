@@ -33,8 +33,7 @@ export default class CustomerReview extends ApiService {
     }
 
     let uniqueIds:any = Array.from(new Set(productIds));
-    const key = `turnto_${pageType}_${replace(uri, /\//g, '-')}`;
-
+  
     const fn = () => new Promise((resolve, reject) => {
       if (isUnique) {
         uniqueIds = uniqueIds.splice(0, turnto.SKU_LIMIT).join(',');
@@ -72,7 +71,6 @@ export default class CustomerReview extends ApiService {
    *
    */
   getSkuReviews(pid, uri, productList) {
-    const key = `turnto_reviews_${pid}_${replace(uri, /\//g, '-')}`;
 
     const fn = () => new Promise((resolve, reject) => {
       const opt = { headers: { Authorization: `Bearer ${turnto.KEY}` } };
