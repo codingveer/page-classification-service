@@ -22,7 +22,7 @@ const fitnotes = async (app: FastifyInstance, baseUrl: string) => {
                 product.fitNotes[0]?.fnotes &&  product.fitNotes[0].fnotes !== ""
                     ? t.equal(product.hasFitNote, true, 'If fnotes is present then hasFitNote is set to true')
                     : t.equal(product.hasFitNote, false, 'If fnotes is not present then hasFitNote is set to false')
-                product.fitNotes.length > 1
+                product.fitNotes.length >= 1
                     ? t.equal(product.seRequired, true, 'If fitNotes is present then seRequired is set to true')
                     : t.equal(product.seRequired, false, 'If fitNotes is not present then seRequired is set to false')
             });

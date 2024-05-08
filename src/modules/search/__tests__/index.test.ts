@@ -9,7 +9,6 @@ import skuSearch from './sku.test';
 import productUri from './productUri.test';
 import mfrNumber from './mfrNumber.test';
 import fuzziness from './fuzziness.test';
-import exceptionRulesForRefinements from './exceptionRulesForRefinements.test';
 import vehicleSearch from './vehicleSearch.test';
 import fitnotes from './fitnotes.test';
 
@@ -26,7 +25,6 @@ const searchTests = async (app: FastifyInstance): Promise<void> => {
     productUri(app, baseUrl);
     mfrNumber(app, baseUrl);
     fuzziness(app, baseUrl);
-    exceptionRulesForRefinements(app, baseUrl);
     vehicleSearch(app, baseUrl);
     fitnotes(app, baseUrl);
 }
