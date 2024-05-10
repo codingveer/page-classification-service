@@ -1,23 +1,16 @@
 import { RouteOptions, type FastifyInstance } from "fastify";
-import {
-  byIdValidator,
-  bySkuBrandValidator,
-  byIdBatchValidator,
-  bySkuBrandBatchValidator,
-} from './middleware/inventory.middleware';
-import { getInventoryById, getInventoryBySkuBrand, getInventoryByIdBatch, getInventoryBySkuBrandBatch } from './inventory.controller';
 import { getInventoryByIdOptions, getInventoryBySkuBrandOptions, getInventoryByIdBatchOptions, getInventoryBySkuBrandBatchOptions } from "./inventory.options";
 
 const InventoryRoute = (
-  fastify: FastifyInstance,
-  options: RouteOptions,
-  done: () => void
+    fastify: FastifyInstance,
+    options: RouteOptions,
+    done: () => void
 ): void => {
-  fastify.get('/v1/inventory/byId/:id', getInventoryByIdOptions);
-  fastify.get('/v1/inventory/bySkuBrand/:sku/:brand', getInventoryBySkuBrandOptions);
-  fastify.post('/v1/inventory/byIdBatch', getInventoryByIdBatchOptions);
-  fastify.post('/v1/inventory/bySkuBrandBatch', getInventoryBySkuBrandBatchOptions);
-  done();
+    fastify.get('/v2/inventory/byId/:id', getInventoryByIdOptions);
+    fastify.get('/v2/inventory/bySkuBrand/:sku/:brand', getInventoryBySkuBrandOptions);
+    fastify.post('/v2/inventory/byIdBatch', getInventoryByIdBatchOptions);
+    fastify.post('/v2/inventory/bySkuBrandBatch', getInventoryBySkuBrandBatchOptions);
+    done();
 };
 
 export default InventoryRoute;

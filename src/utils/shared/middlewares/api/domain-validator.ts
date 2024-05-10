@@ -20,12 +20,12 @@ const isValid = (domain: string) => {
  * @param done 
  */
 const domainValidator = (
-    req: FastifyRequest<{ Body: { domain?: string }, Querystring: { domain?: string } }>,
+    req: FastifyRequest<{ Body?: { domain?: string }, Querystring: { domain?: string } }>,
     reply: FastifyReply,
     done: DoneFuncWithErrOrRes
-): void=> {
+): void => {
     const { query, body } = req;
-    
+
     if (isFalsy(body?.domain) && isFalsy(query?.domain)) {
         reply.code(status.BAD_REQUEST).send('Domain parameter is missing.');
         return;

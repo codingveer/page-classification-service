@@ -1,12 +1,10 @@
 import Promise from 'bluebird';
-import _ from 'lodash';
 import BaseController from '../../utils/shared/BaseController';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Seo from '../../utils/shared/Seo'; //done
 import Page from '../../utils/shared/Page'; //done
 import Meta from '../../utils/shared/Meta'; // need to edit import to folder based
 import Vehicle from '../../utils/shared/Vehicle'; //need to edit import to folder based
-import StrapiWidget from '../../utils/shared/StrapiWidget'; //need to edit import to folder based
 import Catalog from '../../utils/shared/Catalog'; //done
 import UrlFormatter from '../../utils/shared/core/library/seo/url/formatter'; //done, will find error inside the sub files
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers'; //done
@@ -16,253 +14,244 @@ import MetasConfig from '../../utils/shared/metas';
 
 export default class DirectoryController extends BaseController {
 
-  prefix: string;
-  breadcrumb: Breadcrumb;
-  seo: Seo;
-  page: Page;
-  vehicles: Vehicle;
-  widgets: StrapiWidget;
-  catalog: Catalog;
-  urlFormatter: UrlFormatter;
-  meta: Meta;
-  widgetsConfig: any;
-  metasConfig: any;
-  breadcrumbsConfig: any;
-  options: any;
+    prefix: string;
+    breadcrumb: Breadcrumb;
+    seo: Seo;
+    page: Page;
+    vehicles: Vehicle;
+    catalog: Catalog;
+    urlFormatter: UrlFormatter;
+    meta: Meta;
+    widgetsConfig: object;
+    metasConfig: object;
+    breadcrumbsConfig: object;
+    options: object;
 
-  make: any;
-  model: any;
-  brand: any;
-  part: any;
-  pageType: any;
-  WidgetsKey: any;
-  metasKey: any;
-  breadcrumbsKey: any;
+    make: string;
+    model: string;
+    brand: string;
+    part: string;
+    pageType: string;
+    WidgetsKey: string;
+    metasKey: string;
+    breadcrumbsKey: string;
 
-  /**
-   * Create controller instance.
-   */
-  constructor() {
-    super();
+    /**
+     * Create controller instance.
+     */
+    constructor() {
+        super();
 
-    this.prefix = 'directory_';
-    this.breadcrumb = new Breadcrumb();
-    this.seo = new Seo();
-    this.page = new Page();
-    this.vehicles = new Vehicle();
-    this.widgets = new StrapiWidget(); 
-    this.catalog = new Catalog();
-    this.urlFormatter = new UrlFormatter();
-    this.meta = new Meta();
-    this.widgetsConfig = _.get(WidgetsConfig, 'DIRECTORY', {});
-    this.metasConfig = _.get(MetasConfig, 'DIRECTORY', {});
-    this.breadcrumbsConfig = _.get(BreadcrumbsConfig, 'DIRECTORY', {});
-    this.options = {};
+        this.prefix = 'directory_';
+        this.breadcrumb = new Breadcrumb();
+        this.seo = new Seo();
+        this.page = new Page();
+        this.vehicles = new Vehicle();
+        this.catalog = new Catalog();
+        this.urlFormatter = new UrlFormatter();
+        this.meta = new Meta();
+        this.widgetsConfig = WidgetsConfig?.DIRECTORY ?? {}
+        this.metasConfig = MetasConfig?.DIRECTORY ?? {}
+        this.breadcrumbsConfig = BreadcrumbsConfig?.DIRECTORY ?? {}
+        this.options = {};
 
-    this.make = '';
-    this.model = '';
-    this.brand = '';
-    this.part = '';
-    this.pageType = '';
-    this.WidgetsKey = '';
-    this.metasKey = '';
-    this.breadcrumbsKey = '';
-  }
+        this.make = '';
+        this.model = '';
+        this.brand = '';
+        this.part = '';
+        this.pageType = '';
+        this.WidgetsKey = '';
+        this.metasKey = '';
+        this.breadcrumbsKey = '';
+    }
 
-  setPageType(pageType) {
-    this.pageType = pageType;
+    setPageType(pageType) {
+        this.pageType = pageType;
 
-    return this;
-  }
+        return this;
+    }
 
-  setWidgetsKey(pageType) {
-    this.WidgetsKey = _.get(
-      this.widgetsConfig,
-      _.toUpper(pageType),
-      '',
-    );
+    setWidgetsKey(pageType) {
+        this.WidgetsKey = (
+            this.widgetsConfig[pageType.toUpperCase()] || ''
+        );
 
-    return this;
-  }
+        return this;
+    }
 
-  setMetasKey(pageType) {
-    this.metasKey = _.get(this.metasConfig, _.toUpper(pageType), '');
+    setMetasKey(pageType) {
+        this.metasKey = this.metasConfig[pageType.toUpperCase()] || ''
 
-    return this;
-  }
+        return this;
+    }
 
-  setBreadcrumbsKey(pageType) {
-    this.breadcrumbsKey = _.get(this.breadcrumbsConfig, _.toUpper(pageType), '');
+    setBreadcrumbsKey(pageType) {
+        this.breadcrumbsKey = this.breadcrumbsConfig[pageType.toUpperCase()] || ''
 
-    return this;
-  }
+        return this;
+    }
 
-  getMake() {
-    return this.make;
-  }
+    getMake() {
+        return this.make;
+    }
 
-  getModel() {
-    return this.model;
-  }
+    getModel() {
+        return this.model;
+    }
 
-  getPageType() {
-    return this.pageType;
-  }
+    getPageType() {
+        return this.pageType;
+    }
 
-  getWidgetsKey() {
-    return this.WidgetsKey;
-  }
+    getWidgetsKey() {
+        return this.WidgetsKey;
+    }
 
-  getMetasKey() {
-    return this.metasKey;
-  }
+    getMetasKey() {
+        return this.metasKey;
+    }
 
-  getBreadcrumbsKey() {
-    return this.breadcrumbsKey;
-  }
+    getBreadcrumbsKey() {
+        return this.breadcrumbsKey;
+    }
 
-  /**
-   * Get Makes & make/model
-   *
-   * @param {Object} request
-   * @param {Object} response
-   * @returns {Object} response
-   */
-  async makes(request, response) {
-    const self = this;
-    const pageType = 'make';
+    /**
+     * Get Makes & make/model
+     *
+     * @param {Object} request
+     * @param {Object} response
+     * @returns {Object} response
+     */
+    async makes(request, response) {
+        const pageType = 'make';
 
 
-    self.setPageType(`${pageType}`);
+        this.setPageType(`${pageType}`);
 
 
-    self.setWidgetsKey(self.getPageType());
-    self.setMetasKey(self.getPageType());
-    self.setBreadcrumbsKey(self.getPageType());
+        this.setWidgetsKey(this.getPageType());
+        this.setMetasKey(this.getPageType());
+        this.setBreadcrumbsKey(this.getPageType());
 
-    self.options = {
-      lookup: 'part',
-      display_node: ['make'],
-      page_type: pageType,
-    };
+        this.options = {
+            lookup: 'part',
+            display_node: ['make'],
+            page_type: pageType,
+        };
 
 
-    return self._getResponse(request, response);
-  }
+        return this._getResponse(request, response);
+    }
 
-  /**
-   * Get Brands.
-   *
-   * @param {Object} request
-   * @param {Object} response
-   *
-   * @returns {Object} response
-   */
-  async brands(request, response) {
+    /**
+     * Get Brands.
+     *
+     * @param {Object} request
+     * @param {Object} response
+     *
+     * @returns {Object} response
+     */
+    async brands(request, response) {
+        const pageType = 'Brand';
+        this.setPageType(`${pageType}`);
+        this.options = {
+            page_type: `${pageType}`,
+            lookup: `${pageType}`,
+            filter: {},
+            display_node: [`${pageType}`],
+        };
 
-    const self = this;
-    const pageType = 'Brand';
-    self.setPageType(`${pageType}`);
-    self.options = {
-      page_type: `${pageType}`,
-      lookup: `${pageType}`,
-      filter: {},
-      display_node: [`${pageType}`],
-    };
+        this.setWidgetsKey(this.getPageType());
+        this.setMetasKey(this.getPageType());
+        this.setBreadcrumbsKey(this.getPageType());
 
-    self.setWidgetsKey(self.getPageType());
-    self.setMetasKey(self.getPageType());
-    self.setBreadcrumbsKey(self.getPageType());
+        return this._getResponse(request, response);
+    }
 
-    return self._getResponse(request, response);
-  }
+    /**
+     * Get Parts.
+     *
+     * @param {Object} request
+     * @param {Object} response
+     *
+     * @returns {Object} response
+     */
+    async parts(request, response) {
+        this.setPageType('Part');
+        this.options = {
+            page_type: 'Part',
+            lookup: 'Part',
+            filter: {},
+            display_node: ['Part'],
+        };
 
-  /**
-   * Get Parts.
-   *
-   * @param {Object} request
-   * @param {Object} response
-   *
-   * @returns {Object} response
-   */
-  async parts(request, response) {
-    const self = this;
-    self.setPageType('Part');
-    self.options = {
-      page_type: 'Part',
-      lookup: 'Part',
-      filter: {},
-      display_node: ['Part'],
-    };
+        this.setWidgetsKey(this.getPageType());
+        this.setMetasKey(this.getPageType());
+        this.setBreadcrumbsKey(this.getPageType());
 
-    self.setWidgetsKey(self.getPageType());
-    self.setMetasKey(self.getPageType());
-    self.setBreadcrumbsKey(self.getPageType());
+        return this._getResponse(request, response);
+    }
 
-    return self._getResponse(request, response);
-  }
+    /**
+     * Aggregate service calls for Directory page.
+     *
+     * @param {String} domain
+     *
+     * @return {Array}
+     */
+    async _aggregated(domain) {
+        const breadcrumb = this.breadcrumb.setDomain(domain);
+        const catalog = this.catalog.setDomain(domain);
+        const meta = this.meta.setDomain(domain);
+        const vehicles = this.vehicles.setDomain(domain);
 
-  /**
-   * Aggregate service calls for Directory page.
-   *
-   * @param {String} domain
-   *
-   * @return {Array}
-   */
-  async _aggregated(domain) {
-    const self = this;
-    const breadcrumb = self.breadcrumb.setDomain(domain);
-    const catalog = self.catalog.setDomain(domain);
-    const meta = self.meta.setDomain(domain);
-    const vehicles = self.vehicles.setDomain(domain);
+        const requestDataAttribute: { [key: string]: string } = {};
 
-    const requestDataAttribute = {};
+        requestDataAttribute.make = this.getMake();
+        requestDataAttribute.model = this.getModel();
 
-    _.set(requestDataAttribute, 'make', self.getMake());
-    _.set(requestDataAttribute, 'model', self.getModel());
+        const breadcrumbPromise = breadcrumb.getByPage(this.getBreadcrumbsKey(), requestDataAttribute);
 
-    const breadcrumbPromise = breadcrumb.getByPage(self.getBreadcrumbsKey(), requestDataAttribute);
+        const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
 
-    const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
+        const listingPromise = catalog.getListingData(this.pageType).catch(compositeErrorHandler);
 
-    const listingPromise = catalog.getListingData(self.pageType).catch(compositeErrorHandler);
+        return [
+            yearPromise,
+            listingPromise,
+            meta.getByPage(this.getMetasKey(), requestDataAttribute, { title: '' }).catch(compositeErrorHandler),
+            breadcrumbPromise.catch(compositeErrorHandler),
+        ];
+    }
 
-    return [
-      yearPromise,
-      listingPromise,
-     meta.getByPage(self.getMetasKey(), requestDataAttribute, '').catch(compositeErrorHandler),
-      breadcrumbPromise.catch(compositeErrorHandler),
-    ];
-  }
+    /**
+     * Get Response form calls for Directory page.
+     *
+     * @param {Object} request
+     * @param {Object} response
+     *
+     * @return {Array}
+     */
+    async _getResponse(request, response) {
+        const pageType = this.getPageType();
+        const canonicalUri = `/${pageType}s`;
 
-  /**
-   * Get Response form calls for Directory page.
-   *
-   * @param {Object} request
-   * @param {Object} response
-   *
-   * @return {Array}
-   */
-  async _getResponse(request, response) {
-    const pageType = this.getPageType();
-    const canonicalUri = `/${pageType}s`;
+        const domain = this.getDomain(request);
+        const result = await Promise.all(this._aggregated(domain))
+            .then(([
+                years,
+                listing,
+                meta,
+                breadcrumbs,
+            ]) => Promise.resolve({
+                breadcrumbs,
+                listing,
+                meta,
+                pageType: `${this.prefix}${pageType}`,
+                years,
+                canonicalUri,
+            }));
 
-    const domain = this.getDomain(request);
-    const result = await Promise.all(this._aggregated(domain))
-      .then(([
-        years,
-        listing,
-        meta,
-        breadcrumbs,
-      ]) => Promise.resolve({
-        breadcrumbs,
-        listing,
-        meta,
-        pageType: `${this.prefix}${pageType}`,
-        years,
-        canonicalUri,
-      }));
-
-    return response.withData(result);
-  }
+        return response.withData(result);
+    }
 }

@@ -2,25 +2,25 @@ import { _, merge } from 'lodash';
 import queryString from 'qs';
 import Image from '../../../Image';
 import templates from './config/template';
-import Url from './url';
+import Url, { UrlInterface } from './url';
 import { seoEncode } from '../../../helpers';
 
 class Formatter {
-  url: any;
-  domain: any;
-  
-  constructor() {
-    this.url = new Url();
-    this.domain = '';
-  }
+    url: UrlInterface;
+    domain: string;
 
-  setDomain(domain) {
-    this.domain = domain;
+    constructor() {
+        this.url = new Url();
+        this.domain = '';
+    }
 
-    return this;
-  }
+    setDomain(domain) {
+        this.domain = domain;
 
-  /**
+        return this;
+    }
+
+    /**
    * setUrl()
    * @description: Generic Template for related parts, category
    * @param {string} pageType
@@ -28,25 +28,25 @@ class Formatter {
    *
    * @return array
    */
-  generateUrl(pageType, scope) {
-    const template = _.get(templates, pageType, '');
+    generateUrl(pageType, scope) {
+        const template = _.get(templates, pageType, '');
 
-    if (!_.isObject(scope) && _.size(scope)) {
-      return '';
-    }
+        if (!_.isObject(scope) && _.size(scope)) {
+            return '';
+        }
 
-    if (template !== '') {
-      try {
-        return _.template(template)(scope) || '';
-      } catch (err) {
+        if (template !== '') {
+            try {
+                return _.template(template)(scope) || '';
+            } catch (err) {
+                return '';
+            }
+        }
+
         return '';
-      }
     }
 
-    return '';
-  }
-
-  /**
+    /**
    * map()
    * @description: Generic Template for related parts, category /{map}/{item[`part_name`]}
    * @param {String} map
@@ -55,22 +55,22 @@ class Formatter {
    *
    * @return array
    */
-  map(map, collection, domain) {
-    const mappedItems = [];
+    map(map, collection, domain) {
+        const mappedItems = [];
 
-    _.each(collection, (item) => {
-      const record = {};
-      const partName = _.get(item, 'part_name') || '';
-      _.set(record, 'link', this.url.encode([map, partName]));
-      _.set(record, 'image', Image.url(partName, domain));
-      _.set(record, 'text', `${_.upperFirst(map)} ${partName}`);
-      mappedItems.push(record);
-    });
+        _.each(collection, (item) => {
+            const record = {};
+            const partName = _.get(item, 'part_name') || '';
+            _.set(record, 'link', this.url.encode([map, partName]));
+            _.set(record, 'image', Image.url(partName, domain));
+            _.set(record, 'text', `${_.upperFirst(map)} ${partName}`);
+            mappedItems.push(record);
+        });
 
-    return mappedItems;
-  }
+        return mappedItems;
+    }
 
-  /**
+    /**
    * mapPartsToBrand()
    *
    * @param {String} brand
@@ -79,27 +79,27 @@ class Formatter {
    *
    * @return array
    */
-  mapPartsToBrand(brand, collection, domain) {
-    const brandParts = [];
+    mapPartsToBrand(brand, collection, domain) {
+        const brandParts = [];
 
-    if (typeof brand !== 'string' && brand !== '') {
-      return brandParts;
+        if (typeof brand !== 'string' && brand !== '') {
+            return brandParts;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const partName = _.get(item, 'part_name') || '';
+            _.set(record, 'link', this.url.encode([brand, partName]));
+            _.set(record, 'image', Image.url(partName, domain));
+            _.set(record, 'text', `${_.upperFirst(brand)} ${partName}`);
+
+            brandParts.push(record);
+        });
+
+        return brandParts || [];
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const partName = _.get(item, 'part_name') || '';
-      _.set(record, 'link', this.url.encode([brand, partName]));
-      _.set(record, 'image', Image.url(partName, domain));
-      _.set(record, 'text', `${_.upperFirst(brand)} ${partName}`);
-
-      brandParts.push(record);
-    });
-
-    return brandParts || [];
-  }
-
-  /**
+    /**
    * mapBrandsToPart()
    *
    * @param {String} part
@@ -108,27 +108,27 @@ class Formatter {
    *
    * @return array
    */
-  mapBrandsToPart(part, collection, domain) {
-    const brandParts = [];
+    mapBrandsToPart(part, collection, domain) {
+        const brandParts = [];
 
-    if (typeof part !== 'string' && part !== '') {
-      return brandParts;
+        if (typeof part !== 'string' && part !== '') {
+            return brandParts;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const brandName = _.get(item, 'brand_name') || '';
+            _.set(record, 'link', this.url.encode([brandName, part]));
+            _.set(record, 'image', Image.url(brandName, domain));
+            _.set(record, 'text', `${_.upperFirst(brandName)} ${part}`);
+
+            brandParts.push(record);
+        });
+
+        return brandParts || [];
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const brandName = _.get(item, 'brand_name') || '';
-      _.set(record, 'link', this.url.encode([brandName, part]));
-      _.set(record, 'image', Image.url(brandName, domain));
-      _.set(record, 'text', `${_.upperFirst(brandName)} ${part}`);
-
-      brandParts.push(record);
-    });
-
-    return brandParts || [];
-  }
-
-  /**
+    /**
    * mapRelBrandParts()
    *
    * @param {String} brand
@@ -138,27 +138,27 @@ class Formatter {
    *
    * @return array
    */
-  mapRelBrandParts(brand, part, collection, domain) {
-    const brandParts = [];
+    mapRelBrandParts(brand, part, collection, domain) {
+        const brandParts = [];
 
-    if (typeof part !== 'string' && typeof brand !== 'string' && part !== '' && brand !== '') {
-      return brandParts;
+        if (typeof part !== 'string' && typeof brand !== 'string' && part !== '' && brand !== '') {
+            return brandParts;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const partName = _.get(item, 'part_name') || '';
+            _.set(record, 'link', this.url.encode([brand, partName]));
+            _.set(record, 'image', Image.url(brand, domain));
+            _.set(record, 'text', `${brand} ${_.upperFirst(partName)} ${part}`);
+
+            brandParts.push(record);
+        });
+
+        return brandParts || [];
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const partName = _.get(item, 'part_name') || '';
-      _.set(record, 'link', this.url.encode([brand, partName]));
-      _.set(record, 'image', Image.url(brand, domain));
-      _.set(record, 'text', `${brand} ${_.upperFirst(partName)} ${part}`);
-
-      brandParts.push(record);
-    });
-
-    return brandParts || [];
-  }
-
-  /**
+    /**
    * mapMakeModelPartToMakeModel()
    *
    * @param {String} make
@@ -168,27 +168,27 @@ class Formatter {
    *
    * @return array
   */
-  mapMakeModelPartToMakeModel(make, model, collection, domain) {
-    const makeModelParts = [];
+    mapMakeModelPartToMakeModel(make, model, collection, domain) {
+        const makeModelParts = [];
 
-    if (make === '' || model === '') {
-      return makeModelParts;
+        if (make === '' || model === '') {
+            return makeModelParts;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const partName = _.get(item, 'part_name') || '';
+            _.set(record, 'link', this.url.encode([partName, make, model]));
+            _.set(record, 'image', Image.url(partName, domain));
+            _.set(record, 'text', `${_.upperFirst(make)} ${_.upperFirst(model)} ${_.upperFirst(partName)}`);
+
+            makeModelParts.push(record);
+        });
+
+        return makeModelParts;
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const partName = _.get(item, 'part_name') || '';
-      _.set(record, 'link', this.url.encode([partName, make, model]));
-      _.set(record, 'image', Image.url(partName, domain));
-      _.set(record, 'text', `${_.upperFirst(make)} ${_.upperFirst(model)} ${_.upperFirst(partName)}`);
-
-      makeModelParts.push(record);
-    });
-
-    return makeModelParts;
-  }
-
-  /**
+    /**
    * mapPartsToMake()
    *
    * @param {String} make
@@ -197,27 +197,27 @@ class Formatter {
    *
    * @return array
    */
-  mapPartsToMake(make, parts, domain) {
-    const partMakes = [];
+    mapPartsToMake(make, parts, domain) {
+        const partMakes = [];
 
-    if (!_.isArray(parts) || make === '') {
-      return partMakes;
+        if (!_.isArray(parts) || make === '') {
+            return partMakes;
+        }
+
+        _.each(parts, (item) => {
+            const record = {};
+            const partName = item || '';
+            _.set(record, 'link', this.url.encode([partName, make]));
+            _.set(record, 'image', Image.url(partName, domain));
+            _.set(record, 'text', `${_.upperFirst(make)} ${partName}`);
+
+            partMakes.push(record);
+        });
+
+        return partMakes;
     }
 
-    _.each(parts, (item) => {
-      const record = {};
-      const partName = item || '';
-      _.set(record, 'link', this.url.encode([partName, make]));
-      _.set(record, 'image', Image.url(partName, domain));
-      _.set(record, 'text', `${_.upperFirst(make)} ${partName}`);
-
-      partMakes.push(record);
-    });
-
-    return partMakes;
-  }
-
-  /**
+    /**
    * mapModelsToMake()
    *
    * @param {String} make
@@ -229,31 +229,30 @@ class Formatter {
    *
    * @return array
    */
-  mapModelsToMake(make, collection, suffix, domain, options) {
-    const self = this;
-    const makeModels = [];
-    const urlPrefix = _.get(options, 'url.prefix', '');
-    const urlSuffix = _.get(options, 'url.suffix', '');
+    mapModelsToMake(make, collection, suffix, domain, options) {
+        const makeModels = [];
+        const urlPrefix = _.get(options, 'url.prefix', '');
+        const urlSuffix = _.get(options, 'url.suffix', '');
 
-    if (!_.isArray(collection) || make === '') {
-      return makeModels;
+        if (!_.isArray(collection) || make === '') {
+            return makeModels;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const modelName = _.get(item, 'model') || '';
+            _.set(record, 'link', urlPrefix + this.url.encode([make, modelName]) + urlSuffix);
+            _.set(record, 'image', Image.url(modelName, domain));
+            _.set(record, 'text', `${_.upperFirst(make)} ${modelName} ${suffix}`);
+
+            makeModels.push(record);
+        });
+
+
+        return makeModels;
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const modelName = _.get(item, 'model') || '';
-      _.set(record, 'link', urlPrefix + self.url.encode([make, modelName]) + urlSuffix);
-      _.set(record, 'image', Image.url(modelName, domain));
-      _.set(record, 'text', `${_.upperFirst(make)} ${modelName} ${suffix}`);
-
-      makeModels.push(record);
-    });
-
-
-    return makeModels;
-  }
-
-  /**
+    /**
    * mapMakesToPart()
    *
    * @param {String} part
@@ -262,27 +261,27 @@ class Formatter {
    *
    * @return array
    */
-  mapMakesToPart(part, collection, domain) {
-    const makeParts = [];
+    mapMakesToPart(part, collection, domain) {
+        const makeParts = [];
 
-    if (part === '' || !_.isObject(collection)) {
-      return makeParts;
+        if (part === '' || !_.isObject(collection)) {
+            return makeParts;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const makeName = _.get(item, 'make') || '';
+            _.set(record, 'link', this.url.encode([part, makeName]));
+            _.set(record, 'image', Image.url(makeName, domain));
+            _.set(record, 'text', `${_.upperFirst(makeName)} ${part}`);
+
+            makeParts.push(record);
+        });
+
+        return makeParts;
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const makeName = _.get(item, 'make') || '';
-      _.set(record, 'link', this.url.encode([part, makeName]));
-      _.set(record, 'image', Image.url(makeName, domain));
-      _.set(record, 'text', `${_.upperFirst(makeName)} ${part}`);
-
-      makeParts.push(record);
-    });
-
-    return makeParts;
-  }
-
-  /**
+    /**
    * mapMakeModelPartToMakePart()
    *
    * @param {String} map
@@ -291,11 +290,11 @@ class Formatter {
    *
    * @return array
    */
-  mapMakeModelPartToMakePart(map, collection, domain) {
-    return this.map(map, collection, domain);
-  }
+    mapMakeModelPartToMakePart(map, collection, domain) {
+        return this.map(map, collection, domain);
+    }
 
-  /**
+    /**
    * mapRelParts()
    *
    * @param {String} map
@@ -304,11 +303,11 @@ class Formatter {
    *
    * @return array
    */
-  mapRelParts(map, collection, domain) {
-    return this.map(map, collection, domain);
-  }
+    mapRelParts(map, collection, domain) {
+        return this.map(map, collection, domain);
+    }
 
-  /**
+    /**
    * mapRelMakeParts()
    *
    * @param {String} map
@@ -317,11 +316,11 @@ class Formatter {
    *
    * @return array
    */
-  mapRelMakeParts(map, collection, domain) {
-    return this.map(map, collection, domain);
-  }
+    mapRelMakeParts(map, collection, domain) {
+        return this.map(map, collection, domain);
+    }
 
-  /**
+    /**
    * mapRelMakeModelParts()
    *
    * @param {String} map
@@ -330,11 +329,11 @@ class Formatter {
    *
    * @return array
    */
-  mapRelMakeModelParts(map, collection, domain) {
-    return this.map(map, collection, domain);
-  }
+    mapRelMakeModelParts(map, collection, domain) {
+        return this.map(map, collection, domain);
+    }
 
-  /**
+    /**
    * mapRelYearMakeModelParts()
    *
    * @param {String} map
@@ -343,12 +342,12 @@ class Formatter {
    *
    * @return array
    */
-  mapRelYearMakeModelParts(map, collection, domain) {
-    return this.map(map, collection, domain);
-  }
+    mapRelYearMakeModelParts(map, collection, domain) {
+        return this.map(map, collection, domain);
+    }
 
 
-  /**
+    /**
    * mapSingle()
    *
    * @param {Object} collection
@@ -358,30 +357,29 @@ class Formatter {
    *
    * @return array
    */
-  mapSingle(collection, key, domain, options?) {
-    const self = this;
-    const parts = [];
-    const urlPrefix = _.get(options, 'url.prefix', '');
-    const urlSuffix = _.get(options, 'url.suffix', '');
+    mapSingle(collection, key, domain, options?) {
+        const parts = [];
+        const urlPrefix = _.get(options, 'url.prefix', '');
+        const urlSuffix = _.get(options, 'url.suffix', '');
 
-    if (!_.isObject(collection) || key === '') {
-      return parts;
+        if (!_.isObject(collection) || key === '') {
+            return parts;
+        }
+
+        _.each(collection, (item) => {
+            const record = {};
+            const partName = _.get(item, key) || '';
+            _.set(record, 'link', urlPrefix + this.url.encode([partName]) + urlSuffix);
+            _.set(record, 'image', Image.url(partName, domain));
+            _.set(record, 'text', `${_.upperFirst(partName)}`);
+
+            parts.push(record);
+        });
+
+        return parts || [];
     }
 
-    _.each(collection, (item) => {
-      const record = {};
-      const partName = _.get(item, key) || '';
-      _.set(record, 'link', urlPrefix + self.url.encode([partName]) + urlSuffix);
-      _.set(record, 'image', Image.url(partName, domain));
-      _.set(record, 'text', `${_.upperFirst(partName)}`);
-
-      parts.push(record);
-    });
-
-    return parts || [];
-  }
-
-  /**
+    /**
    * mapMakes()
    *
    * @param {Object} collection
@@ -389,18 +387,18 @@ class Formatter {
    *
    * @return array
    */
-  mapMakes(collection, domain) {
-    const options = {
-      url: {
-        prefix: '/makes',
-        suffix: '',
-      },
-    };
+    mapMakes(collection, domain) {
+        const options = {
+            url: {
+                prefix: '/makes',
+                suffix: '',
+            },
+        };
 
-    return this.mapSingle(collection, 'make', domain, options);
-  }
+        return this.mapSingle(collection, 'make', domain, options);
+    }
 
-  /**
+    /**
    * mapParts()
    *
    * @param {Object} collection
@@ -408,11 +406,11 @@ class Formatter {
    *
    * @return array
    */
-  mapParts(collection, domain) {
-    return this.mapSingle(collection, 'part_name', domain);
-  }
+    mapParts(collection, domain) {
+        return this.mapSingle(collection, 'part_name', domain);
+    }
 
-  /**
+    /**
    * mapBrands()
    *
    * @param {Object} collection
@@ -420,11 +418,11 @@ class Formatter {
    *
    * @return array
    */
-  mapBrands(collection, domain) {
-    return this.mapSingle(collection, 'brand_name', domain);
-  }
+    mapBrands(collection, domain) {
+        return this.mapSingle(collection, 'brand_name', domain);
+    }
 
-  /**
+    /**
    * mapYearsToPartMakeModel()
    *
    * @param {String} part
@@ -435,43 +433,43 @@ class Formatter {
    *
    * @return array
    */
-  mapYearsToPartMakeModel(collection, part, make, model, domain) {
-    const pmmy = [];
+    mapYearsToPartMakeModel(collection, part, make, model, domain) {
+        const pmmy = [];
 
-    if (part === '' || make === '' || model === '' || domain === '' || !_.isObject(collection)) {
-      return pmmy;
+        if (part === '' || make === '' || model === '' || domain === '' || !_.isObject(collection)) {
+            return pmmy;
+        }
+
+        _.each(collection, (year) => {
+            const record = {};
+            _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}/`
+                + `${seoEncode(decodeURIComponent(make))}/`
+                + `${seoEncode(decodeURIComponent(model))}/`
+                + `${seoEncode(decodeURIComponent(year))}`);
+            _.set(record, 'text', `${year}`);
+
+            pmmy.push(record);
+        });
+
+        return pmmy;
     }
 
-    _.each(collection, (year) => {
-      const record = {};
-      _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}/`
-                            + `${seoEncode(decodeURIComponent(make))}/`
-                            + `${seoEncode(decodeURIComponent(model))}/`
-                            + `${seoEncode(decodeURIComponent(year))}`);
-      _.set(record, 'text', `${year}`);
+    mapYearsToPartMakeModelQueryParams(collection, part, queryParams) {
+        const pmmy = [];
 
-      pmmy.push(record);
-    });
+        _.each(collection, (year) => {
+            const record = {};
+            const yearMakeModelParam = merge({ year }, queryParams);
 
-    return pmmy;
-  }
+            _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}?`
+                + `${queryString.stringify({ vehicle: yearMakeModelParam }, { encode: false })}`);
+            _.set(record, 'text', `${year}`);
 
-  mapYearsToPartMakeModelQueryParams(collection, part, queryParams) {
-    const pmmy = [];
+            pmmy.push(record);
+        });
 
-    _.each(collection, (year) => {
-      const record = {};
-      const yearMakeModelParam = merge({ year }, queryParams);
-
-      _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}?`
-                          + `${queryString.stringify({ vehicle: yearMakeModelParam }, { encode: false })}`);
-      _.set(record, 'text', `${year}`);
-
-      pmmy.push(record);
-    });
-
-    return pmmy;
-  }
+        return pmmy;
+    }
 }
 
 export default Formatter;

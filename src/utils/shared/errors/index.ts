@@ -17,8 +17,6 @@ import InvalidDateFormatError from './classes/InvalidDateFormatError';
 import InvalidTokenError from './classes/InvalidTokenError';
 import QuickaddressError from './classes/QuickaddressError';
 import MissingInputSecretError from './classes/MissingInputSecretError';
-// @ts-ignore
-import MissingInputResponseError from './classes/MissingInputResponseError';
 import InvalidInputSecretError from './classes/InvalidInputSecretError';
 import InvalidInputResponseError from './classes/InvalidInputResponseError';
 import BadRequestError from './classes/BadRequestError';
@@ -26,29 +24,28 @@ import TimeoutOrDuplicateError from './classes/TimeoutOrDuplicateError';
 import InvalidKeyError from './classes/InvalidKeyError';
 
 export {
-  ApiError,
-  MissingDomainError,
-  NoResultError,
-  ResourceNotAvailableError,
-  ResourceNotFoundError,
-  ServiceDependencyTimeoutError,
-  UnknownServiceError,
-  ServiceDownError,
-  FailedOperationError,
-  InvalidParameterError,
-  ExistingDataError,
-  InvalidEmailError,
-  InvalidZipCodeError,
-  InvalidPhoneNumberError,
-  InvalidCreditCardError,
-  InvalidDateFormatError,
-  InvalidTokenError,
-  QuickaddressError,
-  MissingInputSecretError,
-  InvalidInputSecretError,
-  MissingInputResponseError,
-  InvalidInputResponseError,
-  BadRequestError,
-  TimeoutOrDuplicateError,
-  InvalidKeyError,
+    ApiError,
+    MissingDomainError,
+    NoResultError,
+    ResourceNotAvailableError,
+    ResourceNotFoundError,
+    ServiceDependencyTimeoutError,
+    UnknownServiceError,
+    ServiceDownError,
+    FailedOperationError,
+    InvalidParameterError,
+    ExistingDataError,
+    InvalidEmailError,
+    InvalidZipCodeError,
+    InvalidPhoneNumberError,
+    InvalidCreditCardError,
+    InvalidDateFormatError,
+    InvalidTokenError,
+    QuickaddressError,
+    MissingInputSecretError,
+    InvalidInputSecretError,
+    InvalidInputResponseError,
+    BadRequestError,
+    TimeoutOrDuplicateError,
+    InvalidKeyError,
 };

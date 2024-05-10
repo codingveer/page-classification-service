@@ -10,11 +10,11 @@ import { makeServiceError, makesArrayJsonApiError } from './make';
  * @returns {Promise<Object>}
  */
 export function compositeErrorHandler(error) {
-  Logger.error(error);
+    Logger.error(error);
 
-  return Promise.resolve({ error: makeServiceError(error) });
+    return Promise.resolve({ error: makeServiceError(error) });
 }
 
 export function compositeWithCaptchaErrorHandler(error) {
-  return Promise.resolve({ error: makesArrayJsonApiError(error) });
+    return Promise.resolve({ error: makesArrayJsonApiError(error) });
 }

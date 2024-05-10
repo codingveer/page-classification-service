@@ -5,18 +5,18 @@ export const VEHICLE_PARAMS = {
     submodel: 'submodel_name',
     cylinders: 'cylinders',
     liter: 'liter',
-  };
+};
   
-  export const ELS_VEHICLE_PARAMS = {
+export const ELS_VEHICLE_PARAMS = {
     year: 'year',
     make: 'make',
     model: 'model',
     submodel: 'submodel',
     cylinders: 'cylinders',
     liter: 'liter',
-  };
+};
   
-  export const FILTER_PARAMS = {
+export const FILTER_PARAMS = {
     toplevelcategory: 'tlc_name_list',
     category: 'cat_name_list',
     subcategory: 'scat_name_list',
@@ -24,23 +24,23 @@ export const VEHICLE_PARAMS = {
     brand: 'brand_name',
     price: 'price',
     position: 'position',
-  };
+};
   
-  export const FILTER_BOOLEAN = {
+export const FILTER_BOOLEAN = {
     true: 1,
     false: 0,
-  };
+};
   
-  export const SORT_PARAMS = {
+export const SORT_PARAMS = {
     'best-match': '',
     'price-low': 'ASC',
     'price-high': 'DESC',
-  };
+};
   
-  export const PAGINATION_PARAMS = {
+export const PAGINATION_PARAMS = {
     currentpage: 'start',
     itemsperpage: 'row',
-  };
+};
   
-  export const ATTRIBUTE_PARAM = 'p_attr_';
+export const ATTRIBUTE_PARAM = 'p_attr_';
   

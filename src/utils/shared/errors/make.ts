@@ -13,13 +13,13 @@ import Logger from '../core/Logger';
  * @returns {ApiError}
  */
 export function makeError(code) {
-  if (!isUndefined(errors[code])) {
-    const { message, status, class: ApiErrorClass } = errors[code];
+    if (!isUndefined(errors[code])) {
+        const { message, status, class: ApiErrorClass } = errors[code];
 
-    return new ApiErrorClass(message, code, status);
-  }
+        return new ApiErrorClass(message, code, status);
+    }
 
-  return new NoResultError(`Unknown response code: ${code}.`);
+    return new NoResultError(`Unknown response code: ${code}.`);
 }
 
 /**
@@ -32,9 +32,9 @@ export function makeError(code) {
  * @returns {Object}
  */
 export function makeJsonError(message, status, errorCode = null) {
-  const code = errorCode || status;
+    const code = errorCode || status;
 
-  return { message, status, code };
+    return { message, status, code };
 }
 
 /**
@@ -47,25 +47,25 @@ export function makeJsonError(message, status, errorCode = null) {
  * @returns {Object}
  */
 export function makeServiceError(error) {
-  const {
-    message,
-    code,
-    status,
-    name,
-    body,
-  } = error;
+    const {
+        message,
+        code,
+        status,
+        name,
+        body,
+    } = error;
 
-  const partial = pick(body, 'partial');
+    const partial = pick(body, 'partial');
 
-  const response = {
-    message,
-    code,
-    status,
-    name,
-    body: partial,
-  };
+    const response = {
+        message,
+        code,
+        status,
+        name,
+        body: partial,
+    };
 
-  return response;
+    return response;
 }
 
 
@@ -77,18 +77,18 @@ export function makeServiceError(error) {
  * @returns {Object}
  */
 export function makeJsonArrayError(err) {
-  const objArray = [];
+    const objArray = [];
 
-  forEach(err, (error) => {
-    objArray.push({
-      message: error.message,
-      status: error.status,
-      code: error.status,
-      title: error.title,
+    forEach(err, (error) => {
+        objArray.push({
+            message: error.message,
+            status: error.status,
+            code: error.status,
+            title: error.title,
+        });
     });
-  });
 
-  return objArray;
+    return objArray;
 }
 
 /**
@@ -98,12 +98,12 @@ export function makeJsonArrayError(err) {
  *
  * @returns {Object}
  */
-export function makesJsonApiError(error: any) {
-  if (error instanceof ApiError) {
-    return makeJsonError(error.message, error.status, error.code);
-  }
+export function makesJsonApiError(error) {
+    if (error instanceof ApiError) {
+        return makeJsonError(error.message, error.status, error.code);
+    }
 
-  return makeJsonError(error.message, HTTP.INTERNAL_SERVER_ERROR);
+    return makeJsonError(error.message, HTTP.INTERNAL_SERVER_ERROR);
 }
 
 /**
@@ -112,11 +112,11 @@ export function makesJsonApiError(error: any) {
  * @param {Array{Error}} error
  */
 export function makesArrayJsonApiError(error) {
-  if (!Array.isArray(error)) {
-    return makesJsonApiError(error);
-  }
+    if (!Array.isArray(error)) {
+        return makesJsonApiError(error);
+    }
 
-  return makeJsonArrayError(error);
+    return makeJsonArrayError(error);
 }
 
 /**
@@ -131,25 +131,25 @@ export function makesArrayJsonApiError(error) {
  * @returns {ApiError}
  */
 export function _createClientApiError(message, code, status, error) {
-  if (error.config) {
-    const {
-      url,
-      method,
-      headers,
-      timeout,
-    } = error.config;
+    if (error.config) {
+        const {
+            url,
+            method,
+            headers,
+            timeout,
+        } = error.config;
 
-    Logger.error(`HTTP request error: ${message}`, {
-      url,
-      method,
-      headers,
-      timeout,
-      code,
-      status,
-    });
-  }
+        Logger.error(`HTTP request error: ${message}`, {
+            url,
+            method,
+            headers,
+            timeout,
+            code,
+            status,
+        });
+    }
 
-  return new ApiError(message, code, status);
+    return new ApiError(message, code, status);
 }
 
 /**
@@ -160,14 +160,14 @@ export function _createClientApiError(message, code, status, error) {
  * @returns {ApiError}
  */
 function _makeResponseClientError(error) {
-  const { results } = error.response.data;
+    const { results } = error.response.data;
 
-  return _createClientApiError(
-    results.error.message,
-    results.error.custom_code,
-    results.error.status_code,
-    error,
-  );
+    return _createClientApiError(
+        results.error.message,
+        results.error.custom_code,
+        results.error.status_code,
+        error,
+    );
 }
 
 /**
@@ -178,27 +178,27 @@ function _makeResponseClientError(error) {
  * @returns {ApiError}
  */
 export function makeHttpClientError(error) {
-  if (error.response && error.response.data && error.response.data.results) {
-    return _makeResponseClientError(error);
-  }
+    if (error.response && error.response.data && error.response.data.results) {
+        return _makeResponseClientError(error);
+    }
 
-  const errorResponse = error.response || error;
-  const {
-    statusMessage,
-    statusText,
-    statusCode,
-    code,
-    status,
-    message,
-  } = errorResponse;
+    const errorResponse = error.response || error;
+    const {
+        statusMessage,
+        statusText,
+        statusCode,
+        code,
+        status,
+        message,
+    } = errorResponse;
 
-  let errorStatus = statusCode || status || HTTP.INTERNAL_SERVER_ERROR;
-  const errorMessage = statusMessage || statusText || message || 'Internal error!';
-  const errorCode = code || errorStatus || HTTP.INTERNAL_SERVER_ERROR;
+    let errorStatus = statusCode || status || HTTP.INTERNAL_SERVER_ERROR;
+    const errorMessage = statusMessage || statusText || message || 'Internal error!';
+    const errorCode = code || errorStatus || HTTP.INTERNAL_SERVER_ERROR;
 
-  if (errorCode === 'ETIMEDOUT' || errorCode === 'ECONNABORTED') {
-    errorStatus = HTTP.REQUEST_TIMEOUT;
-  }
+    if (errorCode === 'ETIMEDOUT' || errorCode === 'ECONNABORTED') {
+        errorStatus = HTTP.REQUEST_TIMEOUT;
+    }
 
-  return _createClientApiError(errorMessage, errorCode, errorStatus, error);
+    return _createClientApiError(errorMessage, errorCode, errorStatus, error);
 }

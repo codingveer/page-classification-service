@@ -5,6 +5,7 @@ export interface ISeoRequest {
     //declared the params just to have in the API. Not used anywhere
     pruned?: string,
     wos?: string
+    domain?: string
 }
 
 export enum AllowedSeoOpTypes {
@@ -38,4 +39,18 @@ export interface SEOProducts {
         productsPerPage: number
     },
     sortBy: string
+}
+
+export interface SeoData {
+    makes: string;
+    brands: string;
+    parts: string;
+    whyChoose?: string;
+    customersSaying?: string
+}
+
+export interface StaticContent {
+    text: string;
+    textBottom?: string;
+    customContent?: string;
 }

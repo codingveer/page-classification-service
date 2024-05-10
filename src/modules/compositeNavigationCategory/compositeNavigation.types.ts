@@ -8,9 +8,9 @@ interface NavigationCategory {
   
     categories?: NavigationCategory[];
   
-  }
+}
   
-  interface Data {
+interface Data {
   
     navigationCategories?: NavigationCategory[];
   
@@ -18,10 +18,10 @@ interface NavigationCategory {
   
     categoryParts?: NavigationCategory[];
   
-  }
+}
   
-  export interface ResponseData {
+export interface ResponseData {
   
     data: Data;
   
-  }
+}
