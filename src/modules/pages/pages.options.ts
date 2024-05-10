@@ -1,9 +1,10 @@
 import PagesController from "./pages.controllers";
 import {UriValiadtion} from './middleware/pages.middleware'
-// import Pokedex from './pages.schema'
+
+import PagesSchema from "./pages.schema";
 
 const PagesOptions = {
-    // schema:Pokedex,
+    options:PagesSchema,
     prehandler:UriValiadtion,
     handler: PagesController,
 };
