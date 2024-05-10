@@ -26,7 +26,7 @@ export {
     //   pages,
     urls,
     //   widgets,
-    //   turnto,
+      turnto,
     //   staticListing,
     //   recaptcha,
     inventory,
