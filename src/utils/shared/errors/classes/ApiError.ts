@@ -1,6 +1,6 @@
 export default class ApiError extends Error {
-    code: any;
-    status: any;
+    code: number;
+    status: number;
 
     /**
    * Overrides default Error constructor to

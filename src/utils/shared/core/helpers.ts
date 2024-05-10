@@ -12,7 +12,6 @@ import {
     ApiError,
     InvalidInputResponseError,
     InvalidInputSecretError,
-    MissingInputResponseError,
     MissingInputSecretError,
     TimeoutOrDuplicateError,
     BadRequestError,
@@ -435,7 +434,7 @@ export function recaptchaErrors(errors) {
                 ));
                 break;
             case ('missing-input-response'):
-                errorList.push(new MissingInputResponseError(
+                errorList.push(new MissingInputSecretError(
                     'The response parameter is missing.',
                     400,
                     400,
@@ -555,7 +554,7 @@ export function getStaticSavingAmount(
     const { brand, sku } = productDetails;
 
     if (_.get(stkProducts, `${brand}.${sku}`, false)
-    && _.has(stkVariants, `${variation}`)) {
+        && _.has(stkVariants, `${variation}`)) {
         const savePercent = _.get(stkVariants, `${variation}`);
         const isZeroVar = savePercent === 0;
         const { regularPrice } = existingPricing;

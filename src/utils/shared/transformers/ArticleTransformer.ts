@@ -5,14 +5,24 @@ import { templates as imageTemplates } from '../../shared/configs/services/artic
 import { desktopTemplates as desktopImageTemplates } from '../../shared/configs/services/heroshot';
 import { mobileTemplates as mobileImageTemplates } from '../../shared/configs/services/heroshot-mobile';
 import { cloudTemplates as cloudImageTemplates } from '../../shared/configs/services/cloud';
-  
+
+interface Result {
+    title: string,
+    description: string,
+    alt: string,
+    desktop: string,
+    mobile: string,
+    defaultDesktop: string,
+    defaultMobile: string,
+}
+
 export default class ArticleTranformer {
-    pageTypes: any;
+    pageTypes: string[];
 
     constructor() {
         this.pageTypes = ['make', 'brand', 'part'];
     }
-  
+
     keys(pageType = '') {
         const keys = {
             make: 'make.make_name',
@@ -21,10 +31,10 @@ export default class ArticleTranformer {
             part: 'part.part_name',
             year: 'year.year',
         };
-  
+
         return get(keys, pageType, false);
     }
-  
+
     /**
      * Article Transformer
      * @param {Array} articles
@@ -38,19 +48,19 @@ export default class ArticleTranformer {
         if (indexOf(this.pageTypes, pageType) < 0) {
             return articles;
         }
-  
-  
+
+
         const paginationLimit = 1;
         const key = this.keys(pageType);
         const attr = get(attributes, key);
-  
+
         let items = [];
         let selectedItems = [];
         let images = [];
         let pageTypeValue = '';
         let altText;
         let makeAltText;
-  
+
         switch (pageType) {
             case 'make':
                 selectedItems = slice(data, 0, 3);
@@ -73,27 +83,27 @@ export default class ArticleTranformer {
                 altText = `About ${attr} Products`;
                 break;
         }
-  
+
         if (size(selectedItems) === 0) {
             return articles;
         }
-  
+
         const scope = {};
         const altextFormatted = pageType === 'make' ? makeAltText : altText;
-  
+
         set(scope, pageType, encodeURIComponent(encodeURIComponent(attr)));
         set(scope, 'image', images);
         const imageTemplate = template(get(imageTemplates, pageType));
         const image = (paginationLimit < currPage) ? false : imageTemplate(scope);
-  
+
         set(articles, 'image', image);
         set(articles, 'altText', altText);
         const articleTransformed = this.transformCollection(get(articles, 'data'), pageType, altextFormatted);
         set(articles, 'data', articleTransformed);
-  
+
         return articles;
     }
-  
+
     /**
      * Get Image on Rollup (PageType:Part)
      * @param {Array} selectedItems
@@ -107,35 +117,35 @@ export default class ArticleTranformer {
             const arrImage = split(get(image, 'productImageUrl'), '/');
             const arrSize = size(arrImage) - 1;
             const fileName = get(arrImage, `[${arrSize}]`, false);
-  
+
             return fileName;
         });
-  
+
         if (pageType === 'brand') {
             const formattedAttr = this._seoEncode(attr);
             images.unshift(formattedAttr);
         }
-  
+
         return images;
     }
-  
+
     /**
      * Get Image on Rollup (PageType:Make)
      * @param {Array} selectedItems
      * @returns {Array}
      */
-    _getImageFromShoByModels(selectedItems: any = []) {
+    _getImageFromShoByModels(selectedItems: object[] | object = []) {
         const images = map(selectedItems, (item) => {
             const make = get(item, 'make');
             const model = get(item, 'model');
             const fileName = `${this._seoEncode(make)}--${this._seoEncode(model)}`;
-  
+
             return `${fileName}`;
         });
-  
+
         return images;
     }
-  
+
     /**
      * Get Image on Rollup (PageType:Make)
      * @param {Array} articles
@@ -150,7 +160,7 @@ export default class ArticleTranformer {
             const position = get(article, 'position', '');
             const articleRule = title !== '' && index === 1;
             let image = false;
-  
+
             if (pageType === 'part') {
                 const partPageRule = title.indexOf("Buyer's Guide") > -1 || title.indexOf('Buyer’s Guide') > -1;
                 image = articleRule && partPageRule;
@@ -158,7 +168,7 @@ export default class ArticleTranformer {
                 const trimedTitle = trim(title);
                 const trimedAltText = trim(altText);
                 const makePageRule = trimedTitle === trimedAltText
-          || trimedTitle.indexOf(trimedAltText) > -1;
+                    || trimedTitle.indexOf(trimedAltText) > -1;
                 // Lest show all images with these pattern https://usautoparts.atlassian.net/browse/SEO-4566
                 // About Aftermarket <MAKE> Parts
                 // About Aftermarket Mercedes Benz Parts and Accessories ✓
@@ -168,7 +178,7 @@ export default class ArticleTranformer {
             } else {
                 image = articleRule;
             }
-  
+
             final.push({
                 title,
                 text,
@@ -176,26 +186,26 @@ export default class ArticleTranformer {
                 position,
             });
         });
-  
-  
+
+
         return final;
     }
-  
+
     _getCloudinaryImage(pageType, MakeModels = []) {
         let makeModels = [];
         let desktop = '';
-  
+
         const scope = {};
         const desktopTemplate = template(get(cloudImageTemplates, pageType));
-  
+
         makeModels = this._getImageFromShoByModels([MakeModels]);
         set(scope, pageType, pageType);
         set(scope, 'makeModels', makeModels);
         desktop = desktopTemplate(scope);
-  
+
         return desktop;
     }
-  
+
     /**
      * Get Image on Rollup (PageType:Part)
      * @param {Array} selectedItems
@@ -204,7 +214,7 @@ export default class ArticleTranformer {
      * @returns {Array}
      */
     _getHeroshotBanner(attributes = {}, pageType = '', currPage = 0, data = [], topMakeModels = []) {
-        let result: any = [];
+        let result: Result | object[] = [];
         const paginationLimit = 1;
         const key = this.keys(pageType);
         const attr = get(attributes, key);
@@ -213,13 +223,13 @@ export default class ArticleTranformer {
         let title = '';
         let alt = '';
         const description = 'Find the right parts faster';
-  
+
         let items = [];
         let selectedItems = [];
         let images = [];
         let pageTypeValue = '';
-        let makeModels: any = [];
-  
+        let makeModels: object[] = [];
+
         const scope = {};
         const desktopTemplate = template(get(desktopImageTemplates, pageType));
         const mobileTemplate = template(get(mobileImageTemplates, pageType));
@@ -228,7 +238,7 @@ export default class ArticleTranformer {
         const pathMobile = '/upload/c_pad,w_767,h_220,b_white,e_colorize:50,co_rgb:282832,f_auto,q_auto,dpr_auto/l_v1:carparts:banners:hs-background_new,c_fill,w_767,h_220,e_colorize:50,co_rgb:282832,g_west,x_0,f_auto,q_auto,dpr_auto/l_carparts:images:sg2,h_220/carparts/banners/seo/1';
         let defaultDesktop = (process.env.CP_BASE_IMAGE_URL || cloudinaryFallback) + pathDesktop;
         let defaultMobile = (process.env.CP_BASE_IMAGE_URL || cloudinaryFallback) + pathMobile;
-  
+
         switch (pageType) {
             case 'part':
                 title = get(attributes, 'part').part_name;
@@ -242,7 +252,7 @@ export default class ArticleTranformer {
                 desktop = (paginationLimit < currPage) ? false : desktopTemplate(scope);
                 mobile = (paginationLimit < currPage) ? false : mobileTemplate(scope);
                 break;
-  
+
             case 'make_part':
                 title = `${get(attributes, 'make').make_name} ${get(attributes, 'part').part_name}`;
                 alt = `${get(attributes, 'make').make_name} ${get(attributes, 'part').part_name}`;
@@ -257,7 +267,7 @@ export default class ArticleTranformer {
                 desktop = (paginationLimit < currPage) ? false : desktopTemplate(scope);
                 mobile = (paginationLimit < currPage) ? false : mobileTemplate(scope);
                 break;
-  
+
             case 'make':
                 title = get(attributes, 'make').make_name;
                 alt = get(attributes, 'make').make_name;
@@ -271,7 +281,7 @@ export default class ArticleTranformer {
                 defaultDesktop = `/cld/image${pathDesktop}`;
                 defaultMobile = `/cld/image${pathMobile}`;
                 break;
-  
+
             case 'brand':
                 title = get(attributes, 'brand').brand_name;
                 alt = get(attributes, 'brand').brand_name;
@@ -284,7 +294,7 @@ export default class ArticleTranformer {
                 desktop = (paginationLimit < currPage) ? false : desktopTemplate(scope);
                 mobile = (paginationLimit < currPage) ? false : mobileTemplate(scope);
                 break;
-  
+
             case 'brand_part':
                 title = `${get(attributes, 'brand').brand_name} ${get(attributes, 'part').part_name}`;
                 alt = `${get(attributes, 'brand').brand_name} ${get(attributes, 'part').part_name}`;
@@ -297,7 +307,7 @@ export default class ArticleTranformer {
                 desktop = (paginationLimit < currPage) ? false : desktopTemplate(scope);
                 mobile = (paginationLimit < currPage) ? false : mobileTemplate(scope);
                 break;
-  
+
             case 'make_model_part':
                 title = `${get(attributes, 'make').make_name} ${get(attributes, 'model').model_name} ${get(attributes, 'part').part_name}`;
                 alt = `${get(attributes, 'make').make_name} ${get(attributes, 'model').model_name} ${get(attributes, 'part').part_name}`;
@@ -315,7 +325,7 @@ export default class ArticleTranformer {
                 desktop = (paginationLimit < currPage) ? false : desktopTemplate(scope);
                 mobile = (paginationLimit < currPage) ? false : mobileTemplate(scope);
                 break;
-  
+
             case 'year_make_model_part':
                 title = `${get(attributes, 'year').year} ${get(attributes, 'make').make_name} ${get(attributes, 'model').model_name} ${get(attributes, 'part').part_name}`;
                 alt = `${get(attributes, 'year').year} ${get(attributes, 'make').make_name} ${get(attributes, 'model').model_name} ${get(attributes, 'part').part_name}`;
@@ -330,7 +340,7 @@ export default class ArticleTranformer {
                 desktop = (paginationLimit < currPage) ? false : desktopTemplate(scope);
                 mobile = (paginationLimit < currPage) ? false : mobileTemplate(scope);
                 break;
-  
+
             case 'make_model':
                 title = `${get(attributes, 'make').make_name} ${get(attributes, 'model').model_name}`;
                 alt = `${get(attributes, 'make').make_name} ${get(attributes, 'model').model_name}`;
@@ -349,7 +359,7 @@ export default class ArticleTranformer {
                 defaultDesktop = `/cld/image${pathDesktop}`;
                 defaultMobile = `/cld/image${pathMobile}`;
                 break;
-  
+
             default:
                 desktop = defaultDesktop;
                 mobile = defaultMobile;
@@ -357,8 +367,8 @@ export default class ArticleTranformer {
                 alt = `${get(attributes, 'brand').brand_name} ${get(attributes, 'part').part_name}`;
                 break;
         }
-  
-  
+
+
         result = {
             title,
             description,
@@ -368,14 +378,14 @@ export default class ArticleTranformer {
             defaultDesktop,
             defaultMobile,
         };
-  
+
         return result;
     }
-  
-  
+
+
     _seoEncode(content = '') {
         let str = content.toString().trim().toLowerCase();
-  
+
         str = replace(str, /l-r/g, 'l-and-r');
         str = replace(str, /t-h/g, 't-and-h');
         str = replace(str, /b-g/g, 'b-and-g');
@@ -408,8 +418,7 @@ export default class ArticleTranformer {
         str = replace(str, /candm/g, 'c-and-m');
         str = replace(str, /pop---lock/g, 'pop-and-lock');
         str = replace(str, /vaip---vision/g, 'vaip-vision');
-  
+
         return str;
     }
 }
-  

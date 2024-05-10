@@ -1,12 +1,12 @@
 import _ from 'lodash';
-import { createLogger, format, transports  } from 'winston';
+import { createLogger, format, transports } from 'winston';
 
 const DEBUG = process.env.NODE_ENV !== 'production';
 
 class Logger {
 
-    static logger: any;
-    static logTransports: any;
+    static logger: Logger;
+    static logTransports?: object;
 
     /**
    * Instance getter for the logger

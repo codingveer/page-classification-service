@@ -4,7 +4,7 @@ import { ApiError } from '../../../errors';
 
 export default class Cloudinary extends BaseFormatter {
     /** @inheritdoc */
-    url(text, domain, opts: any = {}) {
+    url(text, domain, opts: { dir?: string, isImageSet?: boolean } = {}) {
         if (!this.helper.isString(text)) {
             return null;
         }

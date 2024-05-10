@@ -6,8 +6,6 @@ import cache from './cache';
 import operationKeys from './operation-keys';
 // import overrides from './overrides';
 // import pages from './pages';
-// @ts-ignore
-import searchParams from './search-params';
 import urls from './urls';
 // import widgets from './widgets';
 // import turnto from './turnto';
@@ -18,7 +16,7 @@ import inventory from './inventory';
 // import kustomer from './kustomer';
 
 export {
-//   breadcrumbs,
+    //   breadcrumbs,
     cache,
     //   domains,
     //   metas,
@@ -26,13 +24,12 @@ export {
     operationKeys,
     //   overrides,
     //   pages,
-    searchParams,
     urls,
     //   widgets,
     //   turnto,
     //   staticListing,
     //   recaptcha,
     inventory,
-//   shippingOptions,
-//   kustomer,
+    //   shippingOptions,
+    //   kustomer,
 };

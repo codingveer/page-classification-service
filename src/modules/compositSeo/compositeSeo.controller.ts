@@ -1,12 +1,12 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { SearchRequest } from "../search/search.type";
 import DirectoryController from "./compositeSeo.service";
+import { ISeoRequest } from "../seo/seo.type";
 
 const controller = new DirectoryController();
 
 const handleSeoController = async (
     method: keyof DirectoryController,
-    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
     reply: FastifyReply
 ) => {
     try {
@@ -23,21 +23,21 @@ const handleSeoController = async (
 };
 
 export const seoBrandsController = async (
-    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
     reply: FastifyReply
 ) => {
     await handleSeoController("brands", req, reply);
 };
 
 export const seoMakesController = async (
-    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
     reply: FastifyReply
 ) => {
     await handleSeoController("makes", req, reply);
 };
 
 export const seoPartsController = async (
-    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    req: FastifyRequest<{ Querystring: ISeoRequest }>,
     reply: FastifyReply
 ) => {
     await handleSeoController("parts", req, reply);

@@ -7,24 +7,28 @@ import {
     MOVED_PERMANENTLY,
     MOVED_TEMPORARILY,
 } from 'http-status-codes';
-import CacheInstance from '../shared/core/Cache';
 import SeoApiService from './SeoApiService';
 import TIMEOUTS from '../shared/configs/timeouts';
-import { urls, cache } from '../shared/configs/services';
+import { urls } from '../shared/configs/services';
 import PageTransformer from '../shared/transformers/PageTransformer';
 import { PageError } from '../shared/errors/classes/api';
 import Logger from '../shared/core/Logger';
 
+interface Params {
+    site: string;
+    request_url: string;
+    tid: number;
+    pdppla?: number
+}
+
 export default class Page extends SeoApiService {
 
-    cache: any;
     pageTransformer: PageTransformer;
-  
+
     /** @interitdoc */
     constructor() {
         super();
 
-        this.cache = CacheInstance;
         this.pageTransformer = new PageTransformer();
     }
 
@@ -37,7 +41,7 @@ export default class Page extends SeoApiService {
    * @returns {Object<Promise>}
    */
     getData(uri, tid) {
-        const params: any = {
+        const params: Params = {
             site: this.getDomain(),
             request_url: uri,
             tid,
@@ -48,7 +52,6 @@ export default class Page extends SeoApiService {
         }
 
         const query = queryString.stringify(params, { encodeValuesOnly: true });
-        const cacheKey = `get_page_type_${this.cache.generateKey(JSON.stringify(params))}`;
 
         const fn = () => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.PAGE_TYPE}`;
@@ -63,17 +66,17 @@ export default class Page extends SeoApiService {
                     const statusCode = _.parseInt(response.status_code);
                     if (
                         _.isNull(response)
-            || _.isUndefined(response)
-            || (
-                !_.isUndefined(response.status_code)
-              && (
-                  !_.includes([
-                      OK,
-                      MOVED_PERMANENTLY,
-                      MOVED_TEMPORARILY,
-                  ], statusCode)
-              )
-            )
+                        || _.isUndefined(response)
+                        || (
+                            !_.isUndefined(response.status_code)
+                            && (
+                                !_.includes([
+                                    OK,
+                                    MOVED_PERMANENTLY,
+                                    MOVED_TEMPORARILY,
+                                ], statusCode)
+                            )
+                        )
                     ) {
                         return reject(
                             new PageError(
@@ -148,6 +151,6 @@ export default class Page extends SeoApiService {
                 });
         });
 
-        return this.cache.remember(cacheKey, cache.GET_PAGE_TYPE, fn);
+        return fn();
     }
 }

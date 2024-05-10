@@ -189,7 +189,7 @@ function customMethods() {
 
 
 // Add custom response methods
-export default (request, response) => {
+export default (request, response, next) => {
     Object.assign(response, customMethods());
     // 
     const { query } = request;
@@ -228,5 +228,5 @@ export default (request, response) => {
         });
     }
 
-    // next();
+    next();
 };

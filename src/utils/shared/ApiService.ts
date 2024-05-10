@@ -3,6 +3,12 @@ import { DOMAIN_MAPPINGS } from './domains';
 import Stopwatch from './Stopwatch';
 import isUrl from 'is-url';
 
+interface Opts {
+    headers: object,
+    timeout?: number,
+    'x-instart-isbot'?: string
+}
+
 export default class ApiService {
     domain: string | null;
     http: AxiosInstance;
@@ -10,7 +16,7 @@ export default class ApiService {
     securedUrl: string;
     headers: object;
     elasticUrl: string;
-    isBot: boolean 
+    isBot: boolean
 
     /**
    * Create ApiService instance.
@@ -21,7 +27,7 @@ export default class ApiService {
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
             ELASTIC_GATEWAY,
-            IS_BOT, 
+            IS_BOT,
         } = process.env;
 
         this.domain = null;
@@ -151,7 +157,7 @@ export default class ApiService {
    */
     _get(url, query, operation, transform, timeout = 0) {
         const requestUrl = isUrl(url) ? url : this.baseUrl + url;
-        const opts: any = { headers: this.headers };
+        const opts: Opts = { headers: this.headers };
 
         if (timeout > 0) {
             opts.timeout = timeout;
@@ -188,7 +194,7 @@ export default class ApiService {
    */
     _getELS(url, operation, query, transform, timeout = 0) {
         const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
-        const opts: any = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
+        const opts: Opts = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
 
         if (timeout > 0) {
             opts.timeout = timeout;
@@ -217,7 +223,7 @@ export default class ApiService {
    */
     _post(url, data, timeout = 0) {
         const requestUrl = isUrl(url) ? url : this.baseUrl + url;
-        const opts: any = { headers: this.headers };
+        const opts: Opts = { headers: this.headers };
 
         if (timeout > 0) {
             opts.timeout = timeout;

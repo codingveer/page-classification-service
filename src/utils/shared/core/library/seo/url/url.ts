@@ -2,8 +2,11 @@ import _ from 'lodash';
 import map from './config/map';
 import Logger from '../../../Logger';
 
+export interface UrlInterface {
+    encode: (string: string | object | string[], pageType?: string) => string
+}
 
-class Url {
+class Url implements UrlInterface {
     map: object[];
     prefix: string;
 

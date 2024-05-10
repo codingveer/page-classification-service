@@ -36,7 +36,7 @@ export default class Inventory extends ApiService {
     async getInventoryBySkuBrand(items) {
         const { maxBatchSize, clientId: client_id } = this.config;
 
-        const body: any = {
+        const body: InventoryBody = {
             client_id,
             data: {
                 items: items.slice(0, maxBatchSize).map(({ sku, brand: brand_text }) => ({
@@ -46,7 +46,7 @@ export default class Inventory extends ApiService {
             },
         };
 
-        let result: any = await this._sendRequest('SeCheckInventoryBySkuBrand', body);
+        let result: object = await this._sendRequest('SeCheckInventoryBySkuBrand', body);
         result = Object.values(result).flat(1)
         return this.transformer.transformWithSkuBrand(result);
     }

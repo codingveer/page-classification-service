@@ -5,12 +5,12 @@ import { ApiError } from '../../../errors';
 
 export default class Scene7 extends BaseFormatter {
     /** @inheritdoc */
-    url(text, domain?, opts: any = {}) {
+    url(text, domain?, opts: { width?: string, height?: string } = {}) {
         if (!this.helper.isString(text)) {
             return null;
         }
 
-        const query: any = { defaultImage: 'noimage' };
+        const query: { defaultImage: string, wid?: string, hei?: string } = { defaultImage: 'noimage' };
         const baseUrl = this.helper.getImageBaseUrl(domain);
         const { width, height } = opts;
 

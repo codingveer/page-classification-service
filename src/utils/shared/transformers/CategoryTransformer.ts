@@ -47,15 +47,13 @@ export default class CategoryTransformer {
             return [];
         }
 
-        const maxResult = 8;
         const result = [];
 
         _.each(items, (set, name) => {
-            const sub: any = { text: name };
+            const sub: { text: string, link?: string, categories?: object } = { text: name };
 
             sub.link = `/${seoEncode(name)}`;
-            // @ts-ignore
-            sub.categories = this._transformCategories(set, name, domain, maxResult);
+            sub.categories = this._transformCategoriesForVLP(set, name, domain);
 
             result.push(sub);
         });
@@ -71,7 +69,7 @@ export default class CategoryTransformer {
         const result = [];
 
         _.each(items, (set, name) => {
-            const sub: any = { text: name };
+            const sub: { text: string, link?: string, categories?: object } = { text: name };
 
             sub.link = `/${seoEncode(name)}`;
             sub.categories = this._transformCategoriesForVLP(set, name, domain);

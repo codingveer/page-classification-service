@@ -1,5 +1,5 @@
 export default class Stopwatch {
-    _time: any;
+    _time: [number, number] | undefined;
 
     /**
    * Create instance of Stopwatch.

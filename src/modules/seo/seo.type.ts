@@ -5,6 +5,7 @@ export interface ISeoRequest {
     //declared the params just to have in the API. Not used anywhere
     pruned?: string,
     wos?: string
+    domain?: string
 }
 
 export enum AllowedSeoOpTypes {

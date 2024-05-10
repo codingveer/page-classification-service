@@ -2,10 +2,10 @@ import { INTERNAL_SERVER_ERROR, REQUEST_TIMEOUT } from 'http-status-codes';
 import { isNumber } from 'lodash';
 
 export class CustomError extends Error {
-    code: any;
-    body: any;
-    internal: any;
-    status: any;
+    code: number;
+    body: object;
+    internal: string;
+    status: number;
 
     /**
    * Creates an instance of CustomError.
@@ -29,7 +29,7 @@ export class CustomError extends Error {
         this.body = body || null;
         this.internal = internal || null;
 
-    // Error.captureStackTrace(this);
+        // Error.captureStackTrace(this);
     }
 
     /**

@@ -2,6 +2,11 @@ import _ from 'lodash';
 import { decodeHTML } from 'entities';
 import { isFalsy } from '../core/helpers';
 
+interface PageValues {
+    style?: string;
+    content?: string
+}
+
 export default class PageTransformer {
     /**
    * Transform Page Type api response.
@@ -41,7 +46,7 @@ export default class PageTransformer {
    * @return {Object}
    */
     transformBrandWidgets(result) {
-        let res: any = [];
+        let res: object = [];
 
         _.each(result, (item, key) => {
             if (key === 'contents') {
@@ -148,8 +153,6 @@ export default class PageTransformer {
         const { elements } = data;
         const articleBlock = _.find(elements, { name: searchKey });
         const indices = _.get(articleBlock, 'value.indices', []);
-        // eslint-disable-next-line no-unused-vars
-        let counter = 0;
 
         _.each(elements, (item) => {
             const isSeoContent = _.get(item, 'name') === 'seo_content';
@@ -182,8 +185,6 @@ export default class PageTransformer {
                 const articleId = _.get(_.split(_.get(item, 'name'), 'titlearticle_block'), '[1]', 0);
                 tmpResult[group].title = decodeHTML(item.value.text);
                 tmpResult[group].position = _.indexOf(indices, articleId);
-                // eslint-disable-next-line no-plusplus
-                counter++;
             } else if (title === 'body') {
                 tmpResult[group].text = decodeHTML(item.value.text);
             }
@@ -264,13 +265,13 @@ export default class PageTransformer {
             'brandlist_content', 'brandlist_style',
             'sellingpoints_content', 'sellingpoints_style'];
 
-        const story: any = {};
-        const heroshot: any = {};
-        const banner: any = {};
-        const valueprops: any = {};
-        const sellpoint: any = {};
-        const brands: any = {};
-        const socialmedia: any= {};
+        const story: PageValues = {};
+        const heroshot: PageValues = {};
+        const banner: PageValues = {};
+        const valueprops: PageValues = {};
+        const sellpoint: PageValues = {};
+        const brands: PageValues = {};
+        const socialmedia: PageValues = {};
 
         _.each(elements, (item) => {
             const itemName = _.get(item, 'name');

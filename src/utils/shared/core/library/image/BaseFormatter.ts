@@ -4,9 +4,9 @@ import { isString } from 'lodash';
 import { encodeToLower, getImageBaseUrl } from '../../helpers';
 
 export default class BaseFormatter {
-    helper: { isString: any; encodeToLower: (text: any) => string; getImageBaseUrl: (domain: any) => string; };
+    helper: { isString: (value: unknown) => boolean; encodeToLower: (text: string) => string; getImageBaseUrl: (domain: string) => string; };
     http: axios.AxiosInstance;
-  
+
     /**
    * Create BaseFormatter instance.
    */
@@ -26,8 +26,9 @@ export default class BaseFormatter {
    *
    * @returns {String}
    */
-    url(text, domain, opts = {}) {
-        throw new Error('Not implemented.');
+    url(text?: string, domain?: string) {
+        if (text || domain)
+            throw new Error('Not implemented.');
     }
 
     /**
@@ -39,7 +40,8 @@ export default class BaseFormatter {
    *
    * @returns {Promise<Array>}
    */
-    set(text, domain) {
-        throw new Error('Not implemented.');
+    set(text?: string, domain?: string) {
+        if (text || domain)
+            throw new Error('Not implemented.');
     }
 }

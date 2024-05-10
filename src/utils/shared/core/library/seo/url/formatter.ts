@@ -2,11 +2,11 @@ import { _, merge } from 'lodash';
 import queryString from 'qs';
 import Image from '../../../Image';
 import templates from './config/template';
-import Url from './url';
+import Url, { UrlInterface } from './url';
 import { seoEncode } from '../../../helpers';
 
 class Formatter {
-    url: any;
+    url: UrlInterface;
     domain: string;
 
     constructor() {
@@ -230,7 +230,6 @@ class Formatter {
    * @return array
    */
     mapModelsToMake(make, collection, suffix, domain, options) {
-        const self = this;
         const makeModels = [];
         const urlPrefix = _.get(options, 'url.prefix', '');
         const urlSuffix = _.get(options, 'url.suffix', '');
@@ -242,7 +241,7 @@ class Formatter {
         _.each(collection, (item) => {
             const record = {};
             const modelName = _.get(item, 'model') || '';
-            _.set(record, 'link', urlPrefix + self.url.encode([make, modelName]) + urlSuffix);
+            _.set(record, 'link', urlPrefix + this.url.encode([make, modelName]) + urlSuffix);
             _.set(record, 'image', Image.url(modelName, domain));
             _.set(record, 'text', `${_.upperFirst(make)} ${modelName} ${suffix}`);
 
@@ -359,7 +358,6 @@ class Formatter {
    * @return array
    */
     mapSingle(collection, key, domain, options?) {
-        const self = this;
         const parts = [];
         const urlPrefix = _.get(options, 'url.prefix', '');
         const urlSuffix = _.get(options, 'url.suffix', '');
@@ -371,7 +369,7 @@ class Formatter {
         _.each(collection, (item) => {
             const record = {};
             const partName = _.get(item, key) || '';
-            _.set(record, 'link', urlPrefix + self.url.encode([partName]) + urlSuffix);
+            _.set(record, 'link', urlPrefix + this.url.encode([partName]) + urlSuffix);
             _.set(record, 'image', Image.url(partName, domain));
             _.set(record, 'text', `${_.upperFirst(partName)}`);
 
@@ -445,9 +443,9 @@ class Formatter {
         _.each(collection, (year) => {
             const record = {};
             _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}/`
-        + `${seoEncode(decodeURIComponent(make))}/`
-        + `${seoEncode(decodeURIComponent(model))}/`
-        + `${seoEncode(decodeURIComponent(year))}`);
+                + `${seoEncode(decodeURIComponent(make))}/`
+                + `${seoEncode(decodeURIComponent(model))}/`
+                + `${seoEncode(decodeURIComponent(year))}`);
             _.set(record, 'text', `${year}`);
 
             pmmy.push(record);
@@ -464,7 +462,7 @@ class Formatter {
             const yearMakeModelParam = merge({ year }, queryParams);
 
             _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}?`
-        + `${queryString.stringify({ vehicle: yearMakeModelParam }, { encode: false })}`);
+                + `${queryString.stringify({ vehicle: yearMakeModelParam }, { encode: false })}`);
             _.set(record, 'text', `${year}`);
 
             pmmy.push(record);

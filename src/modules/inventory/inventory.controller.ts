@@ -1,7 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { SearchRequest } from "../search/search.type";
 import Inventory from '../../utils/shared/Inventory';
-import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest, InventoryResponse } from "./inventory.type";
+import { InventoryByIdBatchRequest, InventoryByIdRequest, InventoryBySkuBrandBatchRequest, InventoryBySkuBrandRequest } from "./inventory.type";
 const service = new Inventory()
 /**
  * Function to get default option set.
@@ -58,7 +57,7 @@ export const getInventoryBySkuBrandBatch = async (
         const { items } = req.body;
         const result = await service.getInventoryBySkuBrand(items);
 
-        reply.code(200).send({data:result});
+        reply.code(200).send({ data: result });
     } catch (error) {
         reply.code(500).send(error);
     }
