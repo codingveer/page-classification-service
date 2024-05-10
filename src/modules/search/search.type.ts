@@ -129,7 +129,7 @@ export interface Result {
 }
 
 export interface DynamicObject {
-    [key: string]: string 
+    [key: string]: string
 }
 
 export interface Data {
@@ -148,9 +148,9 @@ export interface Data {
     value?: string;
     mfrNumber: string;
     isUniversal: string;
-    pricing:  ActualPriceCasing;
+    pricing: ActualPriceCasing;
     af_text?: DynamicObject[];
-    fitnote?: DynamicObject[]; 
+    fitnote?: DynamicObject[];
 }
 
 
@@ -226,6 +226,15 @@ export interface SearchRequest {
     currentpage?: string;
     sort?: string;
     vehicle?: Vehicle
+    wos?: string
+    isNERDisabled?: boolean;
+    domain?: string;
+}
+
+interface Ifilters {
+    filters: {
+        wholesale: number
+    }
     isNERDisabled?: boolean;
     domain?: string;
 }
@@ -340,7 +349,6 @@ export interface Fitnotes {
     make: string;
     model: string;
 }
-
 export interface Product {
     items: ItemResponse[];
     refinements: {
@@ -363,7 +371,7 @@ export interface Product {
     searchKeyword: string;
     isVehicleFit: boolean;
     productIds: string[];
-    redirect?: {value: string}
+    redirect?: { value: string }
 }
 export interface ProductResponse {
     data: {
@@ -374,12 +382,6 @@ export interface ProductResponse {
 interface IQuerystring {
     q: string;
     wos?: string
-}
-
-interface Ifilters {
-    filters: {
-        wholesale:number
-    }
 }
 
 export type {

@@ -5,10 +5,10 @@ import searchHandler from '../../modules/search/search.service';
 import { FastifyRequest } from 'fastify';
 import { ItemResponse, Product } from '../../modules/search/search.type';
 import { UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
-export interface ProductsInterface extends ApiService  {
-    productDiscoverySearch(request: FastifyRequest): Promise<Product>; 
+export interface ProductsInterface extends ApiService {
+    productDiscoverySearch(request: FastifyRequest): Promise<Product>;
     getLowestPrice(products: ItemResponse[], key: string): number;
-    getUpdatedPrices(id: string[], domain: string): Promise<UpdatePriceObject>;
+    getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
 
 export default class Products extends ApiService implements ProductsInterface {
@@ -34,7 +34,7 @@ export default class Products extends ApiService implements ProductsInterface {
    *
    * @returns {Promise<Object>}
    */
-    getUpdatedPrices(id: string[], domain: string) {
+    getUpdatedPrices(id: number[], domain: string) {
         return this.rtpi.setDomain(domain).getPrices(id);
     }
 

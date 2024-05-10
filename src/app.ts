@@ -14,6 +14,10 @@ import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
+import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
+import yearsRoute from './modules/years/years.route'
+import InventoryRoute from './modules/inventory/inventory.route'
+import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 import { configDotenv } from 'dotenv'
 import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
@@ -33,7 +37,7 @@ declare module 'fastify' {
 async function buildApp(): Promise<FastifyInstance> {
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
     configDotenv({ path: envFile })
-    
+
     const app: FastifyInstance = fastify({
         logger: {
             transport: {
@@ -63,7 +67,7 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
-    app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
+    app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done) => {
         if (!reply.locals) {
             reply.locals = {};
         }
@@ -123,7 +127,11 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(compositeSearchRoute);
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
-    app.register(recommendationRoute);
+    app.register(recommendationRoute)
+    app.register(compositeSeoRoute);
+    app.register(yearsRoute)
+    app.register(InventoryRoute)
+    app.register(navigationCatgoryRoute)
     app.register(shippingOptionsRoute);
 
     return app

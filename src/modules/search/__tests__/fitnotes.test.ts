@@ -19,7 +19,7 @@ const fitnotes = async (app: FastifyInstance, baseUrl: string) => {
             t.equal(res.data.products.selectedVehicle.make, "Honda", 'Response data should have a selected vehicle make property of what is entered');
             t.equal(res.data.products.selectedVehicle.model, "Civic", 'Response data should have a selected vehicle model property of what is entered');
             res.data.products.items.forEach(product => {
-                product.fitNotes[0]?.fnotes &&  product.fitNotes[0].fnotes !== ""
+                product.fitNotes[0]?.fnotes && product.fitNotes[0].fnotes !== ""
                     ? t.equal(product.hasFitNote, true, 'If fnotes is present then hasFitNote is set to true')
                     : t.equal(product.hasFitNote, false, 'If fnotes is not present then hasFitNote is set to false')
                 product.fitNotes.length >= 1

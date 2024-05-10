@@ -1,7 +1,13 @@
 import axios, { AxiosInstance } from 'axios';
 import { DOMAIN_MAPPINGS } from './domains';
 import Stopwatch from './Stopwatch';
+import isUrl from 'is-url';
 
+interface Opts {
+    headers: object,
+    timeout?: number,
+    'x-instart-isbot'?: string
+}
 
 export default class ApiService {
     domain: string | null;
@@ -9,6 +15,9 @@ export default class ApiService {
     baseUrl: string;
     securedUrl: string;
     headers: object;
+    elasticUrl: string;
+    isBot: boolean
+
     /**
    * Create ApiService instance.
    */
@@ -17,6 +26,8 @@ export default class ApiService {
             UNSECURE_URL_GATEWAY,
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
+            ELASTIC_GATEWAY,
+            IS_BOT,
         } = process.env;
 
         this.domain = null;
@@ -24,6 +35,8 @@ export default class ApiService {
         this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
         this.securedUrl = `${SECURE_URL_GATEWAY}`;
         this.headers = { apiKey: API_GATEWAY_KEY };
+        this.elasticUrl = `${ELASTIC_GATEWAY}`;
+        this.isBot = IS_BOT === '1';
     }
 
 
@@ -102,5 +115,180 @@ export default class ApiService {
 
         return this;
     }
+
+    /**
+   * Set the base url for the current class.
+   *
+   * @param {String} url
+   *
+   * @returns {Self}
+   */
+    setUrl(url) {
+        this.baseUrl = url;
+
+        return this;
+    }
+
+    /**
+   * Set authorization header
+   *
+   * @param {String} key
+   * @param {String} value
+   *
+   * @returns {Self}
+   */
+    setHeader(key, value) {
+        this.headers[key] = value;
+
+        return this;
+    }
+    /**
+   * Generic get call to hydra.
+   * If a full url is given, use that as the request url.
+   * Else append baseUrl to it.
+   *
+   * @param {String} url
+   * @param {String} query
+   * @param {String} operation
+   * @param {Function} transform
+   * @param {Number} timeout
+   *
+   * @returns {Promise<Object>}
+   */
+    _get(url, query, operation, transform, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.baseUrl + url;
+        const opts: Opts = { headers: this.headers };
+
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .get(`${requestUrl}?${query}`, opts)
+                .then(response => this._extractResult(response, operation))
+                .then((result) => {
+                    if (result instanceof Error) {
+                        return reject(result);
+                    }
+                    const data = transform ? transform(result) : result;
+
+                    return resolve(data);
+                })
+                .catch(error => reject(Error(error)));
+        });
+    }
+
+    /**
+   * Generic get call to elastic search.
+   * If a full url is given, use that as the request url.
+   * Else append baseUrl to it.
+   *
+   * @param {String} url
+   * @param {String} operation
+   * @param {String} query
+   * @param {Function} transform
+   * @param {Number} timeout
+   *
+   * @returns {Promise<Object>}
+   */
+    _getELS(url, operation, query, transform, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
+        const opts: Opts = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
+
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .get(`${requestUrl}${operation}${query ? `?${query}` : ''}`, opts)
+                .then((result) => {
+                    const data = transform ? transform(result) : result;
+
+                    return resolve(data);
+                })
+                .catch(error => reject(Error(error)));
+        });
+    }
+
+    /**
+   * Generic post request.
+   *
+   * @param {String} url
+   * @param {Object} data
+   * @param {Number} [timeout=0]
+   *
+   * @returns {Promise<Object>}
+   */
+    _post(url, data, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.baseUrl + url;
+        const opts: Opts = { headers: this.headers };
+
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .post(requestUrl, data, opts)
+                .then(response => resolve(response))
+                .catch(error => reject(Error(error)));
+        });
+    }
+
+    /**
+   * Create a transformer that accepts domain to
+   * append "image" key to the item.
+   *
+   * @param {Object} transformer
+   * @param {String} method
+   *
+   * @returns {Function}
+   */
+    _transformerWithImage(transformer, method) {
+        return data => transformer[method].call(transformer, data, this.getDomain());
+    }
+
+    /**
+   * Attempt to extract the result from the response body of hydra call.
+   * Will return an instance of Error if something is wrong with the result.
+   *
+   * @param {Object} response
+   * @param {String} resultKey
+   *
+   * @returns {Object|Array|Error}
+   */
+    _extractResult(response, resultKey) {
+        const { data } = response;
+
+        if (data._callstatus.status === 'error') {
+            const message = data._callstatus.error_message;
+            const code = data._callstatus.error_code;
+
+            return new Error(message, code);
+        }
+
+        if (!data._payload) {
+            return new Error('Payload is empty please check the parameters.');
+        }
+
+        const result = data._payload.result[resultKey];
+
+        if (resultKey === 'urlSourceLookup') {
+            return data._payload.result.data;
+        }
+
+        if (resultKey === 'getTaxCost') {
+            return data._payload.result;
+        }
+
+        // if (errors[result] !== undefined) {
+        //   return Error(result);
+        // }
+
+        return result;
+    }
+
 
 }

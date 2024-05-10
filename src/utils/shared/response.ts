@@ -3,7 +3,7 @@ import Debugger from './Debugger';
 import Stopwatch from './Stopwatch';
 
 interface Data {
-    error: Body 
+    error: Body
 }
 
 interface Body {
@@ -56,7 +56,7 @@ function processData(nodes) {
         newNodes = nodes;
     }
 
-    const result: {data: object, errors?: object[]} = { data: newNodes };
+    const result: { data: object, errors?: object[] } = { data: newNodes };
 
     // Add errors to result if any
     if (errors.length > 0) {
@@ -103,7 +103,7 @@ function processArrayData(nodes) {
         newNodes[name] = node;
     });
 
-    const result: {data: object, errors?: object[]} = { data: newNodes };
+    const result: { data: object, errors?: object[] } = { data: newNodes };
 
     // Add errors to result if any
     if (errors.length > 0) {
@@ -150,7 +150,7 @@ function customMethods() {
 
         withArrayData(data) {
             const result = processArrayData(data);
-            
+
             return this.setCompositeStatus(result)
         },
 
@@ -201,7 +201,7 @@ export default (request, response, next) => {
 
         Object.assign(response, {
             withData(data) {
-                const debug:  {
+                const debug: {
                     elapsed: number;
                     version: string;
                     env: string;
@@ -220,7 +220,7 @@ export default (request, response, next) => {
                 Debugger.collect(debug);
 
                 const result = processData(data);
-                
+
 
                 return this.setCompositeStatus(result)
                     .json(Object.assign({ debug: Debugger.data() }, result));

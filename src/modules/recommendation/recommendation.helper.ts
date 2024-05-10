@@ -17,7 +17,7 @@ export const formatResponse = async (
     const rtpi = new Rtpi();
     const inventory = new Inventory();
     const results = constructorData.response.results as Partial<RecommendationsResultType>[]
-    const productIds: string[] = results.map((rec: Partial<RecommendationsResultType>) => {
+    const productIds: number[] = results.map((rec: Partial<RecommendationsResultType>) => {
         return rec?.data?.id ?? ''
     });
 
@@ -103,16 +103,16 @@ export const makeFilterParameters = (query: IRecommendationRequestQS) => {
         allFilters = {
             filters: formattedFilters
         };
-    }  
-    
+    }
+
     if (term) {
         validateFilter({ term });
-        allFilters =  {
+        allFilters = {
             term: term,
             ...(vehicleFilter ? { filters: vehicleFilter, ...allFilters.filters } : allFilters),
         };
     }
-    
+
     if (Array.isArray(itemId) ? itemId.length : !!itemId) {
         allFilters = {
             itemIds: itemId,
@@ -120,7 +120,7 @@ export const makeFilterParameters = (query: IRecommendationRequestQS) => {
         };
     }
 
-    if(!Object.keys(allFilters)?.length && vehicleFilter) {
+    if (!Object.keys(allFilters)?.length && vehicleFilter) {
         allFilters = {
             filters: vehicleFilter
         }
