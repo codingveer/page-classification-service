@@ -15,7 +15,6 @@ import {
     ELS_VEHICLE_PARAMS,
     FILTER_BOOLEAN,
     SORT_PARAMS,
-    ATTRIBUTE_PARAM,
 } from './search-params';
 import { cloudinaryConfig } from './pdp';
 import TIMEOUTS from './timeouts';
@@ -27,7 +26,7 @@ export interface ProductsInterface extends ApiService  {
     
     productDiscoverySearch(request: FastifyRequest): Promise<Product>; 
     getLowestPrice(products: ItemResponse[], key: string): number;
-    getUpdatedPrices(id: string[], domain: string): Promise<UpdatePriceObject>;
+    getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
 
 export default class Products extends ApiService implements ProductsInterface {
@@ -411,7 +410,7 @@ export default class Products extends ApiService implements ProductsInterface {
    *
    * @returns {Promise<Object>}
    */
-    getUpdatedPrices(id: string[], domain: string) {
+    getUpdatedPrices(id: number[], domain: string) {
         return this.rtpi.setDomain(domain).getPrices(id);
     }
 

@@ -6,8 +6,6 @@ import cache from './cache';
 import operationKeys from './operation-keys';
 // import overrides from './overrides';
 // import pages from './pages';
-// @ts-ignore
-import searchParams from './search-params';
 import urls from './urls';
 // import widgets from './widgets';
 import turnto from './turnto';
@@ -18,21 +16,20 @@ import inventory from './inventory';
 // import kustomer from './kustomer';
 
 export {
-//   breadcrumbs,
-  cache,
-//   domains,
-//   metas,
-//   myaccount,
-  operationKeys,
-//   overrides,
-//   pages,
-  searchParams,
-  urls,
-//   widgets,
-  turnto,
-//   staticListing,
-//   recaptcha,
-  inventory,
-//   shippingOptions,
-//   kustomer,
+    //   breadcrumbs,
+    cache,
+    //   domains,
+    //   metas,
+    //   myaccount,
+    operationKeys,
+    //   overrides,
+    //   pages,
+    urls,
+    //   widgets,
+    //   turnto,
+    //   staticListing,
+    //   recaptcha,
+    inventory,
+    //   shippingOptions,
+    //   kustomer,
 };

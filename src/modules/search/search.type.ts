@@ -129,7 +129,7 @@ export interface Result {
 }
 
 export interface DynamicObject {
-    [key: string]: string 
+    [key: string]: string
 }
 
 export interface Data {
@@ -148,9 +148,9 @@ export interface Data {
     value?: string;
     mfrNumber: string;
     isUniversal: string;
-    pricing:  ActualPriceCasing;
+    pricing: ActualPriceCasing;
     af_text?: DynamicObject[];
-    fitnote?: DynamicObject[]; 
+    fitnote?: DynamicObject[];
 }
 
 
@@ -233,7 +233,7 @@ export interface SearchRequest {
 
 interface Ifilters {
     filters: {
-        wholesale:number
+        wholesale: number
     }
     isNERDisabled?: boolean;
     domain?: string;
@@ -371,7 +371,7 @@ export interface Product {
     searchKeyword: string;
     isVehicleFit: boolean;
     productIds: string[];
-    redirect?: {value: string}
+    redirect?: { value: string }
 }
 export interface ProductResponse {
     data: {

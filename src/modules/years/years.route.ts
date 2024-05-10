@@ -6,7 +6,7 @@ const yearsRoute = (
     options: RouteOptions,
     done: () => void
 ): void => {
-    fastify.get("/v2/years", yearsOptions);
+    fastify.get("/v3/years", yearsOptions);
 
     done();
 };

@@ -41,11 +41,11 @@ export default {
     GET_SEARCH: 'search',
     GET_BREAD_CRUMBS: 'getBreadCrumbs',
     PDP: {
-      GET_PRODUCT_DETAILS: 'getProductDetails',
+        GET_PRODUCT_DETAILS: 'getProductDetails',
     },
     SEO: {
-      GET_PRODUCTS: 'getProducts',
-      URL_SOURCE_LOOKUP: 'urlSourceLookup',
+        GET_PRODUCTS: 'getProducts',
+        URL_SOURCE_LOOKUP: 'urlSourceLookup',
     },
     GET_BRANDSTORES: 'brandstore',
     GET_VEHICLE_FITMENTS: 'getVehicleFitments',
@@ -64,9 +64,9 @@ export default {
     ELS_GET_VEHICLE_FITMENTS: 'fitment',
     ELS_GET_MULTIPLE_PRODUCTS: 'getMultipleProducts',
     MAINTENANCE: {
-      ITEMS: 'items',
-      DETAILS: 'item/details',
+        ITEMS: 'items',
+        DETAILS: 'item/details',
     },
     GET_TAX_COST: 'getTaxCost',
-  };
+};
   

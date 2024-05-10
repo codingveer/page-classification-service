@@ -20,8 +20,9 @@ export interface InventoryResponse {
 }
 
 export interface InventoryBody {
+    client_id?: string;
     data: {
-        clientId: string;
+        clientId?: string;
         items: number[];
     };
 }

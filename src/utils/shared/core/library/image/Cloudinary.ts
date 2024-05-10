@@ -3,51 +3,51 @@ import BaseFormatter from './BaseFormatter';
 import { ApiError } from '../../../errors';
 
 export default class Cloudinary extends BaseFormatter {
-  /** @inheritdoc */
-  url(text, domain, opts: any = {}) {
-    if (!this.helper.isString(text)) {
-      return null;
+    /** @inheritdoc */
+    url(text, domain, opts: { dir?: string, isImageSet?: boolean } = {}) {
+        if (!this.helper.isString(text)) {
+            return null;
+        }
+
+        const dir = opts.dir || 'images';
+        const defaultImage = 'd_noimage.jpg';
+        const baseUrl = this.helper.getImageBaseUrl(domain);
+        const encoded = this._encodeForImageUrl(text, opts.isImageSet);
+
+        return `${baseUrl}/upload/${defaultImage}/${dir}/${encoded}`;
     }
 
-    const dir = opts.dir || 'images';
-    const defaultImage = 'd_noimage.jpg';
-    const baseUrl = this.helper.getImageBaseUrl(domain);
-    const encoded = this._encodeForImageUrl(text, opts.isImageSet);
+    /** @inheritdoc */
+    static remote(src, width, height, customParams = 'c_fit') {
+        const cloudinaryApi = process.env.CP_BASE_IMAGE_URL;
+        const disallowFetch = new RegExp(`^(http(s)?://(.+.cloudinary.com|cld.partsimg.com)|${cloudinaryApi})`);
+        let params = '';
 
-    return `${baseUrl}/upload/${defaultImage}/${dir}/${encoded}`;
-  }
+        if (disallowFetch.test(src)) return src;
 
-  /** @inheritdoc */
-  static remote(src, width, height, customParams = 'c_fit') {
-    const cloudinaryApi = process.env.CP_BASE_IMAGE_URL;
-    const disallowFetch = new RegExp(`^(http(s)?://(.+.cloudinary.com|cld.partsimg.com)|${cloudinaryApi})`);
-    let params = '';
+        if (width && height) params = `w_${width},h_${height}`;
+        if (customParams) params = `${params}${params && ','}${customParams}`;
 
-    if (disallowFetch.test(src)) return src;
+        return `${cloudinaryApi}/fetch/${params}/${src}`;
+    }
 
-    if (width && height) params = `w_${width},h_${height}`;
-    if (customParams) params = `${params}${params && ','}${customParams}`;
+    /** @inheritdoc */
+    set(text, domain) {
+        return new Promise((resolve, reject) => {
+            const baseUrl = this.helper.getImageBaseUrl(domain);
+            const encoded = this._encodeForImageSet(text);
 
-    return `${cloudinaryApi}/fetch/${params}/${src}`;
-  }
+            this.http.get(`${baseUrl}/list/sku:${encoded}.json`)
+                .then((response) => {
+                    const { data } = response;
 
-  /** @inheritdoc */
-  set(text, domain) {
-    return new Promise((resolve, reject) => {
-      const baseUrl = this.helper.getImageBaseUrl(domain);
-      const encoded = this._encodeForImageSet(text);
+                    resolve(this._formatSet(data, domain));
+                })
+                .catch(error => reject(new ApiError(error.message)));
+        });
+    }
 
-      this.http.get(`${baseUrl}/list/sku:${encoded}.json`)
-        .then((response) => {
-          const { data } = response;
-
-          resolve(this._formatSet(data, domain));
-        })
-        .catch(error => reject(new ApiError(error.message)));
-    });
-  }
-
-  /**
+    /**
    * Encode the text and check for replacements for sku.
    *
    * @param {String} text
@@ -55,41 +55,41 @@ export default class Cloudinary extends BaseFormatter {
    *
    * @returns {String}
    */
-  _encodeForImageUrl(text, isImageSet = false) {
-    if (isImageSet === true || this._isImageSet(text)) {
-      return replace(text.toLowerCase(), '_is', '_1');
+    _encodeForImageUrl(text, isImageSet = false) {
+        if (isImageSet === true || this._isImageSet(text)) {
+            return replace(text.toLowerCase(), '_is', '_1');
+        }
+
+        return this.helper.encodeToLower(text);
     }
 
-    return this.helper.encodeToLower(text);
-  }
-
-  /**
+    /**
    * Determine if text is for image set.
    *
    * @param {String} text
    *
    * @returns {Boolean}
    */
-  _isImageSet(text) {
-    return text.indexOf('_is') !== -1;
-  }
+    _isImageSet(text) {
+        return text.indexOf('_is') !== -1;
+    }
 
-  /**
+    /**
    * Encode the text and check for replacements for image set.
    *
    * @param {String} text
    *
    * @returns {String}
    */
-  _encodeForImageSet(text) {
-    if (this._isImageSet(text)) {
-      return replace(text.toLowerCase(), '_is', '');
+    _encodeForImageSet(text) {
+        if (this._isImageSet(text)) {
+            return replace(text.toLowerCase(), '_is', '');
+        }
+
+        return this.helper.encodeToLower(text);
     }
 
-    return this.helper.encodeToLower(text);
-  }
-
-  /**
+    /**
    * Format image set for scene7.
    *
    * @example result
@@ -110,16 +110,16 @@ export default class Cloudinary extends BaseFormatter {
    *
    * @returns {Array}
    */
-  _formatSet(result, domain) {
-    const urls = [];
-    const sets = result.resources || [];
+    _formatSet(result, domain) {
+        const urls = [];
+        const sets = result.resources || [];
 
-    each(sets, (set) => {
-      const base = set.public_id.split('/');
+        each(sets, (set) => {
+            const base = set.public_id.split('/');
 
-      urls.push(this.url(base[1], domain, { isImageSet: true }));
-    });
+            urls.push(this.url(base[1], domain, { isImageSet: true }));
+        });
 
-    return urls;
-  }
+        return urls;
+    }
 }

@@ -37,7 +37,7 @@ declare module 'fastify' {
 async function buildApp(): Promise<FastifyInstance> {
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
     configDotenv({ path: envFile })
-    
+
     const app: FastifyInstance = fastify({
         logger: {
             transport: {
@@ -67,7 +67,7 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
-    app.addHook('preHandler',  (request: FastifyRequest, reply: FastifyReply, done) => {
+    app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done) => {
         if (!reply.locals) {
             reply.locals = {};
         }

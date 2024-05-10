@@ -4,10 +4,10 @@ import { CustomError } from './CustomError';
 
 export class PageError extends CustomError {
 
-  name: any;
-  serviceCall: any;
-  
-  /**
+    name: string;
+    serviceCall: string;
+
+    /**
    * Overrides default Error constructor to
    * add our custom "code" and http "status" property.
    *
@@ -16,9 +16,9 @@ export class PageError extends CustomError {
    * @param {Object} body
    * @param {Object} internal
    */
-  constructor(code, message, body, internal) {
-    super(code, message, body, internal);
-    this.name = this.constructor.name;
-    this.serviceCall = serviceRoute.PAGE_TYPE;
-  }
+    constructor(code, message, body, internal) {
+        super(code, message, body, internal);
+        this.name = this.constructor.name;
+        this.serviceCall = serviceRoute.PAGE_TYPE;
+    }
 }

@@ -2,27 +2,26 @@ import { _ } from 'lodash';
 import queryString from 'qs';
 import SeoApiService from './SeoApiService';
 import TIMEOUTS from '../shared/configs/timeouts';
-import { urls} from '../shared/configs/services';
+import { urls } from '../shared/configs/services';
 import operationKeys from '../shared/configs/services/operation-keys';
 import CatalogTransformer from '../shared/transformers/CatalogTransformer';
-
+import { AxiosInstance } from 'axios';
 
 export default class Catalog extends SeoApiService {
 
-  catalogTransformer: CatalogTransformer;
-  declare http: any;
- 
-  /** @inheritdoc */
-  constructor() {
-    super();
+    catalogTransformer: CatalogTransformer;
+    declare http: AxiosInstance;
 
-    this.catalogTransformer = new CatalogTransformer();
-    // @ts-ignore
-    this.http = this._getClient(TIMEOUTS.CATALOG_2);
-    
-  }
 
-  /**
+    /** @inheritdoc */
+    constructor() {
+        super();
+
+        this.catalogTransformer = new CatalogTransformer();
+        this.http = this._getClient(String(TIMEOUTS.CATALOG_2));
+    }
+
+    /**
    * get listing data for listing pages, elastic call
    *
    * @param {Object} attributes
@@ -31,38 +30,39 @@ export default class Catalog extends SeoApiService {
    *
    * @returns {Promise<Object>}
    */
-  getListingData(pageType) {
-    const fn = () => new Promise((resolve, reject) => {
-      const transform = this._transformerWithImage(this.catalogTransformer, 'getListing');
-      const query = `op=${pageType}`;
+    getListingData(pageType) {
+        const fn = () => new Promise((resolve, reject) => {
+            const transform = this._transformerWithImage(this.catalogTransformer, 'getListing');
+            const query = `op=${pageType}`;
 
-      this._getELS("http://localhost:8005", urls.ELS_LISTING, query, transform)
-        .then(result => resolve(result))
-        .catch(error => reject(error));
-    });
-    return fn()
-  }
+            this._getELS("http://localhost:8005", urls.ELS_LISTING, query, transform)
+                .then(result => resolve(result))
+                .catch(error => reject(error));
+        });
 
-  /**
+        return fn();
+    }
+
+    /**
    * createFilter
    *
    * @param {Object} attributes
    *
    * @returns {Object} filter
    */
-  createFilter(options) {
-    const filter = {};
+    createFilter(options) {
+        const filter = {};
 
-    _.each(options, (value, key) => {
-      if (value !== '') {
-        filter[key] = ['=', encodeURIComponent(value)];
-      }
-    });
+        _.each(options, (value, key) => {
+            if (value !== '') {
+                filter[key] = ['=', encodeURIComponent(value)];
+            }
+        });
 
-    return filter;
-  }
+        return filter;
+    }
 
-  /**
+    /**
    * Used to sort array objects by 'text'
    *
    * @param {String} a
@@ -70,57 +70,57 @@ export default class Catalog extends SeoApiService {
    *
    * @returns {Number}
    */
-  sortListing(a, b) {
-    const textA = a.text.toUpperCase();
-    const textB = b.text.toUpperCase();
+    sortListing(a, b) {
+        const textA = a.text.toUpperCase();
+        const textB = b.text.toUpperCase();
 
-    if (textA > textB) {
-      return 1;
+        if (textA > textB) {
+            return 1;
+        }
+
+        if (textA < textB) {
+            return -1;
+        }
+
+        return 0;
     }
 
-    if (textA < textB) {
-      return -1;
-    }
-
-    return 0;
-  }
-
-  /**
+    /**
    * Get vehicle fitments of sku elastic call
    *
    * @param {Object} requestParams
    *
    * @returns {Promise<Object>}
    */
-  getElsVehicleFitments(requestParams) {
-    const operation = `op=${operationKeys.ELS_GET_VEHICLE_FITMENTS}`;
+    getElsVehicleFitments(requestParams) {
+        const operation = `op=${operationKeys.ELS_GET_VEHICLE_FITMENTS}`;
 
-    const queryParams = queryString.stringify({
-      sku: encodeURIComponent(requestParams.sku || ''),
-      brand: encodeURIComponent(requestParams.brand || ''),
-      offset: encodeURIComponent(requestParams.offset || 0),
-      size: encodeURIComponent(requestParams.size || 5),
-    }, { encode: false });
-    const { year = '', make = '', model = '' } = requestParams;
-    const hasVehicleInfo = Boolean(year && make && model);
-    let vehicleInfo = '';
+        const queryParams = queryString.stringify({
+            sku: encodeURIComponent(requestParams.sku || ''),
+            brand: encodeURIComponent(requestParams.brand || ''),
+            offset: encodeURIComponent(requestParams.offset || 0),
+            size: encodeURIComponent(requestParams.size || 5),
+        }, { encode: false });
+        const { year = '', make = '', model = '' } = requestParams;
+        const hasVehicleInfo = Boolean(year && make && model);
+        let vehicleInfo = '';
 
-    if (hasVehicleInfo) {
-      vehicleInfo = queryString.stringify({
-        year: encodeURIComponent(year || ''),
-        make: encodeURIComponent(make || ''),
-        model: encodeURIComponent(model || ''),
-      }, { encode: false });
+        if (hasVehicleInfo) {
+            vehicleInfo = queryString.stringify({
+                year: encodeURIComponent(year || ''),
+                make: encodeURIComponent(make || ''),
+                model: encodeURIComponent(model || ''),
+            }, { encode: false });
+        }
+
+        const query = `${operation}&${queryParams}${vehicleInfo ? `&${vehicleInfo}` : ''}`;
+
+        const fn = () => this._getELS(this.elasticUrl, urls.ELS_VEHICLE_FITMENTS, query, this._transformerWithImage(this.catalogTransformer, 'getElsVehicleFitments'))
+            .then(result => ({
+                vehicleFitments: _.get(result, 'vehicle_fitments', null),
+                totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
+            }));
+
+        return fn();
     }
-
-    const query = `${operation}&${queryParams}${vehicleInfo ? `&${vehicleInfo}` : ''}`;
-
-    const fn = () => this._getELS(this.elasticUrl, urls.ELS_VEHICLE_FITMENTS, query, this._transformerWithImage(this.catalogTransformer, 'getElsVehicleFitments'))
-      .then(result => ({
-        vehicleFitments: _.get(result, 'vehicle_fitments', null),
-        totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
-      }));
-     return fn()
-  
-  }
 }

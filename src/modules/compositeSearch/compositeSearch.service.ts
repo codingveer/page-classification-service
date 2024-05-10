@@ -39,8 +39,8 @@ export default class SearchController extends BaseController {
    * @return object
    */
     async search(
-        request: FastifyRequest<{Querystring: SearchRequest}>, 
-        reply: FastifyReply & {withData?: (result: Response | RedirectResponse ) => object}
+        request: FastifyRequest<{ Querystring: SearchRequest }>,
+        reply: FastifyReply & { withData?: (result: Response | RedirectResponse) => object }
     ) {
         const domain = this.getDomain(request);
         const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
@@ -49,7 +49,7 @@ export default class SearchController extends BaseController {
             realtimePrice,
             breadcrumbs,
             years,
-        ]): Promise< Response | RedirectResponse > => {
+        ]): Promise<Response | RedirectResponse> => {
             const { redirect } = products;
 
             if (products && products.items && realtimePrice) {
@@ -94,15 +94,15 @@ export default class SearchController extends BaseController {
    * @return Array
    */
     _aggregatedSearch(
-        domain: string, 
-        request: FastifyRequest<{Querystring: SearchRequest}>
+        domain: string,
+        request: FastifyRequest<{ Querystring: SearchRequest }>
     ): [
-            Promise<object>, 
-            Promise<Product>, 
-            Promise<UpdatePriceObject>, 
-            Promise<object>, 
+            Promise<object>,
+            Promise<Product>,
+            Promise<UpdatePriceObject>,
+            Promise<object>,
             Promise<object>
-        ]{
+        ] {
         const { query } = request;
         const metas = this.metas.setDomain(domain);
         const products = this.products.setDomain(domain);
@@ -170,7 +170,7 @@ export default class SearchController extends BaseController {
    */
     _extractBreadcrumbParams(params: BreadcrumbParams) {
         let query = {};
-        if(!params?.part) {
+        if (!params?.part) {
             return null
         }
 

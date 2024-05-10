@@ -2,9 +2,9 @@ import { PricingResponse, UpdatePriceObject } from '../../modules/recommendation
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
 
-export interface RTPI extends ApiService  {
-    getPrices(productId: string[]): Promise<UpdatePriceObject>;
-    getUpdatedPrices(id: string[], domain: string): Promise<UpdatePriceObject>  
+export interface RTPI extends ApiService {
+    getPrices(productId: number[]): Promise<UpdatePriceObject>;
+    getUpdatedPrices(id: number[], domain: string): Promise<UpdatePriceObject>
 }
 
 export default class Rtpi extends ApiService implements RTPI {
@@ -15,7 +15,7 @@ export default class Rtpi extends ApiService implements RTPI {
    *
    * @returns {Object<Promise>}
    */
-    getPrices(productId: string[]): Promise<UpdatePriceObject> {
+    getPrices(productId: number[]): Promise<UpdatePriceObject> {
         return new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${'/PriceInventory/v1/checkInventories'}`;
             const body = {
@@ -30,7 +30,7 @@ export default class Rtpi extends ApiService implements RTPI {
 
             this.http.post(url, body, options)
                 .then((response: Partial<PricingResponse>) => {
-                    const data = response?.data?.data ??  null
+                    const data = response?.data?.data ?? null
                     if (!data) {
                         return reject(
                             {
@@ -42,9 +42,9 @@ export default class Rtpi extends ApiService implements RTPI {
 
                     return resolve(data);
                 })
-                .catch((error: {code: number, message: string}) => reject(
+                .catch((error: { code: number, message: string }) => reject(
                     {
-                        code:error.code || 405,
+                        code: error.code || 405,
                         message: error.message || 'Price not available.',
                     }
                 ));
@@ -58,7 +58,7 @@ export default class Rtpi extends ApiService implements RTPI {
    *
    * @return {String}
    */
-    _prepareIds(id: string[] | string) {
+    _prepareIds(id: number[] | string) {
         let ids = id;
 
         if (Array.isArray(ids)) {
@@ -68,7 +68,7 @@ export default class Rtpi extends ApiService implements RTPI {
         return ids;
     }
 
-    getUpdatedPrices(id: string[], domain: string): Promise<UpdatePriceObject> {
+    getUpdatedPrices(id: number[], domain: string): Promise<UpdatePriceObject> {
         return this.setDomain(domain).getPrices(id);
     }
 }
