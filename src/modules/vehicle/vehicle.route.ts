@@ -6,7 +6,7 @@ const vehicleRoute = (
     options: RouteOptions,
     done: () => void
 ): void => {
-    fastify.get("/vehicle", vehicleOptions);
+    fastify.get("/v2/vehicle", vehicleOptions);
 
     done();
 };
