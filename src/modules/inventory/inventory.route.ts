@@ -6,10 +6,10 @@ const InventoryRoute = (
     options: RouteOptions,
     done: () => void
 ): void => {
-    fastify.get('/v1/inventory/byId/:id', getInventoryByIdOptions);
-    fastify.get('/v1/inventory/bySkuBrand/:sku/:brand', getInventoryBySkuBrandOptions);
-    fastify.post('/v1/inventory/byIdBatch', getInventoryByIdBatchOptions);
-    fastify.post('/v1/inventory/bySkuBrandBatch', getInventoryBySkuBrandBatchOptions);
+    fastify.get('/v2/inventory/byId/:id', getInventoryByIdOptions);
+    fastify.get('/v2/inventory/bySkuBrand/:sku/:brand', getInventoryBySkuBrandOptions);
+    fastify.post('/v2/inventory/byIdBatch', getInventoryByIdBatchOptions);
+    fastify.post('/v2/inventory/bySkuBrandBatch', getInventoryBySkuBrandBatchOptions);
     done();
 };
 
