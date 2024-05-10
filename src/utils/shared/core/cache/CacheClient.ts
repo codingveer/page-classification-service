@@ -6,7 +6,7 @@ export default class CacheClient {
      * @returns {Object}
      */
     getClient() {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -15,7 +15,7 @@ export default class CacheClient {
      * @returns {Boolean}
      */
     isClosed() {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -24,7 +24,7 @@ export default class CacheClient {
      * @returns {String}
      */
     getPrefix() {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -35,7 +35,7 @@ export default class CacheClient {
      * @returns {CacheClient}
      */
     setPrefix(prefix) {
-      return this;
+        return this;
     }
   
     /**
@@ -46,7 +46,7 @@ export default class CacheClient {
      * @returns {Promise<Object|String>}
      */
     get(key) {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -59,7 +59,7 @@ export default class CacheClient {
      * @returns {Promise<Boolean>}
      */
     put(key, value, ttl = null) {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -70,7 +70,7 @@ export default class CacheClient {
      * @returns {Promise<Boolean>}
      */
     forget(key) {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -85,7 +85,7 @@ export default class CacheClient {
      * @returns {Promise<Object>}
      */
     remember(key, ttl, callback) {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -97,7 +97,7 @@ export default class CacheClient {
      * @returns {Promise<Object>}
      */
     rememberForever(key, callback) {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
   
     /**
@@ -106,7 +106,7 @@ export default class CacheClient {
      * @returns {Promise<Boolean>}
      */
     flush() {
-      throw new Error('Not implemented.');
+        throw new Error('Not implemented.');
     }
-  }
+}
   

@@ -5,39 +5,39 @@ import config from '../configs/cache';
 
 export class Cache {
 
-  client: any;
-  _drivers: any;
-  _createdClients: any;
+    client: any;
+    _drivers: any;
+    _createdClients: any;
 
-  /**
+    /**
    * Create a cache instance.
    */
-  constructor() {
-    this._drivers = {
-      null: Null,
-      redis: Redis,
-      reviews: Redis,
-    };
-    this._createdClients = {};
-  }
+    constructor() {
+        this._drivers = {
+            null: Null,
+            redis: Redis,
+            reviews: Redis,
+        };
+        this._createdClients = {};
+    }
 
-  /**
+    /**
    * Create an instance of a cache store.
    *
    * @returns {CacheStore}
    */
-  create() {
-    let client = this._getInstance('null');
-    const { driver } = config;
+    create() {
+        let client = this._getInstance('null');
+        const { driver } = config;
 
-    if (driver) {
-      client = this.setClient(driver);
+        if (driver) {
+            client = this.setClient(driver);
+        }
+
+        return client;
     }
 
-    return client;
-  }
-
-  /**
+    /**
    * Attempt to get a cache of a created client,
    * otherwise instantiate a new one.
    *
@@ -45,110 +45,110 @@ export class Cache {
    *
    * @returns {CacheClient}
    */
-  _getInstance(driver) {
-    let instance = this._createdClients[driver];
+    _getInstance(driver) {
+        let instance = this._createdClients[driver];
 
-    if (!instance) {
-      const { prefix, clients } = config;
-      const Client = this._drivers[driver];
+        if (!instance) {
+            const { prefix, clients } = config;
+            const Client = this._drivers[driver];
 
-      instance = new Client(prefix, clients[driver]);
+            instance = new Client(prefix, clients[driver]);
 
-      this._createdClients[driver] = instance;
+            this._createdClients[driver] = instance;
+        }
+
+        return instance;
     }
 
-    return instance;
-  }
-
-  /**
+    /**
    * Generate a cache key from a given source.
    *
    * @param {*} source
    *
    * @returns {String}
    */
-  generateKey(source = '') {
-    return crypto.createHash('md5').update(JSON.stringify(source)).digest('hex');
-  }
+    generateKey(source = '') {
+        return crypto.createHash('md5').update(JSON.stringify(source)).digest('hex');
+    }
 
-  /**
+    /**
    * Client getter.
    *
    * @returns {Object}
    */
-  getClient() {
-    const { driver } = config;
+    getClient() {
+        const { driver } = config;
 
-    if (!this.client) {
-      this.client = this._getInstance(driver);
+        if (!this.client) {
+            this.client = this._getInstance(driver);
+        }
+
+        if (this.client.isClosed()) {
+            this.client = null;
+            delete this._createdClients[driver];
+
+            return this._getInstance('null');
+        }
+
+        return this.client;
     }
 
-    if (this.client.isClosed()) {
-      this.client = null;
-      delete this._createdClients[driver];
-
-      return this._getInstance('null');
-    }
-
-    return this.client;
-  }
-
-  /**
+    /**
    * Client Setter.
    *
    * @returns {Object}
    */
-  setClient(driver) {
-    if (driver) {
-      this.client = this._getInstance(driver);
+    setClient(driver) {
+        if (driver) {
+            this.client = this._getInstance(driver);
+        }
+
+        return this.client;
     }
 
-    return this.client;
-  }
-
-  /**
+    /**
    * Prefix getter.
    *
    * @returns {String}
    */
-  getPrefix() {
-    return this.getClient().getPrefix();
-  }
+    getPrefix() {
+        return this.getClient().getPrefix();
+    }
 
-  /**
+    /**
    * Prefix getter.
    *
    * @param {String} prefix
    *
    * @returns {Redis}
    */
-  setPrefix(prefix) {
-    return this.getClient().setPrefix(prefix);
-  }
+    setPrefix(prefix) {
+        return this.getClient().setPrefix(prefix);
+    }
 
-  /**
+    /**
    * Get a cached value based from the key provided.
    *
    * @param {String} key
    *
    * @returns {Promise<Object|String>}
    */
-  get(key) {
-    return this.getClient().get(key);
-  }
+    get(key) {
+        return this.getClient().get(key);
+    }
 
-  /**
+    /**
    * Get cached values by keys.
    *
    * @param  {...String} keys
    *
    * @returns {Promise<Array|Null>}
    */
-  getMany(...keys) {
-    return this.getClient().getMany(...keys);
-  }
+    getMany(...keys) {
+        return this.getClient().getMany(...keys);
+    }
 
-  /**
+    /**
    * Put a value in the cache.
    *
    * @param {String} key
@@ -157,11 +157,11 @@ export class Cache {
    *
    * @returns {Promise<Boolean>}
    */
-  put(key, value, ttl = null) {
-    return this.getClient().put(key, value, ttl);
-  }
+    put(key, value, ttl = null) {
+        return this.getClient().put(key, value, ttl);
+    }
 
-  /**
+    /**
    * Multiple cache put.
    *
    * @param {Array} sets
@@ -169,37 +169,37 @@ export class Cache {
    *
    * @returns {Promise<Boolean>}
    */
-  putMany(sets, ttl = null) {
-    return this.getClient().putMany(sets, ttl);
-  }
+    putMany(sets, ttl = null) {
+        return this.getClient().putMany(sets, ttl);
+    }
 
-  /**
+    /**
    * Delete a cache.
    *
    * @param {String} key
    *
    * @returns {Promise<Boolean>}
    */
-  forget(key) {
-    return this.getClient().forget(key);
-  }
+    forget(key) {
+        return this.getClient().forget(key);
+    }
 
-  /**
+    /**
    * Delete cache values by pattern.
    *
    * @param {String} pattern
    *
    * @returns {Promise<Boolean>}
    */
-  forgetByPattern(pattern = '*', host) {
-    if (host) {
-      return this.getClient().forgetByPattern(pattern);
+    forgetByPattern(pattern = '*', host) {
+        if (host) {
+            return this.getClient().forgetByPattern(pattern);
+        }
+
+        return this.getClient().forgetByPattern(pattern);
     }
 
-    return this.getClient().forgetByPattern(pattern);
-  }
-
-  /**
+    /**
    * Attempt to get an existing record from cache.
    * If it does not exist, the callback will be executed
    * and the result will be stored in the cache.
@@ -210,22 +210,22 @@ export class Cache {
    *
    * @returns {Promise<Object>}
    */
-  remember(key, ttl, callback) {
-    return new Promise((resolve, reject) => {
-      this.getClient()
-        .remember(key, ttl, callback)
-        .then(result => resolve(result))
-        .catch((error) => {
-          if (!this.client || this.client.isClosed()) {
-            return resolve(callback());
-          }
+    remember(key, ttl, callback) {
+        return new Promise((resolve, reject) => {
+            this.getClient()
+                .remember(key, ttl, callback)
+                .then(result => resolve(result))
+                .catch((error) => {
+                    if (!this.client || this.client.isClosed()) {
+                        return resolve(callback());
+                    }
 
-          return reject(error);
+                    return reject(error);
+                });
         });
-    });
-  }
+    }
 
-  /**
+    /**
    * Like @remember() except it remembers forever <3
    *
    * @param {String} key
@@ -233,18 +233,18 @@ export class Cache {
    *
    * @returns {Promise<Object>}
    */
-  rememberForever(key, callback) {
-    return this.getClient().rememberForever(key, callback);
-  }
+    rememberForever(key, callback) {
+        return this.getClient().rememberForever(key, callback);
+    }
 
-  /**
+    /**
    * Flush the cache db.
    *
    * @returns {Promise<Boolean>}
    */
-  flush() {
-    return this.getClient().flush();
-  }
+    flush() {
+        return this.getClient().flush();
+    }
 }
 
 const cache = new Cache();

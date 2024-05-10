@@ -117,13 +117,13 @@ export default class ApiService {
    *
    * @returns {Self}
    */
-  setUrl(url) {
-    this.baseUrl = url;
+    setUrl(url) {
+        this.baseUrl = url;
 
-    return this;
-  }
+        return this;
+    }
 
-  /**
+    /**
    * Set authorization header
    *
    * @param {String} key
@@ -131,12 +131,12 @@ export default class ApiService {
    *
    * @returns {Self}
    */
-  setHeader(key, value) {
-    this.headers[key] = value;
+    setHeader(key, value) {
+        this.headers[key] = value;
 
-    return this;
-  }
-  /**
+        return this;
+    }
+    /**
    * Generic get call to hydra.
    * If a full url is given, use that as the request url.
    * Else append baseUrl to it.
@@ -149,31 +149,31 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-  _get(url, query, operation, transform, timeout = 0) {
-    const requestUrl = isUrl(url) ? url : this.baseUrl + url;
-    const opts: any = { headers: this.headers };
+    _get(url, query, operation, transform, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.baseUrl + url;
+        const opts: any = { headers: this.headers };
 
-    if (timeout > 0) {
-      opts.timeout = timeout;
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .get(`${requestUrl}?${query}`, opts)
+                .then(response => this._extractResult(response, operation))
+                .then((result) => {
+                    if (result instanceof Error) {
+                        return reject(result);
+                    }
+                    const data = transform ? transform(result) : result;
+
+                    return resolve(data);
+                })
+                .catch(error => reject(Error(error)));
+        });
     }
 
-    return new Promise((resolve, reject) => {
-      this.http
-        .get(`${requestUrl}?${query}`, opts)
-        .then(response => this._extractResult(response, operation))
-        .then((result) => {
-          if (result instanceof Error) {
-            return reject(result);
-          }
-          const data = transform ? transform(result) : result;
-
-          return resolve(data);
-        })
-        .catch(error => reject(Error(error)));
-    });
-  }
-
-  /**
+    /**
    * Generic get call to elastic search.
    * If a full url is given, use that as the request url.
    * Else append baseUrl to it.
@@ -186,27 +186,27 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-  _getELS(url, operation, query, transform, timeout = 0) {
-    const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
-    const opts: any = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
+    _getELS(url, operation, query, transform, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
+        const opts: any = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
 
-    if (timeout > 0) {
-      opts.timeout = timeout;
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .get(`${requestUrl}${operation}${query ? `?${query}` : ''}`, opts)
+                .then((result) => {
+                    const data = transform ? transform(result) : result;
+
+                    return resolve(data);
+                })
+                .catch(error => reject(Error(error)));
+        });
     }
 
-    return new Promise((resolve, reject) => {
-      this.http
-        .get(`${requestUrl}${operation}${query ? `?${query}` : ''}`, opts)
-        .then((result) => {
-          const data = transform ? transform(result) : result;
-
-          return resolve(data);
-        })
-        .catch(error => reject(Error(error)));
-    });
-  }
-
-  /**
+    /**
    * Generic post request.
    *
    * @param {String} url
@@ -215,23 +215,23 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-  _post(url, data, timeout = 0) {
-    const requestUrl = isUrl(url) ? url : this.baseUrl + url;
-    const opts: any = { headers: this.headers };
+    _post(url, data, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.baseUrl + url;
+        const opts: any = { headers: this.headers };
 
-    if (timeout > 0) {
-      opts.timeout = timeout;
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .post(requestUrl, data, opts)
+                .then(response => resolve(response))
+                .catch(error => reject(Error(error)));
+        });
     }
 
-    return new Promise((resolve, reject) => {
-      this.http
-        .post(requestUrl, data, opts)
-        .then(response => resolve(response))
-        .catch(error => reject(Error(error)));
-    });
-  }
-
-  /**
+    /**
    * Create a transformer that accepts domain to
    * append "image" key to the item.
    *
@@ -240,11 +240,11 @@ export default class ApiService {
    *
    * @returns {Function}
    */
-  _transformerWithImage(transformer, method) {
-    return data => transformer[method].call(transformer, data, this.getDomain());
-  }
+    _transformerWithImage(transformer, method) {
+        return data => transformer[method].call(transformer, data, this.getDomain());
+    }
 
-  /**
+    /**
    * Attempt to extract the result from the response body of hydra call.
    * Will return an instance of Error if something is wrong with the result.
    *
@@ -253,36 +253,36 @@ export default class ApiService {
    *
    * @returns {Object|Array|Error}
    */
-  _extractResult(response, resultKey) {
-    const { data } = response;
+    _extractResult(response, resultKey) {
+        const { data } = response;
 
-    if (data._callstatus.status === 'error') {
-      const message = data._callstatus.error_message;
-      const code = data._callstatus.error_code;
+        if (data._callstatus.status === 'error') {
+            const message = data._callstatus.error_message;
+            const code = data._callstatus.error_code;
 
-      return new Error(message, code);
+            return new Error(message, code);
+        }
+
+        if (!data._payload) {
+            return new Error('Payload is empty please check the parameters.');
+        }
+
+        const result = data._payload.result[resultKey];
+
+        if (resultKey === 'urlSourceLookup') {
+            return data._payload.result.data;
+        }
+
+        if (resultKey === 'getTaxCost') {
+            return data._payload.result;
+        }
+
+        // if (errors[result] !== undefined) {
+        //   return Error(result);
+        // }
+
+        return result;
     }
-
-    if (!data._payload) {
-      return new Error('Payload is empty please check the parameters.');
-    }
-
-    const result = data._payload.result[resultKey];
-
-    if (resultKey === 'urlSourceLookup') {
-      return data._payload.result.data;
-    }
-
-    if (resultKey === 'getTaxCost') {
-      return data._payload.result;
-    }
-
-    // if (errors[result] !== undefined) {
-    //   return Error(result);
-    // }
-
-    return result;
-  }
 
 
 }

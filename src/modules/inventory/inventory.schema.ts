@@ -2,43 +2,43 @@
 export const errorSchema = {
     type: 'object',
     properties: {
-      name: { type: 'string' },
-      message: { type: 'string' },
+        name: { type: 'string' },
+        message: { type: 'string' },
     },
-  };
+};
    
-  export const errorResponseSchema = {
+export const errorResponseSchema = {
     type: 'object',
     properties: {
-      errors: {
-        type: 'array',
-        items: errorSchema,
-      },
+        errors: {
+            type: 'array',
+            items: errorSchema,
+        },
     },
-  };
+};
 
-  export const responseDataSchema = {
+export const responseDataSchema = {
     type: 'object',
     properties: {
-      sku: { type: 'string' },
-      brand: { type: 'string' },
-      stock: { type: 'number' },
-      status: { type: 'string' },
-      errmsg: { type: 'string', nullable: true }, // Making errmsg optional
+        sku: { type: 'string' },
+        brand: { type: 'string' },
+        stock: { type: 'number' },
+        status: { type: 'string' },
+        errmsg: { type: 'string', nullable: true }, // Making errmsg optional
     },
-  };
+};
 
 export const bySkuBrandBatch = {
     response: {
         200: {
             type: 'object',
             properties: {
-              data: {
-                type: 'array',
-                items: responseDataSchema,
-              },
+                data: {
+                    type: 'array',
+                    items: responseDataSchema,
+                },
             },
-          },
+        },
         400: errorResponseSchema
     }
 }
@@ -46,24 +46,24 @@ export const bySkuBrandBatch = {
 export const responseSkuBrandSchema = {
     type: 'object',
     properties: {
-      sku: { type: 'string' },
-      brand: { type: 'string' },
-      stock: { type: 'number' },
-      status: { type: 'string' },
+        sku: { type: 'string' },
+        brand: { type: 'string' },
+        stock: { type: 'number' },
+        status: { type: 'string' },
     },
-  };
+};
 
 export const bySkuBrand = {
     response: {
         200: {
-      type: 'object',
-      properties: {
-        data: {
-          type: 'array',
-          items: responseSkuBrandSchema,
+            type: 'object',
+            properties: {
+                data: {
+                    type: 'array',
+                    items: responseSkuBrandSchema,
+                },
+            },
         },
-      },
-    },
         400: errorResponseSchema
     }
 }
@@ -71,40 +71,40 @@ export const bySkuBrand = {
 const item = {
     type: 'object',
     properties: {
-      productId: { type: 'number' },
-      stock: { type: 'number' },
-      status: { type: 'string' },
-      shippingType: { type: 'string' },
+        productId: { type: 'number' },
+        stock: { type: 'number' },
+        status: { type: 'string' },
+        shippingType: { type: 'string' },
     },
-  };
+};
 export const byIdBatch = {
     response: {
         200: {
             type: 'object',
             properties: {
                 data: {
-                  type: 'array',
-                  items: item,
+                    type: 'array',
+                    items: item,
                 },
-              }
+            }
         },
         400: errorResponseSchema
     }
 }
 
    
-  export const byId = {
+export const byId = {
     response: {
-      200: {
-        type: 'object',
-        properties: {
-          data: {
-            type: 'array',
-            items: item,
-          },
+        200: {
+            type: 'object',
+            properties: {
+                data: {
+                    type: 'array',
+                    items: item,
+                },
+            },
         },
-      },
-      400: errorResponseSchema
+        400: errorResponseSchema
     },
-  };
+};
 

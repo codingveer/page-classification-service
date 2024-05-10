@@ -10,37 +10,36 @@ import CategoryTransformer from '../shared/transformers/CategoryTransformer';
 import Vehicle from './Vehicle';
 
 export default class Seo extends SeoApiService {
-  vehicleTransformer: VehicleTransformer;
-  brandsTransformer: BrandTransformer;
-  seoTransformer: SeoTransformer;
-  categoryTransformer: CategoryTransformer;
-  vehicles: Vehicle
+    vehicleTransformer: VehicleTransformer;
+    brandsTransformer: BrandTransformer;
+    seoTransformer: SeoTransformer;
+    categoryTransformer: CategoryTransformer;
+    vehicles: Vehicle
 
-  /** @interitdoc */
-  constructor() {
-    super();
+    /** @interitdoc */
+    constructor() {
+        super();
 
-    this.vehicleTransformer = new VehicleTransformer();
-    this.brandsTransformer = new BrandTransformer();
-    this.seoTransformer = new SeoTransformer();
-    this.categoryTransformer = new CategoryTransformer();
-    this.vehicles = new Vehicle();
-    // @ts-ignore
-    this.http = this._getClient(TIMEOUTS.CATALOG_2);
-  }
+        this.vehicleTransformer = new VehicleTransformer();
+        this.brandsTransformer = new BrandTransformer();
+        this.seoTransformer = new SeoTransformer();
+        this.categoryTransformer = new CategoryTransformer();
+        this.vehicles = new Vehicle();
+        this.http = this._getClient(String(TIMEOUTS.CATALOG_2));
+    }
 
-  /**
+    /**
    * Get top brands.
    *
    * @param {Integer} limit
    *
    * @returns {Object<Promise>}
    */
-  topBrands(limit = 10) {
-    return this._getTopItems(limit, 'topBrands', this.brandsTransformer);
-  }
+    topBrands(limit = 10) {
+        return this._getTopItems(limit, 'topBrands', this.brandsTransformer);
+    }
 
-  /**
+    /**
    * Get top parts.
    *
    * @param {Integer} limit
@@ -48,79 +47,79 @@ export default class Seo extends SeoApiService {
    *
    * @returns {Object<Promise>}
    */
-  topParts(limit = 10, pageAttr) {
-    return this._getTopItems(limit, 'topParts', this.vehicleTransformer, pageAttr);
-  }
+    topParts(limit = 10, pageAttr) {
+        return this._getTopItems(limit, 'topParts', this.vehicleTransformer, pageAttr);
+    }
 
-  /**
+    /**
    * Get top makes.
    *
    * @param {Integer} limit
    *
    * @returns {Object<Promise>}
    */
-  topMakes(limit = 10) {
-    return this._getTopItems(limit, 'topMakes', this.vehicleTransformer);
-  }
+    topMakes(limit = 10) {
+        return this._getTopItems(limit, 'topMakes', this.vehicleTransformer);
+    }
 
-  /**
+    /**
    * Contain the string format of the uri
    *
    * @param {String} uri
    *
    * @returns {String}
    */
-  getCanonicalUrl(uri) {
-    return uri;
-  }
+    getCanonicalUrl(uri) {
+        return uri;
+    }
 
-  /**
+    /**
    * Get static data content for home.
    *
    * @return {Promise<Object>}
    */
-  getStaticDataContent() {
-    const fn = () => new Promise((resolve, reject) => {
-      this
-        ._get(
-          urls.SEO_CONTENTS,
-          this._getStaticDataContentQuery(),
-          operationKeys.GET_CONTENTS,
-          this._transformerWithImage(this.seoTransformer, 'transformHomeStaticData'),
-          TIMEOUTS.SEO_NEXUS,
-        )
-        .then(result => resolve(result))
-        .catch(error => reject(error));
-    });
+    getStaticDataContent() {
+        const fn = () => new Promise((resolve, reject) => {
+            this
+                ._get(
+                    urls.SEO_CONTENTS,
+                    this._getStaticDataContentQuery(),
+                    operationKeys.GET_CONTENTS,
+                    this._transformerWithImage(this.seoTransformer, 'transformHomeStaticData'),
+                    TIMEOUTS.SEO_NEXUS,
+                )
+                .then(result => resolve(result))
+                .catch(error => reject(error));
+        });
 
-    return fn();
-  }
+        return fn();
+    }
 
-  /**
+    /**
    * Get CMS document content.
    *
    * @param {Object} path eg: { pageType: 'year_make_model', uri: 'ford/f-150/2012'}
    *
    * @return {Promise<Object>}
    */
-  getStaticDocumentContent(path) {
-    const fn = () => new Promise((resolve, reject) => {
-      this
-        ._get(
-          urls.SEO_CONTENTS,
-          this._getDocumentContentQuery(path),
-          operationKeys.GET_CONTENTS,
-          this._transformerWithImage(this.seoTransformer, 'transformDocumentPage'),
-          TIMEOUTS.SEO_NEXUS,
-        )
-        .then(result => resolve(result))
-        .catch(error => reject(error));
-    });
+    getStaticDocumentContent(path) {
+        const fn = () => new Promise((resolve, reject) => {
+            this
+                ._get(
+                    urls.SEO_CONTENTS,
+                    this._getDocumentContentQuery(path),
+                    operationKeys.GET_CONTENTS,
+                    this._transformerWithImage(this.seoTransformer, 'transformDocumentPage'),
+                    TIMEOUTS.SEO_NEXUS,
+                )
+                .then(result => resolve(result))
+                .catch(error => reject(error));
+        });
 
-    return fn();
-  }
+        return fn();
+    }
 
-  /**
+    /**
    * Perform the request for getting top brands|parts|makes.
    *
    * @param {Integer} limit
@@ -130,51 +129,51 @@ export default class Seo extends SeoApiService {
    *
    * @returns {Object<Promise>}
    */
-  _getTopItems(limit, pageType, transformer, pageAttr?) {
-    const domain = this.getDomain();
+    _getTopItems(limit, pageType, transformer, pageAttr?) {
+        const domain = this.getDomain();
 
-    return this._get(
-      urls.SEO,
-      this._getTopQuery(limit, pageType),
-      operationKeys.GET_TOP_SEO,
-      null,
-      TIMEOUTS.SEO,
-    ).then(result => transformer[pageType](result, domain, pageAttr));
-  }
+        return this._get(
+            urls.SEO,
+            this._getTopQuery(limit, pageType),
+            operationKeys.GET_TOP_SEO,
+            null,
+            TIMEOUTS.SEO,
+        ).then(result => transformer[pageType](result, domain, pageAttr));
+    }
 
-  /**
+    /**
    * Static data content query.
    *
    * @returns {String}
    */
-  _getStaticDataContentQuery() {
-    const domain = this.getDomain();
+    _getStaticDataContentQuery() {
+        const domain = this.getDomain();
 
-    return queryString.stringify({
-      source: 'object',
-      path: `/${domain}/contents/home`,
-    }, { encode: false });
-  }
+        return queryString.stringify({
+            source: 'object',
+            path: `/${domain}/contents/home`,
+        }, { encode: false });
+    }
 
-  /**
+    /**
    * document content query.
    *
    * @param {Object} path eg: { pageType: 'year_make_model', uri: 'ford/f-150/2012'}
    *
    * @returns {String}
    */
-  _getDocumentContentQuery(path) {
-    const domain = this.getDomain();
-    const { pageType, uri } = path;
-    const newUri = uri.split('/').join('~');
+    _getDocumentContentQuery(path) {
+        const domain = this.getDomain();
+        const { pageType, uri } = path;
+        const newUri = uri.split('/').join('~');
 
-    return queryString.stringify({
-      source: 'doc',
-      path: `/${domain}/${pageType}/${newUri}`,
-    }, { encode: false });
-  }
+        return queryString.stringify({
+            source: 'doc',
+            path: `/${domain}/${pageType}/${newUri}`,
+        }, { encode: false });
+    }
 
-  /**
+    /**
    * Query uri for getting top brands|parts|makes.
    *
    * @param {Integer} limit
@@ -182,20 +181,20 @@ export default class Seo extends SeoApiService {
    *
    * @returns {String}
    */
-  _getTopQuery(limit, pageType) {
-    const operation = operationKeys.GET_TOP_SEO;
+    _getTopQuery(limit, pageType) {
+        const operation = operationKeys.GET_TOP_SEO;
 
-    return queryString.stringify({
-      op: operation,
-      data: JSON.stringify({
-        site: this.getDomain(operation),
-        page_type: pageType,
-        limit,
-      }),
-    }, { encode: false });
-  }
+        return queryString.stringify({
+            op: operation,
+            data: JSON.stringify({
+                site: this.getDomain(operation),
+                page_type: pageType,
+                limit,
+            }),
+        }, { encode: false });
+    }
 
-  /**
+    /**
    * Get related data from elastic search
    *
    * @param { String } pageType
@@ -203,31 +202,31 @@ export default class Seo extends SeoApiService {
    *
    * @returns {Array}
    */
-  getRelatedData(pageType, requestParams) {
-    const query = queryString.stringify({
-      pagetype: pageType,
-      ...requestParams,
-    }, { encode: false });
+    getRelatedData(pageType, requestParams) {
+        const query = queryString.stringify({
+            pagetype: pageType,
+            ...requestParams,
+        }, { encode: false });
 
-    const fn = () => this._getELS(
-      this.elasticUrl,
-      urls.ELS_SEO_REFINEMENTS,
-      query,
-      this._transformerWithImage(this.seoTransformer, 'getRefinedData'),
-    )
-      .then(result => result)
-      .catch((error) => {
-        throw error;
-      });
+        const fn = () => this._getELS(
+            this.elasticUrl,
+            urls.ELS_SEO_REFINEMENTS,
+            query,
+            this._transformerWithImage(this.seoTransformer, 'getRefinedData'),
+        )
+            .then(result => result)
+            .catch((error) => {
+                throw error;
+            });
 
-    return fn();
-  }
+        return fn();
+    }
 
-  transformShopByModels(shopBYmodels, featuredModels) {
-    return this.seoTransformer.transformShopByModels(shopBYmodels, featuredModels);
-  }
+    transformShopByModels(shopBYmodels, featuredModels) {
+        return this.seoTransformer.transformShopByModels(shopBYmodels, featuredModels);
+    }
 
-  transformShopByYears(shopByYears, make, model) {
-    return this.seoTransformer.transformShopByYears(shopByYears, make, model);
-  }
+    transformShopByYears(shopByYears, make, model) {
+        return this.seoTransformer.transformShopByYears(shopByYears, make, model);
+    }
 }

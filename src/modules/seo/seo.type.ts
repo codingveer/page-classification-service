@@ -39,3 +39,17 @@ export interface SEOProducts {
     },
     sortBy: string
 }
+
+export interface SeoData {
+    makes: string;
+    brands: string;
+    parts: string;
+    whyChoose?: string;
+    customersSaying?: string
+}
+
+export interface StaticContent {
+    text: string;
+    textBottom?: string;
+    customContent?: string;
+}

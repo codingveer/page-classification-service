@@ -123,25 +123,24 @@ export default class DirectoryController extends BaseController {
      * @returns {Object} response
      */
     async makes(request, response) {
-        const self = this;
         const pageType = 'make';
 
 
-        self.setPageType(`${pageType}`);
+        this.setPageType(`${pageType}`);
 
 
-        self.setWidgetsKey(self.getPageType());
-        self.setMetasKey(self.getPageType());
-        self.setBreadcrumbsKey(self.getPageType());
+        this.setWidgetsKey(this.getPageType());
+        this.setMetasKey(this.getPageType());
+        this.setBreadcrumbsKey(this.getPageType());
 
-        self.options = {
+        this.options = {
             lookup: 'part',
             display_node: ['make'],
             page_type: pageType,
         };
 
 
-        return self._getResponse(request, response);
+        return this._getResponse(request, response);
     }
 
     /**
@@ -153,22 +152,20 @@ export default class DirectoryController extends BaseController {
      * @returns {Object} response
      */
     async brands(request, response) {
-
-        const self = this;
         const pageType = 'Brand';
-        self.setPageType(`${pageType}`);
-        self.options = {
+        this.setPageType(`${pageType}`);
+        this.options = {
             page_type: `${pageType}`,
             lookup: `${pageType}`,
             filter: {},
             display_node: [`${pageType}`],
         };
 
-        self.setWidgetsKey(self.getPageType());
-        self.setMetasKey(self.getPageType());
-        self.setBreadcrumbsKey(self.getPageType());
+        this.setWidgetsKey(this.getPageType());
+        this.setMetasKey(this.getPageType());
+        this.setBreadcrumbsKey(this.getPageType());
 
-        return self._getResponse(request, response);
+        return this._getResponse(request, response);
     }
 
     /**
@@ -180,20 +177,19 @@ export default class DirectoryController extends BaseController {
      * @returns {Object} response
      */
     async parts(request, response) {
-        const self = this;
-        self.setPageType('Part');
-        self.options = {
+        this.setPageType('Part');
+        this.options = {
             page_type: 'Part',
             lookup: 'Part',
             filter: {},
             display_node: ['Part'],
         };
 
-        self.setWidgetsKey(self.getPageType());
-        self.setMetasKey(self.getPageType());
-        self.setBreadcrumbsKey(self.getPageType());
+        this.setWidgetsKey(this.getPageType());
+        this.setMetasKey(this.getPageType());
+        this.setBreadcrumbsKey(this.getPageType());
 
-        return self._getResponse(request, response);
+        return this._getResponse(request, response);
     }
 
     /**
@@ -204,27 +200,26 @@ export default class DirectoryController extends BaseController {
      * @return {Array}
      */
     async _aggregated(domain) {
-        const self = this;
-        const breadcrumb = self.breadcrumb.setDomain(domain);
-        const catalog = self.catalog.setDomain(domain);
-        const meta = self.meta.setDomain(domain);
-        const vehicles = self.vehicles.setDomain(domain);
+        const breadcrumb = this.breadcrumb.setDomain(domain);
+        const catalog = this.catalog.setDomain(domain);
+        const meta = this.meta.setDomain(domain);
+        const vehicles = this.vehicles.setDomain(domain);
 
         const requestDataAttribute: { [key: string]: string } = {};
 
-        requestDataAttribute.make = self.getMake();
-        requestDataAttribute.model = self.getModel();
+        requestDataAttribute.make = this.getMake();
+        requestDataAttribute.model = this.getModel();
 
-        const breadcrumbPromise = breadcrumb.getByPage(self.getBreadcrumbsKey(), requestDataAttribute);
+        const breadcrumbPromise = breadcrumb.getByPage(this.getBreadcrumbsKey(), requestDataAttribute);
 
         const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
 
-        const listingPromise = catalog.getListingData(self.pageType).catch(compositeErrorHandler);
+        const listingPromise = catalog.getListingData(this.pageType).catch(compositeErrorHandler);
 
         return [
             yearPromise,
             listingPromise,
-            meta.getByPage(self.getMetasKey(), requestDataAttribute, { title: '' }).catch(compositeErrorHandler),
+            meta.getByPage(this.getMetasKey(), requestDataAttribute, { title: '' }).catch(compositeErrorHandler),
             breadcrumbPromise.catch(compositeErrorHandler),
         ];
     }

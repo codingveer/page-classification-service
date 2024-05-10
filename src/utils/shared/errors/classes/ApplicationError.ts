@@ -1,7 +1,7 @@
 export class ApplicationError extends Error {
-  constructor(...args) {
-    super(...args);
+    constructor(...args) {
+        super(...args);
 
-    this.name = this.constructor.name;
-  }
+        this.name = this.constructor.name;
+    }
 }

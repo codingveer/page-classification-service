@@ -48,5 +48,5 @@ export default {
     EMAIL_FORGOT_PASSWORD: '/email/v1/generics/ad-hoc?app=cp',
     STOCK_NOTIFICATION: '/stock-notification/v1/notify',
     PIMCORE: '/webservice/rest',
-  };
+};
   
