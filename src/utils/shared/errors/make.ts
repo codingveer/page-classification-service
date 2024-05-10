@@ -98,7 +98,7 @@ export function makeJsonArrayError(err) {
  *
  * @returns {Object}
  */
-export function makesJsonApiError(error: any) {
+export function makesJsonApiError(error) {
   if (error instanceof ApiError) {
     return makeJsonError(error.message, error.status, error.code);
   }

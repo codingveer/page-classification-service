@@ -7,8 +7,8 @@ import { seoEncode } from '../../../helpers';
 
 class Formatter {
   url: any;
-  domain: any;
-  
+  domain: string;
+
   constructor() {
     this.url = new Url();
     this.domain = '';
@@ -445,9 +445,9 @@ class Formatter {
     _.each(collection, (year) => {
       const record = {};
       _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}/`
-                            + `${seoEncode(decodeURIComponent(make))}/`
-                            + `${seoEncode(decodeURIComponent(model))}/`
-                            + `${seoEncode(decodeURIComponent(year))}`);
+        + `${seoEncode(decodeURIComponent(make))}/`
+        + `${seoEncode(decodeURIComponent(model))}/`
+        + `${seoEncode(decodeURIComponent(year))}`);
       _.set(record, 'text', `${year}`);
 
       pmmy.push(record);
@@ -464,7 +464,7 @@ class Formatter {
       const yearMakeModelParam = merge({ year }, queryParams);
 
       _.set(record, 'link', `/${seoEncode(decodeURIComponent(part))}?`
-                          + `${queryString.stringify({ vehicle: yearMakeModelParam }, { encode: false })}`);
+        + `${queryString.stringify({ vehicle: yearMakeModelParam }, { encode: false })}`);
       _.set(record, 'text', `${year}`);
 
       pmmy.push(record);

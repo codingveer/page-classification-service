@@ -4,8 +4,8 @@ import Logger from '../../../Logger';
 
 
 class Url {
-  map: any;
-  prefix: any;
+  map: object[];
+  prefix: string;
 
   /**
    * Create Url Formatter instance.
@@ -24,13 +24,12 @@ class Url {
    * @return array
    */
   encode(string, pageType) {
-    const self = this;
 
     if (typeof string === 'object') {
-      return self.encodeMany(string, pageType);
+      return this.encodeMany(string, pageType);
     }
 
-    const collection = self.getCollection(pageType) || {};
+    const collection = this.getCollection(pageType) || {};
     let result = string;
     _.each(collection, (value) => {
       try {
@@ -61,7 +60,6 @@ class Url {
    * @return string
    */
   encodeMany(collection, pageType) {
-    const self = this;
     const result = [];
 
 
@@ -70,7 +68,7 @@ class Url {
     }
 
     _.each(collection, (item) => {
-      result.push(self.encode(item, pageType));
+      result.push(this.encode(item, pageType));
     });
 
     const res = _.join(result, '/') || '';
