@@ -45,7 +45,7 @@ export default class Meta extends ApiService implements MetaInterface {
         return fn()
     }
 
-    concatHome(collection: any = []) {
+    concatHome(collection:[]= []) {
         const home = [
             {
                 properties: [
@@ -109,10 +109,10 @@ export default class Meta extends ApiService implements MetaInterface {
             },
         ];
 
-        if (!collection.tags) {
-            collection.tags = [];
+        if (!collection['tags']) {
+            collection['tags'] = [];
         }
-        collection.tags = [...collection.tags, ...home];
+        collection['tags'] = [...collection['tags'], ...home];
 
         return collection;
     }

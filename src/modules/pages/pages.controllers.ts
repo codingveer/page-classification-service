@@ -18,6 +18,7 @@ import Config from '../../utils/shared/configs/pages';
 import pdpPageTypes from '../../utils/shared/configs/pdp';
 import BaseController from '../../utils/shared/BaseController';
 import PagesRequest from './pages.type'
+import { FastifyReply} from "fastify"
 
 const category=new CategoryController()
 const Makescontroller=new MakeController() 
@@ -43,7 +44,7 @@ const PdpController = new PdpControllerV2();
    *
    * @return {Array<Object>}
    */
-const PagesController= async(request:PagesRequest, reply:any) =>{
+const PagesController= async(request:PagesRequest, reply:FastifyReply) =>{
     const baseController=new BaseController()
     const domain = baseController.getDomain(request);
   

@@ -4,7 +4,6 @@ import VehicleTransformer, { VehicleTransformerInterface } from './VehicleTransf
 import vehicleHandler from '../../modules/vehicle/vehicle.service';
 import { AllowedOpKeys, YearsQuery } from '../../modules/vehicle/vehicle.types';
 import queryString from 'qs';
-import { seoEncode } from './seoEncode';
 import  urls from './urls';
 import operationalKeys from './operationalKeys';
 

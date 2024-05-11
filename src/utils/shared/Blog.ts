@@ -73,7 +73,6 @@ export default class Blog extends ApiService {
       });
     }
 
-    const suffix = tagList.join( '_');
     const fn = () => new Promise((resolve, reject) => {
       const url = `${this.baseUrl}/wp/v2/posts?per_page=${numberOfPosts}&${options.join( '&')}`;
       this.http.get(url)
@@ -158,7 +157,6 @@ export default class Blog extends ApiService {
    */
   getTagsIds(tags = []) {
     const tagList = tags.join( ',');
-    const suffix = tags.join( '_');
 
     const fn = () => new Promise((resolve, reject) => {
       const url = `${this.baseUrl}/wp/v2/tags?slug=${tagList}`;
@@ -192,8 +190,6 @@ export default class Blog extends ApiService {
     if (!isEnabled) {
       return [];
     }
-
-    const self = this;
 
     const fn = () => new Promise(async(resolve) => {
       let postCollection:any = [];

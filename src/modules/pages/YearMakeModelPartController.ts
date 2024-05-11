@@ -22,7 +22,7 @@ import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import Logger from '../../utils/shared/core/Logger';
-
+import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 export default class YearMakeModelPartController extends BaseController {
   widgets: Widgets;
   vehicles: Vehicle;
@@ -76,8 +76,6 @@ export default class YearMakeModelPartController extends BaseController {
     const blog = this._get(query, 'blog', '1') === '1';
     const make = this._get(page, 'attributes.make.make_name', '');
     const model = this._get(page, 'attributes.model.model_name', '');
-    let rawdata = require('fs').readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
-    let topModels = JSON.parse(rawdata);
     const makeModels = topModels.filter(topmodel => topmodel.make === make && topmodel.model === model) || [];
 
     const result = await Promise.all(this._aggregatedCall(

@@ -18,7 +18,6 @@ export default class PagenotfoundController extends BaseController {
   constructor() {
     super();
 
-    const self = this;
     this.vehicles = new Vehicle();
     this.widgets = new StrapiWidget();
     this.breadcrumbs = new Breadcrumb();
@@ -38,7 +37,6 @@ export default class PagenotfoundController extends BaseController {
    * @return {Array}
    */
   _tasks(domain) {
-    const self = this;
     const metas = this.metas.setDomain(domain);
     const breadcrumbs = this.breadcrumbs.setDomain(domain);
     const vehicles = this.vehicles.setDomain(domain);
@@ -60,7 +58,6 @@ export default class PagenotfoundController extends BaseController {
    * @return {Array}
    */
   async _getResponse(request) {
-    const self = this;
     const domain = this.getDomain(request);
     const result = await Promise.all(this._tasks(domain))
       .then(([

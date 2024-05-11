@@ -22,6 +22,7 @@ import ArticleTransformer from '../../utils/shared/transformers/ArticleTransform
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import Logger from '../../utils/shared/core/Logger';
+import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 export default class MakeModelController extends BaseController {
   vehicles: Vehicle;
   blogs: Blogs;
@@ -74,8 +75,6 @@ export default class MakeModelController extends BaseController {
     const blog = this._get(query, 'blog', '1') === '1';
     const make = this._get(page, 'attributes.make.make_name', '');
     const model = this._get(page, 'attributes.model.model_name', '');
-    let rawdata = require('fs').readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
-    let topModels = JSON.parse(rawdata);
     const makeModels = topModels.filter(model => model.make === make) || [];
 
     const result = await Promise.all(this._aggregatedCall(domain, query, page, blog))
@@ -284,7 +283,7 @@ export default class MakeModelController extends BaseController {
 
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
-        pageType, query.uri)).catch(compositeErrorHandler) : undefined;
+        pageType,query.uri)).catch(compositeErrorHandler) : undefined;
 
     return [
       widgets.getByPage(WidgetConfig.SEO_MAKE_MODEL),

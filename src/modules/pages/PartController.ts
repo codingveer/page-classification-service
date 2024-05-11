@@ -300,7 +300,7 @@ export default class PartController extends BaseController {
 
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList,
-        unbxdParams, 6, 'Brand', pageType, query.uri)).catch(compositeErrorHandler) : undefined;
+        unbxdParams, 6, 'Brand', pageType,query.uri)).catch(compositeErrorHandler) : undefined;
 
     return [
       yearPromise.catch(compositeErrorHandler),

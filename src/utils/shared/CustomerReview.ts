@@ -1,5 +1,5 @@
 import {
-  replace, get, shuffle, size,
+ get, shuffle, size,
 } from 'lodash';
 import { stringify } from 'qs';
 import ApiService from './ApiService';

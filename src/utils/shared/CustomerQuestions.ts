@@ -1,4 +1,4 @@
-import _, { get, replace, toUpper } from 'lodash';
+import _, { get, toUpper } from 'lodash';
 import { stringify } from 'qs';
 import { EXPECTATION_FAILED } from 'http-status-codes';
 // import allSettled from 'promise.allsettled';

@@ -175,7 +175,7 @@ export default class PdpController extends BaseController {
 
     if (abRepairTools === '1') {
       return this.productTools
-        .getRepairToolsDetails(pid, abRepairTools)
+        .getRepairToolsDetails(pid)
     }
 
     return null;

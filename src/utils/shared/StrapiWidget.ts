@@ -51,8 +51,6 @@ export default class StrapiWidget extends ApiService {
                     return resolve(this.transformer.collection(widgets));
                 })
                 .catch((error) => {
-                    const customCode = error.code || null;
-
                     return reject(
                         {
                             code: error.code,

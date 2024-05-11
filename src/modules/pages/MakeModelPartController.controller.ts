@@ -23,6 +23,7 @@ import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 
 export default class MakeModelController extends BaseController {
   vehicles: Vehicle;
@@ -79,8 +80,6 @@ export default class MakeModelController extends BaseController {
     const blog = this._get(query, 'blog', '1') === '1';
     const make = this._get(page, 'attributes.make.make_name', '');
     const model = this._get(page, 'attributes.model.model_name', '');
-   let rawdata = require('fs').readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
-    let topModels = JSON.parse(rawdata);
     const makeModels = topModels.filter(model => model.make === make) || [];
     const result = await Promise.all(this._aggregatedCall(
       domain,
@@ -331,7 +330,7 @@ export default class MakeModelController extends BaseController {
 
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Brand',
-        pageType, query.uri)).catch(compositeErrorHandler) : undefined;
+        pageType,query.uri)).catch(compositeErrorHandler) : undefined;
 
 
     return [

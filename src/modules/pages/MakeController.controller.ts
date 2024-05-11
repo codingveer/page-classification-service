@@ -21,6 +21,7 @@ import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 export default class MakeController extends BaseController {
   vehicles: Vehicle;
   widgets: StrapiWidget;
@@ -73,8 +74,6 @@ export default class MakeController extends BaseController {
     const vehicle = this._get(query, 'vehicle', []);
     const blog = this._get(query, 'blog', '1') === '1';
     const make = this._get(page, 'attributes.make.make_name', '');
-     let rawdata = require('fs').readFileSync('./src/utils/shared/configs/static/top/makemodel.json');
-    let topModels = JSON.parse(rawdata);
     const makeModels = topModels.filter(model => model.make === make) || [];
     const featuredModels = topModels.filter(model => model.make === make);
     let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels);
@@ -211,7 +210,7 @@ export default class MakeController extends BaseController {
 
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
-        pageType, query.uri)).catch(compositeErrorHandler) : undefined;
+        pageType,query.uri)).catch(compositeErrorHandler) : undefined;
 
     const relatedDataParams = {
       make: encodeURIComponent(attributes.make.make_name),

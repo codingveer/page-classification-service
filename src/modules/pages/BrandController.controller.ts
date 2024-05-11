@@ -257,7 +257,7 @@ export default class BrandController extends BaseController {
     const yearPromise = vehicles.elsPageYears();
     const popularProducts = blog ? productSearchPromise
       .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
-        pageType, query.uri)).catch(compositeErrorHandler) : undefined;
+        pageType,query.uri)).catch(compositeErrorHandler) : undefined;
     const relatedDataParams = {
       brand: encodeURIComponent(attributes.brand.brand_name),
     };

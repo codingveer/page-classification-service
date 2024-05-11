@@ -18,7 +18,7 @@ export default class ProductTools extends ApiService {
    *
    * @returns {Array<Promise>}
    */
-  getRepairToolsDetails(productId,abRepairTools?) {
+  getRepairToolsDetails(productId) {
   
     return () => new Promise((resolve, reject) => {
         const url = `${this.baseUrl}${urls.REPAIR_TOOLS}/${productId}/tools`;
