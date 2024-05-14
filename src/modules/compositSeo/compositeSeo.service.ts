@@ -199,7 +199,7 @@ export default class DirectoryController extends BaseController {
      *
      * @return {Array}
      */
-    async _aggregated(domain) {
+    async _aggregated(domain, req) {
         const breadcrumb = this.breadcrumb.setDomain(domain);
         const catalog = this.catalog.setDomain(domain);
         const meta = this.meta.setDomain(domain);
@@ -214,7 +214,7 @@ export default class DirectoryController extends BaseController {
 
         const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
 
-        const listingPromise = catalog.getListingData(this.pageType).catch(compositeErrorHandler);
+        const listingPromise = catalog.getListingData(this.pageType, req).catch(compositeErrorHandler);
 
         return [
             yearPromise,
@@ -237,7 +237,7 @@ export default class DirectoryController extends BaseController {
         const canonicalUri = `/${pageType}s`;
 
         const domain = this.getDomain(request);
-        const result = await Promise.all(this._aggregated(domain))
+        const result = await Promise.all(this._aggregated(domain, request))
             .then(([
                 years,
                 listing,
