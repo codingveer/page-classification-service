@@ -2,7 +2,7 @@ import { FastifyReply, FastifyRequest } from "fastify";
 import DirectoryController from "./compositeSeo.service";
 import { ISeoRequest } from "../seo/seo.type";
 
-const controller = new DirectoryController();
+type ControllerMethod = DirectoryController['parts'] | DirectoryController['brands'] | DirectoryController['makes'];
 
 const handleSeoController = async (
     method: keyof DirectoryController,
@@ -10,9 +10,10 @@ const handleSeoController = async (
     reply: FastifyReply
 ) => {
     try {
+        const controller = new DirectoryController();
         const seoMethod = controller[method]
         if (typeof seoMethod !== 'string' && typeof seoMethod !== 'object') {
-            const compositeController = await seoMethod(req, reply);
+            const compositeController = await (controller[method] as ControllerMethod)(req, reply);
             reply.code(200).send(compositeController);
         } else {
             reply.code(400).send('Invalid method');

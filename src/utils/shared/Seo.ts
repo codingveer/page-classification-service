@@ -194,34 +194,6 @@ export default class Seo extends SeoApiService {
         }, { encode: false });
     }
 
-    /**
-   * Get related data from elastic search
-   *
-   * @param { String } pageType
-   * @param { Object } requestParams
-   *
-   * @returns {Array}
-   */
-    getRelatedData(pageType, requestParams) {
-        const query = queryString.stringify({
-            pagetype: pageType,
-            ...requestParams,
-        }, { encode: false });
-
-        const fn = () => this._getELS(
-            this.elasticUrl,
-            urls.ELS_SEO_REFINEMENTS,
-            query,
-            this._transformerWithImage(this.seoTransformer, 'getRefinedData'),
-        )
-            .then(result => result)
-            .catch((error) => {
-                throw error;
-            });
-
-        return fn();
-    }
-
     transformShopByModels(shopBYmodels, featuredModels) {
         return this.seoTransformer.transformShopByModels(shopBYmodels, featuredModels);
     }
