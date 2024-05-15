@@ -19,7 +19,11 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
                     })
                 });
             } else {
-                partcategories = getData(res, partcategories)
+                res.children?.forEach(category => {
+                    if (category.display_name == secondLevel) {
+                partcategories = getData(category, partcategories)
+                    }
+                });
             }
             return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
         } else if (topLevel) {
