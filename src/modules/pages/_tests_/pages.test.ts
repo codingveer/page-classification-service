@@ -60,7 +60,7 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
     test('requests the pagetype makepart checks the status code & response present in request', async (t: Test) => {
         const response = await app.inject({
             method: 'GET',
-            url: '/v1/pages?domain=carparts.com&uri=/a-c-compressor/honda'
+            url: '/v1/pages?domain=carparts.com&uri=/mirror/honda'
         })
         
         const responseData = JSON.parse(response.payload)
@@ -71,7 +71,7 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
     test('requests the pagetype makemodelpart checks the status code & response present in request', async (t: Test) => {
         const response = await app.inject({
             method: 'GET',
-            url: '/v1/pages?domain=carparts.com&uri=/a-c-compressor/honda/civic'
+            url: '/v1/pages?domain=carparts.com&uri=/mirror/honda/civic'
         })
         
         const responseData = JSON.parse(response.payload)
@@ -82,7 +82,7 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
     test('requests the pagetype yearmakemodelpart checks the status code & response present in request', async (t: Test) => {
         const response = await app.inject({
             method: 'GET',
-            url: '/v1/pages?domain=carparts.com&uri=/a-c-compressor/honda/civic/2010'
+            url: '/v1/pages?domain=carparts.com&uri=/mirror/honda/civic/2010'
         })
         
         const responseData = JSON.parse(response.payload)
