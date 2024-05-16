@@ -89,7 +89,7 @@ const refinementMapping = (
                 })
             })
 
-            if ((isSelected || facetDetails.values.length === 1) && req.query.refinements) {
+            if (isSelected && req.query.refinements) {
                 let link = currentUrl + '&isNERDisabled=true'
                 let treat = 'append'
                 let value = facetDetails.values[0].value
@@ -107,13 +107,6 @@ const refinementMapping = (
                 if (['Part', 'part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part
                     partInfo.isPartSelected = true
-                    const vehicle = req?.query?.vehicle
-                    if (vehicle?.make) {
-                        if (!selectedRefinementKeys.includes('brand')) {
-                            link = `/vehicle/${vehicle.year}/${vehicle.make}/${vehicle.model}${vehicle?.submodel ? + '/' + vehicle.submodel : ''}${vehicle?.cylinders ? + '/' + vehicle.cylinders + '_Cyl_' + encode(vehicle.liter) + 'L' : ''}`
-                            treat = 'redirect'
-                        }
-                    }
                 }
                 if (['Price', 'price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value)

@@ -2,6 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import { DOMAIN_MAPPINGS } from './domains';
 import Stopwatch from './Stopwatch';
 import isUrl from 'is-url';
+import seoHandler from '../../modules/seo/seo.service';
 
 interface Opts {
     headers: object,
@@ -184,32 +185,26 @@ export default class ApiService {
    * If a full url is given, use that as the request url.
    * Else append baseUrl to it.
    *
-   * @param {String} url
-   * @param {String} operation
-   * @param {String} query
-   * @param {Function} transform
+   * @param {String} pageType
+   * @param {Function} req
    * @param {Number} timeout
    *
    * @returns {Promise<Object>}
    */
-    _getELS(url, operation, query, transform, timeout = 0) {
-        const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
+    _getELS(req, pageType, timeout = 0) {
         const opts: Opts = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
 
         if (timeout > 0) {
             opts.timeout = timeout;
         }
 
-        return new Promise((resolve, reject) => {
-            this.http
-                .get(`${requestUrl}${operation}${query ? `?${query}` : ''}`, opts)
-                .then((result) => {
-                    const data = transform ? transform(result) : result;
+        req.query.op = pageType
+        return seoHandler(req).then((result: { data: { listing: object[] } }) => {
+            const data = result?.data?.listing;
 
-                    return resolve(data);
-                })
-                .catch(error => reject(Error(error)));
-        });
+            return data;
+        }).catch(error => Error(error));
+
     }
 
     /**

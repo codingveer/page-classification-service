@@ -2,8 +2,8 @@ import { FastifyRequest } from "fastify";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
-const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}>) => {
-    const key  = process.env.CONSTRUCTOR_API_KEY ?? ''
+const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>) => {
+    const key = process.env.CONSTRUCTOR_PROD_API_KEY ?? ''
     const coInstance = constructorInstance(key);
     if (!req.query.vehicle) {
         const constructorData = await coInstance.browse.getBrowseGroups({
@@ -21,7 +21,7 @@ const browsGroupsHandler = async(req: FastifyRequest<{Querystring: IQuerystring}
         const constructorData = await coInstance.browse.getBrowseResults('group_id', '1',
             {
                 resultsPerPage: 200,
-                filters: { fitment: [filterValue,'universal'], wholesale: req.query.wos == 'true' ? 1 : 0},
+                filters: { fitment: [filterValue, 'universal'], wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
                     groups_max_depth: 100
                 }
