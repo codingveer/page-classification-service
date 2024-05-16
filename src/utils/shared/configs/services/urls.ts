@@ -29,7 +29,7 @@ export default {
     RATINGS: '/v1.2/products/ugc_summary',
     REVIEWS: '/v1.2/search',
     AUTHENTICATION: '/authentication/Auth/v1.0',
-    ELS_PART_CATEGORIES: '/partcategories',
+    ELS_PART_CATEGORIES: '/v2/partcategories',
     ELS_VEHICLE: '/vehicle',
     ELS_ESEARCH: '/esearch',
     ELS_EPRODUCT: '/eproduct',
