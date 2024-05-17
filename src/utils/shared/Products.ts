@@ -21,6 +21,7 @@ import TIMEOUTS from './timeouts';
 import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
 import {  seoEncode } from './seoEncode';
+import {encode }from '../shared/core/helpers'
 
 export interface ProductsInterface extends ApiService  {
     
@@ -227,7 +228,7 @@ export default class Products extends ApiService implements ProductsInterface {
         Object.entries(params).forEach(([key, value]: any) => {
             switch (key) {
                 case 'q':
-                    paramResults[key] = encodeURIComponent(value);
+                    paramResults[key] = encode(value);
                     break;
                 case 'vehicle':
                     Object.entries(value).forEach(([vehKey, vehVal]) => {
@@ -238,7 +239,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 case 'filters':
                     Object.entries(value).forEach(([filterKey, filterVal]: any) => {
                         if (filterKey !== 'universal') {
-                            refinements[filterKey] = encodeURIComponent(filterVal);
+                            refinements[filterKey] = encode(filterVal);
                         }
                     });
                     paramResults.refinements = refinements;

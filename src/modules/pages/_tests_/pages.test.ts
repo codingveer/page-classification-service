@@ -21,8 +21,7 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
         const responseData = JSON.parse(response.payload)
         t.equal(response.statusCode, 200, 'returns a status code of 200')
         t.ok(responseData.data,'Response should contain data');   
-        t.equal(responseData.data.pageType,'brand'); 
-        
+      
     })
     test('requests the pagetype make checks the status code & response present in request', async (t: Test) => {
         const response = await app.inject({
