@@ -1,4 +1,4 @@
-import fastify, { FastifyRequest, type FastifyInstance, FastifyReply, DoneFuncWithErrOrRes } from 'fastify'
+import fastify, { FastifyRequest, type FastifyInstance, FastifyReply } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
@@ -8,8 +8,6 @@ import compositeSearchRoute from './modules/compositeSearch/compositeSearch.rout
 import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
-import preloadMiddleware from './utils/shared/preload'
-import response from './utils/shared/response'
 import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
 import recommendationRoute from './modules/recommendation/recommendation.route'
@@ -109,10 +107,6 @@ async function buildApp(): Promise<FastifyInstance> {
         origin: "*"
     })
 
-    app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done: DoneFuncWithErrOrRes) => {
-        response(request, reply, done)
-        preloadMiddleware(request, reply, done)
-    });
     app.register(fastifyCookie)
 
     // Register routes

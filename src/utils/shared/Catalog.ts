@@ -30,7 +30,7 @@ export default class Catalog extends SeoApiService {
     getListingData(pageType, req) {
         const fn = () => new Promise((resolve, reject) => {
 
-            this._getELS(req, pageType)
+            this._getSEOResponse(req, pageType)
                 .then(result => {
                     return resolve(result)
                 })

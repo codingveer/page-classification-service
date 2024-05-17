@@ -6,6 +6,12 @@ const suggestionItem = {
 }
 
 const autoSuggestionSchema = {
+    querystring: {
+        type: 'object',
+        properties: {
+            q: { type: 'string' },
+        }
+    },
     response: {
         200: {
             type: 'object',

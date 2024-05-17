@@ -191,7 +191,36 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-    _getELS(req, pageType, timeout = 0) {
+    _getELS(url, operation, query, transform, timeout = 0) {
+        const requestUrl = isUrl(url) ? url : this.elasticUrl + url;
+        const opts: Opts = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
+
+        if (timeout > 0) {
+            opts.timeout = timeout;
+        }
+
+        return new Promise((resolve, reject) => {
+            this.http
+                .get(`${requestUrl}${operation}${query ? `?${query}` : ''}`, opts)
+                .then((result) => {
+                    const data = transform ? transform(result) : result;
+                    return resolve(data);
+                })
+                .catch(error => reject(Error(error)));
+        });
+    }
+
+    /**
+   * If a full url is given, use that as the request url.
+   * Else append baseUrl to it.
+   *
+   * @param {String} pageType
+   * @param {Function} req
+   * @param {Number} timeout
+   *
+   * @returns {Promise<Object>}
+   */
+    _getSEOResponse(req, pageType, timeout = 0) {
         const opts: Opts = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
 
         if (timeout > 0) {
@@ -204,7 +233,6 @@ export default class ApiService {
 
             return data;
         }).catch(error => Error(error));
-
     }
 
     /**

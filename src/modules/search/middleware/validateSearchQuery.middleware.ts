@@ -1,4 +1,5 @@
 import {
+    DoneFuncWithErrOrRes,
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
@@ -8,10 +9,12 @@ import { SearchRequest } from "../search.type";
 const validateSearchQuery = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     reply: FastifyReply,
+    done: DoneFuncWithErrOrRes
 ) => {
     if (req.query.currentpage && (+req.query.currentpage === 0 || Number.isNaN(+req.query.currentpage))) {
-        reply.code(400).send({message: "query parameter currentpage should be a positive integer value"});
+        reply.code(400).send({ message: "query parameter currentpage should be a positive integer value" });
     }
+    done()
 };
 
 export default validateSearchQuery;
