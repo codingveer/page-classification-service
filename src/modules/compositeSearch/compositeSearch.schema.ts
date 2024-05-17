@@ -4,14 +4,14 @@ const SearchRequestSchema = {
     type: 'object',
     properties: {
         q: { type: 'string' },
-        domain: {type: 'string'},
+        domain: { type: 'string' },
         refinements: {
             type: 'object',
             additionalProperties: { type: 'string' }
         },
         size: { type: 'integer' },
-        itemperpage: { type: 'string' }, 
-        currentpage: { type: 'string' }, 
+        itemperpage: { type: 'string' },
+        currentpage: { type: 'string' },
         sort: { type: 'string' }
     },
     required: ['q', 'domain']
@@ -43,7 +43,7 @@ const metaSchema = {
 };
 
 const compositeSearchSchema = {
-    queryString: SearchRequestSchema,
+    querystring: SearchRequestSchema,
     response: {
         200: {
             type: 'object',
@@ -51,7 +51,7 @@ const compositeSearchSchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        products:{oneOf: [Product, {type: 'null'}, { }]},
+                        products: { oneOf: [Product, { type: 'null' }, {}] },
                         meta: metaSchema,
                         breadcrumbs: {
                             oneOf: [
@@ -60,7 +60,7 @@ const compositeSearchSchema = {
                                     items: {}
                                 },
                                 { type: 'null' },
-                                { }
+                                {}
                             ]
                         },
                         pageType: { type: 'string' },
@@ -82,7 +82,7 @@ const compositeSearchSchema = {
             type: 'object',
             properties: {
                 message: { type: 'string' },
-                error: { type: "string"}
+                error: { type: "string" }
             }
         }
     }

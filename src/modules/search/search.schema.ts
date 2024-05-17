@@ -138,7 +138,7 @@ export const Product = {
             items: { type: 'string' }
         }
     }
-        
+
 };
 
 const SearchRequestSchema = {
@@ -158,7 +158,7 @@ const SearchRequestSchema = {
 }
 
 const searchSchema = {
-    queryString: SearchRequestSchema,
+    querystring: SearchRequestSchema,
     response: {
         200: {
             type: 'object',
@@ -166,7 +166,7 @@ const searchSchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        products:{oneOf: [Product, {type: 'null'}, { }]} 
+                        products: { oneOf: [Product, { type: 'null' }, {}] }
                     }
                 }
             }
