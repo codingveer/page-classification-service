@@ -3,6 +3,10 @@ import SeoApiService from './SeoApiService';
 import TIMEOUTS from '../shared/configs/timeouts';
 import CatalogTransformer from '../shared/transformers/CatalogTransformer';
 import { AxiosInstance } from 'axios';
+import { urls } from '../shared/configs/services';
+import operationKeys from '../shared/configs/services/operation-keys';
+import queryString from 'qs';
+
 
 export default class Catalog extends SeoApiService {
 
@@ -27,17 +31,28 @@ export default class Catalog extends SeoApiService {
    *
    * @returns {Promise<Object>}
    */
-    getListingData(pageType, req) {
+     getListingData(pageType) {
+
         const fn = () => new Promise((resolve, reject) => {
 
-            this._getSEOResponse(req, pageType)
-                .then(result => {
-                    return resolve(result)
-                })
+            const transform = this._transformerWithImage(this.catalogTransformer, 'getListing');
+
+            const query = `op=${pageType}`;
+
+
+
+            this._getELS("http://localhost:8005", urls.ELS_LISTING, query, transform)
+
+                .then(result => resolve(result))
+
                 .catch(error => reject(error));
+
         });
 
+
+
         return fn();
+
     }
 
     /**
@@ -80,5 +95,67 @@ export default class Catalog extends SeoApiService {
         }
 
         return 0;
+    }
+
+    getElsVehicleFitments(requestParams) {
+
+        const operation = `op=${operationKeys.ELS_GET_VEHICLE_FITMENTS}`;
+
+
+
+        const queryParams = queryString.stringify({
+
+            sku: encodeURIComponent(requestParams.sku || ''),
+
+            brand: encodeURIComponent(requestParams.brand || ''),
+
+            offset: encodeURIComponent(requestParams.offset || 0),
+
+            size: encodeURIComponent(requestParams.size || 5),
+
+        }, { encode: false });
+
+        const { year = '', make = '', model = '' } = requestParams;
+
+        const hasVehicleInfo = Boolean(year && make && model);
+
+        let vehicleInfo = '';
+
+
+
+        if (hasVehicleInfo) {
+
+            vehicleInfo = queryString.stringify({
+
+                year: encodeURIComponent(year || ''),
+
+                make: encodeURIComponent(make || ''),
+
+                model: encodeURIComponent(model || ''),
+
+            }, { encode: false });
+
+        }
+
+
+
+        const query = `${operation}&${queryParams}${vehicleInfo ? `&${vehicleInfo}` : ''}`;
+
+
+
+        const fn = () => this._getELS(this.elasticUrl, urls.ELS_VEHICLE_FITMENTS, query, this._transformerWithImage(this.catalogTransformer, 'getElsVehicleFitments'))
+
+            .then(result => ({
+
+                vehicleFitments: _.get(result, 'vehicle_fitments', null),
+
+                totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
+
+            }));
+
+
+
+        return fn();
+
     }
 }
