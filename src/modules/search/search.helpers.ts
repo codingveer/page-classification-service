@@ -102,7 +102,7 @@ const refinementMapping = (
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
                     link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = req.query.refinements[facetDetails.name]
+                    value = req.query.refinements[facetDetails.name] ?? req.query.refinements[facetDetails.name.toLowerCase()]
                 }
                 if (['Part', 'part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part

@@ -1,22 +1,23 @@
 
-import { 
-    shippingOptionsController, 
+import {
+    shippingOptionsController,
     shippingOptionsInBatchController
 } from './shippingOptions.controller'
 import { BodyValidator, QueryValidator } from './middleware/validator'
-import { 
+import {
     getEstimatedDeliveryDatesSchema,
     getEstimatedDeliveryDatesBatchSchema
 } from './shippingOptions.schema'
+import shippingOptionsMiddleware from './middleware/shippingOptionsMiddleware'
 
 const estimatedDeliveryDatesShippingOptions = {
     schema: getEstimatedDeliveryDatesSchema,
-    preHandler: QueryValidator,
+    preHandler: [shippingOptionsMiddleware, QueryValidator],
     handler: shippingOptionsController
 }
 const estimatedDeliveryDatesInBatchShippingOptions = {
     schema: getEstimatedDeliveryDatesBatchSchema,
-    preHandler: BodyValidator,
+    preHandler: [shippingOptionsMiddleware, BodyValidator],
     handler: shippingOptionsInBatchController
 }
 

@@ -1,4 +1,5 @@
 import {
+    DoneFuncWithErrOrRes,
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
@@ -11,11 +12,13 @@ function isValid(domain: string) {
 }
 
 const searchValidator = (
-    req: FastifyRequest<{ 
+    req: FastifyRequest<{
         Querystring: SearchRequest,
-        Body?: { domain: string } 
+        Body?: { domain: string }
     }>,
-    reply: FastifyReply,) => {
+    reply: FastifyReply,
+    done: DoneFuncWithErrOrRes
+) => {
     const { query, body } = req;
 
     if (!body?.domain && !query.domain) {
@@ -25,6 +28,8 @@ const searchValidator = (
     if (!isValid(body?.domain) && !isValid(query.domain)) {
         return reply.code(400).send({ message: "domain parameter is invalid." });
     }
+
+    done()
 };
 
 export default searchValidator;

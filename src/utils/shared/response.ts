@@ -189,9 +189,8 @@ function customMethods() {
 
 
 // Add custom response methods
-export default (request, response, next) => {
+export default (request, response) => {
     Object.assign(response, customMethods());
-    // 
     const { query } = request;
 
     // record debug data when debug is enabled.
@@ -227,6 +226,4 @@ export default (request, response, next) => {
             },
         });
     }
-
-    next();
 };

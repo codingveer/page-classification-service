@@ -1,11 +1,14 @@
-import { FastifyRequest } from 'fastify';
+import { DoneFuncWithErrOrRes, FastifyReply, FastifyRequest } from 'fastify';
 import Validator from 'validatorjs';
 
 export const QueryValidator = (
     req: FastifyRequest<{
-        Querystring: {query: object},
+        Querystring: { query: object },
         Body: { items: object[] }
-    }>) => {
+    }>,
+    _reply: FastifyReply,
+    done: DoneFuncWithErrOrRes
+) => {
     const validation = new Validator(req.query, {
         zip: ['required', 'regex:^[0-9]{5}(?:-[0-9]{4})?$)'],
         methods: 'required|in:Ground,2 Day,Overnight',
@@ -20,13 +23,17 @@ export const QueryValidator = (
         );
     }
 
+    done()
 };
 
 export const BodyValidator = (
     req: FastifyRequest<{
-        Querystring: {query: object},
+        Querystring: { query: object },
         Body: { items: object[] }
-    }>) => {
+    }>,
+    _reply: FastifyReply,
+    done: DoneFuncWithErrOrRes
+) => {
     try {
         let validation = new Validator(req.body, {
             zip: ['required', 'regex:^[0-9]{5}(?:-[0-9]{4})?$)'],
@@ -56,8 +63,8 @@ export const BodyValidator = (
         }
 
         throw new Error(
-            `Required parameters are missing or invalid` 
+            `Required parameters are missing or invalid`
         );
     }
-
+    done()
 };
