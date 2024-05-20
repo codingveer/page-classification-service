@@ -19,6 +19,7 @@ export default class ApiService {
     elasticUrl: string;
     isBot: boolean
     baseUrl: string;
+    categoryApiUrl:string;
 
     /**
    * Create ApiService instance.
@@ -30,6 +31,7 @@ export default class ApiService {
             API_GATEWAY_KEY,
             ELASTIC_GATEWAY,
             IS_BOT,
+            CATEGORY_API_URL,
         } = process.env;
        
         this.domain = null;
@@ -39,6 +41,7 @@ export default class ApiService {
         this.headers = { apiKey: API_GATEWAY_KEY };
         this.elasticUrl = `${ELASTIC_GATEWAY}`;
         this.isBot = IS_BOT === '1';
+        this.categoryApiUrl= `${CATEGORY_API_URL}`;
     }
 
 
