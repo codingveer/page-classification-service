@@ -21,7 +21,7 @@ import TIMEOUTS from './timeouts';
 import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
 import {  seoEncode } from './seoEncode';
-import {encode }from '../shared/core/helpers'
+import {encode,decode }from '../shared/core/helpers'
 
 export interface ProductsInterface extends ApiService  {
     
@@ -194,7 +194,7 @@ export default class Products extends ApiService implements ProductsInterface {
    */
     _elsSearchRequest(queryParams, opt: any = {}) {
         return new Promise((resolve, reject) => {
-            const url = `https://api-cp.carparts-stag.io${urls.ELS_ESEARCH}`;
+            const url = `https://api-cp-uat4.carparts-stag.io${urls.ELS_ESEARCH}`;
             const query = this._getElsSearchQuery(queryParams);
             const options = {
                 headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
@@ -224,7 +224,7 @@ export default class Products extends ApiService implements ProductsInterface {
         const vehicles = {};
         const refinements = {};
         const paramResults: any = { itemsperpage: 15, currentpage: 1 };
-
+        paramResults['q']=''
         Object.entries(params).forEach(([key, value]: any) => {
             switch (key) {
                 case 'q':
@@ -232,17 +232,27 @@ export default class Products extends ApiService implements ProductsInterface {
                     break;
                 case 'vehicle':
                     Object.entries(value).forEach(([vehKey, vehVal]) => {
-                        vehicles[ELS_VEHICLE_PARAMS[vehKey]] = vehVal;
+                        vehicles[ELS_VEHICLE_PARAMS[vehKey]] = vehVal
+                        if(!value.hasOwnProperty('submodel') && !value.hasOwnProperty('liter') && !value.hasOwnProperty('cylinders') )
+                            paramResults['q'] += value[vehKey].toString() + ' '; // Append space after each value
+                        
                     });
                     paramResults[key] = vehicles;
+                    // paramResults['q']= paramResults['q']!==''?encode(paramResults['q'].trim()):undefined
                     break;
                 case 'filters':
                     Object.entries(value).forEach(([filterKey, filterVal]: any) => {
                         if (filterKey !== 'universal') {
-                            refinements[filterKey] = encode(filterVal);
+                            refinements[filterKey] = decode(filterVal);
                         }
                     });
                     paramResults.refinements = refinements;
+                    for (let keys in value) {
+                        if ((keys==='part' || keys ==='brand')&&value.hasOwnProperty(keys)) {
+                            paramResults['q'] += value[keys].toString() + ' '; // Append space after each value
+                        }
+                    }
+                    // paramResults['q']= paramResults['q']!==''?encode(paramResults['q'].trim()):undefined
                     break;
                 case 'refinements':
                     Object.assign(refinements, value);
@@ -270,7 +280,7 @@ export default class Products extends ApiService implements ProductsInterface {
             }
         });
     
-
+        paramResults['q']= paramResults['q']!==''?encode(paramResults['q'].trim()):undefined
         paramResults.domain = this.getDomain(operationKeys.GET_PRODUCTS);
 
         return queryString.stringify(paramResults, { encodeValuesOnly: true });
