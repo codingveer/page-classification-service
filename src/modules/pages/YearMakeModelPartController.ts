@@ -127,7 +127,7 @@ export default class YearMakeModelPartController extends BaseController {
                         featuredBrands[idx].pricing= updatedPricing;
                     });
 
-                    const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+                    const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'));
                     products['lowestPrice']= updatedLowestPrice;
                 }
 

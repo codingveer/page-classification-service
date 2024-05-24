@@ -209,8 +209,8 @@ export default class MakeController extends BaseController {
         const yearsPromise = vehicles.elsPageYears();
 
         const popularProducts = blog ? productSearchPromise
-            .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
-                pageType,query.uri)).catch(compositeErrorHandler) : undefined;
+            .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
+                pageType)).catch(compositeErrorHandler) : undefined;
 
         const relatedDataParams = {
             make: encodeURIComponent(attributes.make.make_name),
@@ -271,5 +271,5 @@ export default class MakeController extends BaseController {
         }
   
         return result !== undefined ? result : defaultValue;
-    };
+    }
 }

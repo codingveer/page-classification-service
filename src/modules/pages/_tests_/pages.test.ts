@@ -96,7 +96,8 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
         })
         const responseData = JSON.parse(response.payload)
         t.equal(response.statusCode, 200, 'returns a status code of 200')
-        t.ok(responseData.data,'Response should contain data');   
+        t.ok(responseData.data,'Response should contain data'); 
+        t.ok(responseData.data.categoryParts,'Response should contain categoryParts');  
         t.equal(responseData.data.pageType,'second_level_category'); 
     })
     test('requests the pagetype top level category route and checks the status code & response present in request', async (t: Test) => {
@@ -106,7 +107,8 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
         })
         const responseData = JSON.parse(response.payload)
         t.equal(response.statusCode, 200, 'returns a status code of 200')
-        t.ok(responseData.data,'Response should contain data');   
+        t.ok(responseData.data,'Response should contain data');
+        t.ok(responseData.data.categories,'Response should contain categories');   
         t.equal(responseData.data.pageType,'first_level_category'); 
     })
     test('requests to select specific fields in pages route and checks the status code & response present in request with ymm selection', async (t: Test) => {

@@ -118,7 +118,7 @@ export default class MakeModelController extends BaseController {
                         products.items[idx].pricing = updatedPricing;
                     });
 
-                    const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+                    const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'));
                     products['lowestPrice']= updatedLowestPrice;
                 }
 
@@ -329,8 +329,8 @@ export default class MakeModelController extends BaseController {
             }) : undefined;
 
         const popularProducts = blog ? productSearchPromise
-            .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Brand',
-                pageType,query.uri)).catch(compositeErrorHandler) : undefined;
+            .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Brand',
+                pageType)).catch(compositeErrorHandler) : undefined;
 
 
         return [
@@ -368,5 +368,5 @@ export default class MakeModelController extends BaseController {
         }
   
         return result !== undefined ? result : defaultValue;
-    };
+    }
 }
