@@ -31,7 +31,7 @@ export default {
     AUTHENTICATION: '/authentication/Auth/v1.0',
     ELS_PART_CATEGORIES: '/v2/partcategories',
     ELS_VEHICLE: '/vehicle',
-    ELS_ESEARCH: '/esearch',
+    ELS_ESEARCH: '/v2/search',
     ELS_EPRODUCT: '/eproduct',
     ELS_VEHICLE_FITMENTS: '/fitment',
     ELS_LISTING: '/eseo',
