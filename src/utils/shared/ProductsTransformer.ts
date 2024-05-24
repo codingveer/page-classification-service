@@ -1,7 +1,7 @@
 import { ItemResponse } from "../../modules/search/search.type";
 
 export interface ProductsTransformerInterface {
-    getLowestPrice(products: ItemResponse[], key?:string): number
+    getLowestPrice(products: ItemResponse[]): number
 }
 
 export default class ProductsTransformer implements ProductsTransformerInterface  {
@@ -43,7 +43,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         const refinements = data;
         const result = [];
         let ctr = 1;
-        let products: any
+        let products: {items?}
         for (products of Object.values(refinements)) {
             if (ctr <= 6 && products !== undefined) {
                 result.push({
@@ -113,7 +113,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         return result;
     }
 
-    _transformPricing(pricing, newPrice: any = {}) {
+    _transformPricing(pricing, newPrice: {regular_price?,save_amount?,list_price?,save_percent?} = {}) {
         if (Object.keys(pricing).length === 0) {
             return {};
         }
@@ -215,7 +215,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
 
 
 
-    getLowestPrice(products: ItemResponse[] = [],key?:string): number {
+    getLowestPrice(products: ItemResponse[] = []): number {
         const lowestPrice = Math.min(...products.map(product => parseFloat(String(product.pricing?.regularPrice || Infinity))));
 
         return !isNaN(lowestPrice) && isFinite(lowestPrice) ? lowestPrice : 0;

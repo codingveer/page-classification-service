@@ -27,7 +27,7 @@ export default class Category extends ApiService {
   getElsCategory(query = '', transformType = 'elsNavCategories') {
    
     return this._getELS(
-      'https://api-cp-uat4.carparts-stag.io',
+      this.categoryApiUrl,
       urls.ELS_PART_CATEGORIES,
       query,
       this._transformerWithImage(this.transformer, transformType),

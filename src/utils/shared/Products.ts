@@ -26,7 +26,7 @@ import {encode,decode }from '../shared/core/helpers'
 export interface ProductsInterface extends ApiService  {
     
     productDiscoverySearch(request: FastifyRequest): Promise<Product>; 
-    getLowestPrice(products: ItemResponse[], key: string): number;
+    getLowestPrice(products: ItemResponse[]): number;
     getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
 
@@ -54,7 +54,7 @@ export default class Products extends ApiService implements ProductsInterface {
             const sortOrder = SORT_PARAMS[queryParams?.sort ?? 'best-match'];
 
             this._elsSearchRequest(queryParams, options)
-                .then((result: any) => {
+                .then((result: {items?}) => {
                     if (result.items === undefined) {
                         const error = {
                             message: 'Product Not Found',
@@ -81,7 +81,7 @@ export default class Products extends ApiService implements ProductsInterface {
     elsDetails(queryParams, isPla = false) {
         return new Promise((resolve, reject) => {
             this._elsDetailsRequest(queryParams)
-                .then((details: any) => {
+                .then((details: {pricing?}) => {
                     const transformed = this.transformers.transformElsProductDetails(
                         details,
                         isPla,
@@ -192,7 +192,7 @@ export default class Products extends ApiService implements ProductsInterface {
    *
    * @returns {Promise<Object>}
    */
-    _elsSearchRequest(queryParams, opt: any = {}) {
+    _elsSearchRequest(queryParams, opt: {timeout?} = {}) {
         return new Promise((resolve, reject) => {
             const url = `https://api-cp-uat4.carparts-stag.io${urls.ELS_ESEARCH}`;
             const query = this._getElsSearchQuery(queryParams);
@@ -223,9 +223,9 @@ export default class Products extends ApiService implements ProductsInterface {
     _getElsSearchQuery(params) {
         const vehicles = {};
         const refinements = {};
-        const paramResults: any = { itemsperpage: 15, currentpage: 1 };
+        const paramResults: {refinements?,itemsperpage?,currentpage?,isSeo?,parts?,domain?} = { itemsperpage: 15, currentpage: 1 };
         paramResults['q']=''
-        Object.entries(params).forEach(([key, value]: any) => {
+        Object.entries(params).forEach(([key, value]: [string, string]) => {
             switch (key) {
                 case 'q':
                     paramResults[key] = encode(value);
@@ -238,21 +238,19 @@ export default class Products extends ApiService implements ProductsInterface {
                         
                     });
                     paramResults[key] = vehicles;
-                    // paramResults['q']= paramResults['q']!==''?encode(paramResults['q'].trim()):undefined
+                   
                     break;
                 case 'filters':
-                    Object.entries(value).forEach(([filterKey, filterVal]: any) => {
+                    Object.entries(value).forEach(([filterKey, filterVal]: [string,string]) => {
                         if (filterKey !== 'universal') {
                             refinements[filterKey] = decode(filterVal);
                         }
+                        if ((filterKey==='part' || filterKey ==='brand')&&value.hasOwnProperty(filterKey)) {
+                                    paramResults['q'] += value[filterKey].toString() + ' '; // Append space after each value
+                                }
                     });
                     paramResults.refinements = refinements;
-                    for (let keys in value) {
-                        if ((keys==='part' || keys ==='brand')&&value.hasOwnProperty(keys)) {
-                            paramResults['q'] += value[keys].toString() + ' '; // Append space after each value
-                        }
-                    }
-                    // paramResults['q']= paramResults['q']!==''?encode(paramResults['q'].trim()):undefined
+                    
                     break;
                 case 'refinements':
                     Object.assign(refinements, value);
@@ -363,7 +361,7 @@ export default class Products extends ApiService implements ProductsInterface {
 
     _getDetailsQuery(params, isElasticSearch = false) {
         const vehicles = {};
-        const paramResults: any = {};
+        const paramResults: {brand?,domain?} = {};
 
         Object.entries(params).forEach(([key, value]) => {
             switch (key) {
@@ -426,50 +424,207 @@ export default class Products extends ApiService implements ProductsInterface {
     }
 
 
-    getLowestPrice(products = [], key = 'pricing.regular_price') {
-        return this.transformers.getLowestPrice(products, key);
+    getLowestPrice(products = []) {
+        return this.transformers.getLowestPrice(products);
     }
 
-    getPopularProduct(collection: any = [], params: any = [], limit = 5, type = 'Part',
-    pageType = 'default', uri) {
-    const { POPULAR_PRODUCTS } = killSwitch;
-    const isEnabled = POPULAR_PRODUCTS[pageType.toUpperCase()] || false;
-    let refined = false;
+    getPopularProduct(collection:Array<object>|object = [], params: Array<object> = [], limit = 5, type = 'Part',
+        pageType = 'default') {
+        const { POPULAR_PRODUCTS } = killSwitch;
+        const isEnabled = POPULAR_PRODUCTS[pageType.toUpperCase()] || false;
+        let refined = false;
 
 
-    if (params.filter || params.refinements) {
-        refined = true;
+        if (params.filter || params["refinements"]) {
+            refined = true;
+        }
+
+        if (!isEnabled) {
+            return [];
+        }
+
+        const data = () => new Promise((resolve, reject) => {
+            if (!refined) {
+                const refinements = collection["refinements"]?.available || [];
+                const products = refinements.filter(refinement => refinement.name === type);
+                const productList = products[0]?.values || [];
+                const promises = [];
+                const filterKey = (type === 'Part') ? 'filters.part' : 'filters.brand';
+                const options = {
+                    timeout: TIMEOUTS.POPULAR_PRODUCTS,
+                };
+                let counter = 0;
+                productList.forEach((item) => {
+                    const typeKey = item.text || '';
+                    const requestParams = { ...params };
+                    requestParams[filterKey] = typeKey;
+                    requestParams['limit'] = 1;
+                    if (typeKey !== '' && counter < limit) {
+                        promises.push(this.elsSearch(requestParams, options).catch(() => ({})));
+                        counter += 1;
+                    }
+                });
+
+                const error = {
+                    message: 'Popular Product Not Found',
+                    code: 404,
+                    status: 404,
+                };
+
+                Promise.all(promises)
+                    .then((result) => {
+                        if (result.length) {
+                            resolve(this.transformers.transformElsProductItems(
+                                result.filter(items => Object.keys(items).length !== 0),
+                            ));
+                        } else {
+                            reject({
+                                code: error.code || 403,
+                                message: error.message || 'Unable to process the request.',
+                            }
+                            );
+                        }
+                    })
+                    .catch((err) => {
+                        resolve(err);
+                    });
+            }
+        });
+
+
+        return data;
     }
 
-    if (!isEnabled) {
-        return [];
-    }
+    _elsGetMultipleProducts(productIds, vehicle, filterByVehicle, caller) {
+        if (!Array.isArray(productIds) || productIds.length === 0) {
+            return Promise.resolve(null);
+        }
 
-    const data = () => new Promise((resolve, reject) => {
-        if (!refined) {
-            const self = this;
-            const refinements = collection.refinements?.available || [];
-            const products = refinements.filter(refinement => refinement.name === type);
-            const productList = products[0]?.values || [];
-            const promises = [];
-            const filterKey = (type === 'Part') ? 'filters.part' : 'filters.brand';
+        return  () => new Promise((resolve, reject) => {
+            const op = `?op=${operationKeys.ELS_GET_MULTIPLE_PRODUCTS}`;
+            const products = `&productIds=[${productIds.toString()}]`;
+            const vehicleData = Object.keys(vehicle).length === 0 ? '' : `&${this._getElsSearchQuery({ vehicle })}`;
+            const query = `${vehicleData}${filterByVehicle}`;
+
+            const url = `${this.elasticUrl}${urls.ELS_EPRODUCT}${op}${products}${query}`;
+
             const options = {
-                timeout: TIMEOUTS.POPULAR_PRODUCTS,
+                headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
+                timeout: TIMEOUTS.KITS,
             };
+
+            this.http.get(url, options)
+                .then((response) => {
+                    const data = response.data?.data?.products || null;
+
+                    if (!data) {
+                        if (caller === 'kit') {
+                            return reject(
+                                {
+                                    code:404,
+                                    message: 'Kit Products not available.',
+                
+                
+                                }
+                            );
+                        }
+
+                        if (caller === 'crossSell') {
+                            return reject(
+                                {
+                                    code:404,
+                                    message: 'Cross-Sell Products not available.',
+                                }
+                            );
+                        }
+
+                        if (caller === 'setkit') {
+                            return reject(
+                                {
+                                    code: 404,
+                                    message: 'Set/Kit Products not available.',
+                                }
+                            );
+                        }
+
+                        if (caller === 'skuMapping') {
+                            return reject(
+                                {
+                                    code:404,
+                                    message: 'Sku Mapping Products not available.',
+                                }
+                            );
+                        }
+                    }
+
+                    return resolve(data);
+                })
+                .catch((error) => {
+                    if (caller === 'kit') {
+                        reject(
+                            {
+                                code: error.code || 403,
+                                message: `Kit-Error : ${error.message}` || 'Kit Products not available.',
+                            }
+                        );
+                    }
+
+                    if (caller === 'crossSell') {
+                        reject(
+                            {
+                                code: error.code || 403,
+                                message: `Cross-Sell-Error : ${error.message}` || 'Cross-Sell Products not available.', 
+                            }
+                        );
+                    }
+
+                    if (caller === 'setkit') {
+                        reject(
+                            {
+                                code:error.code || 403,
+                                message: `Set-Kit-Error : ${error.message}` || 'Set/Kit Products not available.',
+              
+              
+                            }
+                        );
+                    }
+
+                    if (caller === 'skuMapping') {
+                        reject(
+                            {
+                                code:error.code || 403,
+                                message: `Sku-Mapping-Error : ${error.message}` || 'Sku Mapping Products not available.',
+                            }
+                        );
+                    }
+                });
+        })   
+    }
+
+    getFeaturedProducts(collection: Array<object>|object = [], params = [], limit = 5) {
+        const refinements = collection["refinements"]?.available || [];
+        const brands = refinements.filter(refinement => refinement.name === 'Brand');
+        const brandList = brands[0]?.values || []   
+        const promises = [];
+        const options = {
+            timeout: TIMEOUTS.FEATURED_BRANDS,
+        };
+
+        const fn = () => new Promise((resolve, reject) => {
             let counter = 0;
-            productList.forEach((item) => {
-                const typeKey = item.text || '';
+            for (const item of brandList) {
+                const brand = item.text || '';
                 const requestParams = { ...params };
-                requestParams[filterKey] = typeKey;
-                requestParams.limit = 1;
-                if (typeKey !== '' && counter < limit) {
-                    promises.push(self.elsSearch(requestParams, options).catch(() => ({})));
+                requestParams["filters"] = { ...requestParams["filters"], brand: brand };
+                requestParams["limit"] = 1;
+                if (brand !== '' && counter < limit) {
+                    promises.push(this.elsSearch(requestParams, options));
                     counter += 1;
                 }
-            });
+            }
 
             const error = {
-                message: 'Popular Product Not Found',
+                message: 'Featured Brand Not Found',
                 code: 404,
                 status: 404,
             };
@@ -477,178 +632,19 @@ export default class Products extends ApiService implements ProductsInterface {
             Promise.all(promises)
                 .then((result) => {
                     if (result.length) {
-                        resolve(this.transformers.transformElsProductItems(
-                            result.filter(items => Object.keys(items).length !== 0),
-                        ));
+                        resolve(this.transformers._transformFeaturedBrands(result));
                     } else {
-                        reject({
-                            code: error.code || 403,
-                            message: error.message || 'Unable to process the request.',
-                        }
-                        );
+                        reject(error);
                     }
                 })
                 .catch((err) => {
-                    resolve(err);
+                    reject(err);
                 });
-        }
-    });
+        });
 
 
-    return data;
-}
-
-_elsGetMultipleProducts(productIds, vehicle, filterByVehicle, caller) {
-    if (!Array.isArray(productIds) || productIds.length === 0) {
-        return Promise.resolve(null);
+        return  fn;
     }
-
-    return  () => new Promise((resolve, reject) => {
-        const op = `?op=${operationKeys.ELS_GET_MULTIPLE_PRODUCTS}`;
-        const products = `&productIds=[${productIds.toString()}]`;
-        const vehicleData = Object.keys(vehicle).length === 0 ? '' : `&${this._getElsSearchQuery({ vehicle })}`;
-        const query = `${vehicleData}${filterByVehicle}`;
-
-        const url = `${this.elasticUrl}${urls.ELS_EPRODUCT}${op}${products}${query}`;
-
-        const options = {
-            headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
-            timeout: TIMEOUTS.KITS,
-        };
-
-        this.http.get(url, options)
-            .then((response) => {
-                const data = response.data?.data?.products || null;
-
-                if (!data) {
-                    if (caller === 'kit') {
-                        return reject(
-                            {
-                                code:404,
-                                message: 'Kit Products not available.',
-                
-                
-                            }
-                        );
-                    }
-
-                    if (caller === 'crossSell') {
-                        return reject(
-                            {
-                                code:404,
-                                message: 'Cross-Sell Products not available.',
-                            }
-                        );
-                    }
-
-                    if (caller === 'setkit') {
-                        return reject(
-                            {
-                                code: 404,
-                                message: 'Set/Kit Products not available.',
-                            }
-                        );
-                    }
-
-                    if (caller === 'skuMapping') {
-                        return reject(
-                            {
-                                code:404,
-                                message: 'Sku Mapping Products not available.',
-                            }
-                        );
-                    }
-                }
-
-                return resolve(data);
-            })
-            .catch((error) => {
-                if (caller === 'kit') {
-                    reject(
-                        {
-                            code: error.code || 403,
-                            message: `Kit-Error : ${error.message}` || 'Kit Products not available.',
-                        }
-                    );
-                }
-
-                if (caller === 'crossSell') {
-                    reject(
-                        {
-                            code: error.code || 403,
-                            message: `Cross-Sell-Error : ${error.message}` || 'Cross-Sell Products not available.', 
-                        }
-                    );
-                }
-
-                if (caller === 'setkit') {
-                    reject(
-                        {
-                            code:error.code || 403,
-                            message: `Set-Kit-Error : ${error.message}` || 'Set/Kit Products not available.',
-              
-              
-                        }
-                    );
-                }
-
-                if (caller === 'skuMapping') {
-                    reject(
-                        {
-                            code:error.code || 403,
-                            message: `Sku-Mapping-Error : ${error.message}` || 'Sku Mapping Products not available.',
-                        }
-                    );
-                }
-            });
-    })   
-}
-
-getFeaturedProducts(collection: any = [], params = [], limit = 5) {
-    const self = this;
-    const refinements = collection.refinements?.available || [];
-    const brands = refinements.filter(refinement => refinement.name === 'Brand');
-    const brandList = brands[0]?.values || []   
-    const promises = [];
-    const options = {
-        timeout: TIMEOUTS.FEATURED_BRANDS,
-    };
-
-    const fn = () => new Promise((resolve, reject) => {
-        let counter = 0;
-        for (const item of brandList) {
-            const brand = item.text || '';
-            const requestParams: any = { ...params };
-            requestParams.filters = { ...requestParams.filters, brand: brand };
-            requestParams.limit = 1;
-            if (brand !== '' && counter < limit) {
-                promises.push(self.elsSearch(requestParams, options));
-                counter += 1;
-            }
-        }
-
-        const error = {
-            message: 'Featured Brand Not Found',
-            code: 404,
-            status: 404,
-        };
-
-        Promise.all(promises)
-            .then((result) => {
-                if (result.length) {
-                    resolve(self.transformers._transformFeaturedBrands(result));
-                } else {
-                    reject(error);
-                }
-            })
-            .catch((err) => {
-                reject(err);
-            });
-    });
-
-
-    return  fn;
-}
 
 
 }
