@@ -7,122 +7,120 @@ import { StructuredDataError } from './errors/classes/api';
 import Logger from './core/Logger';
 
 import {
-  operationKeys,
-  urls,
-  turnto,
+    operationKeys,
+    urls,
+    turnto,
 } from './configs/services';
 
 
 export default class StructuredData extends ApiService {
-  siteProtocol: string;
-  data: any[];
+    siteProtocol: string;
 
-  /** @inheritdoc */
-  constructor() {
-    super();
+    /** @inheritdoc */
+    constructor() {
+        super();
 
-    this.siteProtocol = 'https://www.';
-    this.data = [];
-    this.http = this._getClient(TIMEOUTS.TURNTO);
-  }
+        this.siteProtocol = 'https://www.';
+        this.http = this._getClient(TIMEOUTS.TURNTO);
+    }
 
-  /**
+    /**
    * Generate the structured data based from the params submitted
    *
    * @param {Object} params
    *
    * @return {Array{Object}}
    */
-  generate(params) {
-    this.data = [];
-    if ('BreadcrumbList' in params
+    generate(params) {
+        const data= []
+        if ('BreadcrumbList' in params
       && (!_.isEmpty(params.BreadcrumbList) && !('error' in params.BreadcrumbList))) {
-      this.data.push(this._getBreadcrumbList(params.BreadcrumbList));
-    }
+            data.push(this._getBreadcrumbList(params.BreadcrumbList));
+        }
 
-    if ('WebPage' in params
+        if ('WebPage' in params
       && (!_.isEmpty(params.WebPage) && !('error' in params.WebPage))) {
-      this.data.push(this._getWebPage(params.WebPage));
-    }
+            data.push(this._getWebPage(params.WebPage));
+        }
 
-    if ('Organization' in params
+        if ('Organization' in params
       && (!_.isEmpty(params.Organization) && !('error' in params.Organization))) {
-      this.data.push(this._getOrganization(params.Organization));
-    }
+            data.push(this._getOrganization(params.Organization));
+        }
 
-    if ('Product' in params
+        if ('Product' in params
       && (!_.isEmpty(params.Product) && !('error' in params.Product))) {
-      const isSkuDetail = _.get(params, '_complete', false);
-      const ratings = _.get(params, '_ratings', []);
-      const title = _.get(params, '_meta.title', {});
-      this.data.push(this._getProduct(params.Product, ratings, title, isSkuDetail));
+            const isSkuDetail = _.get(params, '_complete', false);
+            const ratings = _.get(params, '_ratings', []);
+            const title = _.get(params, '_meta.title', {});
+            data.push(this._getProduct(params.Product, ratings, title, isSkuDetail));
+        }
+
+        return data;
     }
 
-    return this.data;
-  }
-
-  /**
+    /**
    * Get the Ratings of the products based from the Product ID's
    *
    * @param {Array} ids - Compose of Product Id's
    *
    * @return {Array{Object}}
    */
-  async getRatings(ids, uri = false) {
-    const fn = async () => {
-      try {
-        if (_.isEmpty(ids)) {
-          throw new StructuredDataError(
-            BAD_REQUEST,
-            'No ids passed in the request.',
-            {},
-            { ids, uri },
-          );
-        }
+    async getRatings(ids, uri = false) {
+        const fn = async () => {
+            try {
+                if (_.isEmpty(ids)) {
+                    throw new StructuredDataError(
+                        BAD_REQUEST,
+                        'No ids passed in the request.',
+                        {},
+                        { ids, uri },
+                    );
+                }
 
-        const res = await Promise.all(this._aggregateRatingCalls(ids))
-          .then(result => result);
+                const res = await Promise.all(this._aggregateRatingCalls(ids))
+                    .then(result => result);
 
-        return res && Object.values(res).map(result => result.data);
-      } catch (error) {
-        Logger.error(
-          new StructuredDataError(
-            error.code || EXPECTATION_FAILED,
-            error.message || 'Unable to process the request.',
-            {},
-            { ids, uri },
-          ),
-        );
+                return res && Object.values(res).map(result => result.data);
+            } catch (error) {
+                Logger.error(
+                    new StructuredDataError(
+                        error.code || EXPECTATION_FAILED,
+                        error.message || 'Unable to process the request.',
+                        {},
+                        { ids, uri },
+                    ),
+                );
 
-        return null;
-      }
-    };
+                return null;
+            }
+        };
 
-    const ratings = await fn();
+        const ratings = await fn();
 
-    return ratings;
-  }
+        return ratings;
+    }
 
-  /**
+    /**
    * Aggregate Rating Service calls.
    *
    * @param {Array} ids
    *
    * @return {Array}
    */
-  _aggregateRatingCalls(ids) {
-    const promises = [];
-    const url = `${turnto.URL}${urls.RATINGS}`;
-    // Retrieve ID per batch of 20
-    do {
-      const promise = this._getRequestPromise(ids, url);
-      promises.push(promise);
-    } while (ids.length > 0);
+    _aggregateRatingCalls(ids) {
+        const promises = [];
+        const url = `${turnto.URL}${urls.RATINGS}`;
+        // Retrieve ID per batch of 20
+        do {
+            const promise = this._getRequestPromise(ids, url);
+            promises.push(promise);
+        } while (ids.length > 0);
 
-    return promises;
-  }
+        return promises;
+    }
 
-  /**
+    /**
    * Instantiate a Promise for the turnto api request
    *
    * @param {Array} ids
@@ -130,109 +128,109 @@ export default class StructuredData extends ApiService {
    *
    * @return {Promise{Object}}
    */
-  _getRequestPromise(ids, url) {
-    const newIds = ids.splice(0, 20); // Get the first 20 item in the array
-    const query = queryString.stringify({
-      sku: newIds.join(','),
-      locale: 'en_US',
-    }, { encode: false });
+    _getRequestPromise(ids, url) {
+        const newIds = ids.splice(0, 20); // Get the first 20 item in the array
+        const query = queryString.stringify({
+            sku: newIds.join(','),
+            locale: 'en_US',
+        }, { encode: false });
 
-    const options = {
-      headers: {
-        Authorization: `Bearer ${turnto.KEY}`,
-      },
-    };
+        const options = {
+            headers: {
+                Authorization: `Bearer ${turnto.KEY}`,
+            },
+        };
 
-    return this.http.get(`${url}?${query}`, options);
-  }
+        return this.http.get(`${url}?${query}`, options);
+    }
 
-  /**
+    /**
    * Get the webpage Structured Data
    *
    * @param {Object} params
    *
    * @return {Object}
    */
-  _getWebPage(params) {
-    return {
-      WebPage: {
-        '@type': 'WebPage',
-        name: _.get(params, 'header'),
-      },
-    };
-  }
+    _getWebPage(params) {
+        return {
+            WebPage: {
+                '@type': 'WebPage',
+                name: _.get(params, 'header'),
+            },
+        };
+    }
 
-  /**
+    /**
    * Get the Breadcrumb Structured Data
    *
    * @param {Array} params - Compose of Product Id's
    *
    * @return {Object}
    */
-  _getBreadcrumbList(params) {
-    if (params === undefined) {
-      return {
-        '@context': 'https://schema.org/',
-        '@type': 'BreadcrumbList',
-      };
-    }
+    _getBreadcrumbList(params) {
+        if (params === undefined) {
+            return {
+                '@context': 'https://schema.org/',
+                '@type': 'BreadcrumbList',
+            };
+        }
 
-    const itemList = [];
-    let count = 1;
+        const itemList = [];
+        let count = 1;
 
-    _.forEach(params, (item) => {
-      itemList.push({
-        position: count,
-        '@type': 'ListItem',
-        name: item.text,
-        item: this.siteProtocol
+        _.forEach(params, (item) => {
+            itemList.push({
+                position: count,
+                '@type': 'ListItem',
+                name: item.text,
+                item: this.siteProtocol
           + this.getDomain(operationKeys.GET_TURNTO_RATING)
           + (item.value ? item.value : ''),
-      });
+            });
 
-      count += 1;
-    });
+            count += 1;
+        });
 
-    return {
-      '@context': 'https://schema.org/',
-      '@type': 'BreadcrumbList',
-      itemListElement: itemList,
-    };
-  }
+        return {
+            '@context': 'https://schema.org/',
+            '@type': 'BreadcrumbList',
+            itemListElement: itemList,
+        };
+    }
 
-  /**
+    /**
    * Retrieve the Organization Structured data from the Meta Parameter in Strapi Widget
    *
    * @param {Array} params
    *
    * @return {Object}
    */
-  _getOrganization(params) {
-    let details = {};
+    _getOrganization(params) {
+        let details = {};
 
-    _.forEach(params, (item) => {
-      if (item.name === 'Category') {
-        const structuredData = _.get(item, 'apiDetails.props.structuredData');
-        if (_.isArray(structuredData) && !_.isEmpty(structuredData)) {
-          // Add each structuredData item as a separate property of the details object
-          _.forEach(structuredData, (dataItem, index) => {
-            // Using index to create unique keys for each item
-            details[`structuredData_${index}`] = dataItem;
-          });
-        }
-        // Merge jsonld into the details object (outside the structuredData loop)
-        details = _.merge(details, item.apiDetails.props.jsonld);
+        _.forEach(params, (item) => {
+            if (item.name === 'Category') {
+                const structuredData = _.get(item, 'apiDetails.props.structuredData');
+                if (_.isArray(structuredData) && !_.isEmpty(structuredData)) {
+                    // Add each structuredData item as a separate property of the details object
+                    _.forEach(structuredData, (dataItem, index) => {
+                        // Using index to create unique keys for each item
+                        details[`structuredData_${index}`] = dataItem;
+                    });
+                }
+                // Merge jsonld into the details object (outside the structuredData loop)
+                details = _.merge(details, item.apiDetails.props.jsonld);
 
-        return false;
-      }
+                return false;
+            }
 
-      return true;
-    });
+            return true;
+        });
 
-    return details;
-  }
+        return details;
+    }
 
-  /**
+    /**
    * Get the Product Node Structured Data
    *
    * @param {Array} params
@@ -241,39 +239,39 @@ export default class StructuredData extends ApiService {
    *
    * @return {Array{Object}}
    */
-  _getProduct(param, ratings, title, isSku = false) {
-    if (param === undefined) {
-      return {
-        '@context': 'https://schema.org',
-        '@type': 'Product',
-      };
+    _getProduct(param, ratings, title, isSku = false) {
+        if (param === undefined) {
+            return {
+                '@context': 'https://schema.org',
+                '@type': 'Product',
+            };
+        }
+
+        const result = {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: (isSku ? _.get(param, 'skuTitle', title) : title),
+            offers: (isSku ? this._getSkuOffer(param) : this._getOffers(param)),
+        };
+
+        const aggregateRate = this._getAggregateRating(ratings, isSku);
+
+        if (!_.isEmpty(aggregateRate)) {
+            result["aggregateRating"] = aggregateRate;
+        }
+
+        if (isSku) {
+            result["image"] = _.get(param, 'productImageUrl');
+            result["brand"] = _.get(param, 'brand');
+            result["sku"] = _.get(param, 'sku');
+            result["mpn"] = _.get(param, 'sku');
+            result["name"] = (isSku ? title : _.get(param, 'skuTitle', title));
+        }
+
+        return result;
     }
 
-    const result = {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: (isSku ? _.get(param, 'skuTitle', title) : title),
-      offers: (isSku ? this._getSkuOffer(param) : this._getOffers(param)),
-    };
-
-    const aggregateRate = this._getAggregateRating(ratings, isSku);
-
-    if (!_.isEmpty(aggregateRate)) {
-      result["aggregateRating"] = aggregateRate;
-    }
-
-    if (isSku) {
-      result["image"] = _.get(param, 'productImageUrl');
-      result["brand"] = _.get(param, 'brand');
-      result["sku"] = _.get(param, 'sku');
-      result["mpn"] = _.get(param, 'sku');
-      result["name"] = (isSku ? title : _.get(param, 'skuTitle', title));
-    }
-
-    return result;
-  }
-
-  /**
+    /**
    * Get the AggregateRating Node Structured Data
    *
    * @param {Array} ratings
@@ -281,97 +279,97 @@ export default class StructuredData extends ApiService {
    *
    * @return {Array{Object}}
    */
-  _getAggregateRating(ratings, isSku = false) {
-    let bestRating = 0;
-    let worstRating = 5;
-    let ratingCount = 0;
-    let ratingValue = 0;
-    let count = 0;
-    const result = {};
+    _getAggregateRating(ratings, isSku = false) {
+        let bestRating = 0;
+        let worstRating = 5;
+        let ratingCount = 0;
+        let ratingValue = 0;
+        let count = 0;
+        const result = {};
 
-    _.forEach(ratings, (rating) => {
-      _.forEach(rating, (product) => {
-        if (product.reviews === 0) {
-          return true;
+        _.forEach(ratings, (rating) => {
+            _.forEach(rating, (product) => {
+                if (product.reviews === 0) {
+                    return true;
+                }
+
+                if (product.averageRating > bestRating) {
+                    bestRating = product.averageRating;
+                }
+
+                if (product.averageRating <= worstRating) {
+                    worstRating = product.averageRating;
+                }
+
+                count += 1;
+                ratingValue += product.averageRating;
+                ratingCount += product.reviews;
+
+                return true;
+            });
+        });
+
+        if (ratingCount === 0) {
+            return {};
         }
 
-        if (product.averageRating > bestRating) {
-          bestRating = product.averageRating;
+        result["ratingValue"] = (count === 0) ? 0 : Math.round((ratingValue / count) * 100) / 100;
+        result["bestRating"] = bestRating;
+        result["ratingCount"] = ratingCount;
+
+        if (isSku) {
+            result['@type'] = 'AggregateRating';
+            result["worstRating"] = worstRating;
         }
 
-        if (product.averageRating <= worstRating) {
-          worstRating = product.averageRating;
-        }
-
-        count += 1;
-        ratingValue += product.averageRating;
-        ratingCount += product.reviews;
-
-        return true;
-      });
-    });
-
-    if (ratingCount === 0) {
-      return {};
+        return result;
     }
 
-    result["ratingValue"] = (count === 0) ? 0 : Math.round((ratingValue / count) * 100) / 100;
-    result["bestRating"] = bestRating;
-    result["ratingCount"] = ratingCount;
-
-    if (isSku) {
-      result['@type'] = 'AggregateRating';
-      result["worstRating"] = worstRating;
-    }
-
-    return result;
-  }
-
-  /**
+    /**
    * Get the Offer Node Structured Data
    *
    * @param {Array} param
    *
    * @return {Array{Object}}
    */
-  _getOffers(param) {
-    const result = {
-      priceCurrency: 'USD',
-      availability: 'http://schema.org/InStock',
-    };
+    _getOffers(param) {
+        const result = {
+            priceCurrency: 'USD',
+            availability: 'http://schema.org/InStock',
+        };
 
-    const prices = [];
+        const prices = [];
 
-    _.forEach(param, (product) => {
-      const price = parseFloat(product.pricing.regularPrice);
-      prices.push(price);
-    });
+        _.forEach(param, (product) => {
+            const price = parseFloat(product.pricing.regularPrice);
+            prices.push(price);
+        });
 
-    result['@type'] = 'AggregateOffer';
-    result["lowPrice"] = Math.min(...prices);
-    result["highPrice"] = Math.max(...prices);
+        result['@type'] = 'AggregateOffer';
+        result["lowPrice"] = Math.min(...prices);
+        result["highPrice"] = Math.max(...prices);
 
-    return result;
-  }
+        return result;
+    }
 
-  /**
+    /**
    * Get the Offer Node for SKU Detail Structured Data
    *
    * @param {Array} param
    *
    * @return {Array{Object}}
    */
-  _getSkuOffer(param) {
-    const result = {
-      priceCurrency: 'USD',
-      availability: 'http://schema.org/InStock',
-    };
+    _getSkuOffer(param) {
+        const result = {
+            priceCurrency: 'USD',
+            availability: 'http://schema.org/InStock',
+        };
 
-    result['@type'] = 'Offer';
-    result["url"] = this.siteProtocol + this.getDomain(operationKeys.GET_TURNTO_RATING)
+        result['@type'] = 'Offer';
+        result["url"] = this.siteProtocol + this.getDomain(operationKeys.GET_TURNTO_RATING)
       + param.productUri;
-    result["price"] = _.get(param, 'pricing.regularPrice');
+        result["price"] = _.get(param, 'pricing.regularPrice');
 
-    return result;
-  }
+        return result;
+    }
 }

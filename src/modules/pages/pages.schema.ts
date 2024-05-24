@@ -128,6 +128,8 @@ const PagesSchema = {
                         // relatedParts:{type:'array'},
                         videos: { type: 'array' },
                         widgets: { type: 'array' },
+                        categories:{ type: 'array' },
+                        categoryParts:{ type: 'array' },
                         years: { type: 'array' },
                         structuredData:{type:'array'},
                         reviews: { type: 'array' },

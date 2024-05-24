@@ -24,7 +24,7 @@ export default class Vehicle extends ApiService implements VehicleInterface {
         this.http = this._getClient(`${TIMEOUTS.CATALOG_2}`);
     }
 
-      elsYears() {
+    elsYears() {
         const fn = async(): Promise<string[]> => new Promise((resolve, reject) => {
             try {
                 const request = {
@@ -32,7 +32,7 @@ export default class Vehicle extends ApiService implements VehicleInterface {
                         op: AllowedOpKeys.getYears
                     }
                 }
-               vehicleHandler(request as YearsQuery)
+                vehicleHandler(request as YearsQuery)
                     .then(result => {
                         const years = (result._payload.result['getYears'].value as string).split("|")
                         return resolve(years)
@@ -47,27 +47,27 @@ export default class Vehicle extends ApiService implements VehicleInterface {
     }
 
     elsPageYears(){
-            const fn = () => new Promise((resolve, reject) => {
-                try {
-                    const query = this._yearsQuery();
+        const fn = () => new Promise((resolve, reject) => {
+            try {
+                const query = this._yearsQuery();
     
-                    this._getELS(this.elasticUrl, urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformers, 'elsYears'))
-                        .then(result => resolve(result))
-                        .catch(error => reject(error));
-                } catch (error) {
-                    reject(error);
-                }
-            });
+                this._getELS(this.elasticUrl, urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformers, 'elsYears'))
+                    .then(result => resolve(result))
+                    .catch(error => reject(error));
+            } catch (error) {
+                reject(error);
+            }
+        });
     
-            return fn();
-        }
+        return fn();
+    }
       
     getElasticShopByPageType(data) {
         return new Promise((resolve, reject) => {
             const { year, make, model } = data;
             let pageType = 'year_make_model';
             let method = 'getElasticShopByParts';
-            let options:any = {
+            let options:object = {
                 year,
                 make,
                 model,

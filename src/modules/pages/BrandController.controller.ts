@@ -126,7 +126,7 @@ export default class BrandController extends BaseController {
                         products.items[idx].pricing = updatedPricing;
                     });
 
-                    const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'), 'pricing.regularPrice');
+                    const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'));
                     products['lowestPrice'] = updatedLowestPrice;
                 }
 
@@ -256,8 +256,8 @@ export default class BrandController extends BaseController {
         const brandKey = this._get(attributes, 'brand.brand') || '';
         const yearPromise = vehicles.elsPageYears();
         const popularProducts = blog ? productSearchPromise
-            .then(productList => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
-                pageType,query.uri)).catch(compositeErrorHandler) : undefined;
+            .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
+                pageType)).catch(compositeErrorHandler) : undefined;
         const relatedDataParams = {
             brand: encodeURIComponent(attributes.brand.brand_name),
         };
@@ -324,5 +324,5 @@ export default class BrandController extends BaseController {
         }
   
         return result !== undefined ? result : defaultValue;
-    };
+    }
 }

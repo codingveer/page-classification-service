@@ -6,64 +6,64 @@ import StrapiWidget from '../StrapiWidget';
 
 export default class CheckoutTasks extends CommonTasks {
  
-  constructor(fields, params) {
-    super(fields, params);
+    constructor(fields, params) {
+        super(fields, params);
 
-    this.srvcs = {
-      strapi: new StrapiWidget(),
-      meta: new Meta(),
-      featureConfig: new FeatureConfig(),
-    };
+        this.srvcs = {
+            strapi: new StrapiWidget(),
+            meta: new Meta(),
+            featureConfig: new FeatureConfig(),
+        };
 
-    this.map = {
-      widgets: 'widgets',
-      meta: 'meta',
-      pageType: 'pageType',
-      featureConfig: 'featureConfig',
-    };
-  }
-
-  widgets() {
-    const {
-      domain,
-      pageType,
-      widgets,
-    } = this.params;
-
-    if (widgets) {
-      return Promise.resolve(widgets);
+        this.map = {
+            widgets: 'widgets',
+            meta: 'meta',
+            pageType: 'pageType',
+            featureConfig: 'featureConfig',
+        };
     }
 
-    const strapi = this.srvcs.strapi.setDomain(domain);
+    widgets() {
+        const {
+            domain,
+            pageType,
+            widgets,
+        } = this.params;
 
-    return strapi.getByPage(pageType)
-      .then((result:any) => {
-        const trimmed = result.map((widget) => {
-          unset(widget, 'aboveFold');
-          unset(widget, 'apiDetails.fields');
+        if (widgets) {
+            return Promise.resolve(widgets);
+        }
 
-          return widget;
-        });
+        const strapi = this.srvcs.strapi.setDomain(domain);
 
-        return trimmed;
-      });
-  }
+        return strapi.getByPage(pageType)
+            .then((result:[]) => {
+                const trimmed = result.map((widget) => {
+                    unset(widget, 'aboveFold');
+                    unset(widget, 'apiDetails.fields');
 
-  meta() {
-    const { domain } = this.params;
-    const meta = this.srvcs.meta.setDomain(domain);
+                    return widget;
+                });
 
-    return meta.getByPage('checkout');
-  }
+                return trimmed;
+            });
+    }
 
-  pageType() {
-    return Promise.resolve(this.params.pageType);
-  }
+    meta() {
+        const { domain } = this.params;
+        const meta = this.srvcs.meta.setDomain(domain);
 
-  featureConfig() {
-    const { domain } = this.params;
-    const features = this.srvcs.featureConfig.setDomain(domain);
+        return meta.getByPage('checkout');
+    }
 
-    return features.get();
-  }
+    pageType() {
+        return Promise.resolve(this.params.pageType);
+    }
+
+    featureConfig() {
+        const { domain } = this.params;
+        const features = this.srvcs.featureConfig.setDomain(domain);
+
+        return features.get();
+    }
 }

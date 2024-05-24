@@ -132,7 +132,7 @@ export default class Meta extends ApiService implements MetaInterface {
         };
     }
 
-    transformTitle(metaTitle = '', page: any = {}, lowestPrice: any = '', currency = '$') {
+    transformTitle(metaTitle = '', page: {attributes?} = {}, lowestPrice: number = 0, currency = '$') {
         const partName = page.attributes?.part?.part_name ?? '';
         let formattedTitle = metaTitle;
 

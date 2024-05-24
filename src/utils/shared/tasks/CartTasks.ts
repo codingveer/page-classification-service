@@ -5,55 +5,55 @@ import StrapiWidget from '../StrapiWidget';
 
 export default class CartTasks extends CommonTasks {
   
-  constructor(fields, params) {
-    super(fields, params);
+    constructor(fields, params) {
+        super(fields, params);
 
-    this.srvcs = {
-      strapi: new StrapiWidget(),
-      meta: new Meta(),
-    };
+        this.srvcs = {
+            strapi: new StrapiWidget(),
+            meta: new Meta(),
+        };
 
-    this.map = {
-      widgets: 'widgets',
-      meta: 'meta',
-      pageType: 'pageType',
-    };
-  }
-
-  widgets() {
-    const {
-      domain,
-      pageType,
-      widgets,
-    } = this.params;
-
-    if (widgets) {
-      return Promise.resolve(widgets);
+        this.map = {
+            widgets: 'widgets',
+            meta: 'meta',
+            pageType: 'pageType',
+        };
     }
 
-    const strapi = this.srvcs.strapi.setDomain(domain);
+    widgets() {
+        const {
+            domain,
+            pageType,
+            widgets,
+        } = this.params;
 
-    return strapi.getByPage(pageType)
-      .then((result:any) => {
-        const trimmed = result.map((widget) => {
-          unset(widget, 'aboveFold');
-          unset(widget, 'apiDetails.fields');
+        if (widgets) {
+            return Promise.resolve(widgets);
+        }
 
-          return widget;
-        });
+        const strapi = this.srvcs.strapi.setDomain(domain);
 
-        return trimmed;
-      });
-  }
+        return strapi.getByPage(pageType)
+            .then((result:[]) => {
+                const trimmed = result.map((widget) => {
+                    unset(widget, 'aboveFold');
+                    unset(widget, 'apiDetails.fields');
 
-  meta() {
-    const { domain } = this.params;
-    const meta = this.srvcs.meta.setDomain(domain);
+                    return widget;
+                });
 
-    return meta.getByPage('basket');
-  }
+                return trimmed;
+            });
+    }
 
-  pageType() {
-    return Promise.resolve(this.params.pageType);
-  }
+    meta() {
+        const { domain } = this.params;
+        const meta = this.srvcs.meta.setDomain(domain);
+
+        return meta.getByPage('basket');
+    }
+
+    pageType() {
+        return Promise.resolve(this.params.pageType);
+    }
 }
