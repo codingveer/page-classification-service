@@ -1,10 +1,10 @@
 import { EXPECTATION_FAILED } from 'http-status-codes';
-import _ from 'lodash' 
+import _ from 'lodash'
 import TIMEOUTS from '../shared/configs/timeouts';
 import BlogTransformer from './transformers/BlogTransformer';
 import ApiService from './ApiService';
 import { template as TEMPLATES, killSwitch as KILLSWITCH, config } from '../shared/configs/services/blog';
-import BlogsError  from '../shared/errors/classes/api/BlogsError';
+import BlogsError from '../shared/errors/classes/api/BlogsError';
 
 export default class Blog extends ApiService {
     transformer: BlogTransformer;
@@ -74,7 +74,7 @@ export default class Blog extends ApiService {
         }
 
         const fn = () => new Promise((resolve, reject) => {
-            const url = `${this.baseUrl}/wp/v2/posts?per_page=${numberOfPosts}&${options.join( '&')}`;
+            const url = `${this.baseUrl}/wp/v2/posts?per_page=${numberOfPosts}&${options.join('&')}`;
             this.http.get(url)
                 .then(posts => resolve(
                     this.transformer
@@ -91,7 +91,7 @@ export default class Blog extends ApiService {
                 ));
         });
         return fn()
-    
+
     }
 
     /**
@@ -113,7 +113,7 @@ export default class Blog extends ApiService {
     extractTemplate(templates = []) {
         const extractedTemplate = [];
         templates.forEach((template) => {
-            const item = template.indexOf(this.exclude) === -1 ? template.split( '_') : [template];
+            const item = template.indexOf(this.exclude) === -1 ? template.split('_') : [template];
             extractedTemplate.push(item);
         });
 
@@ -128,7 +128,7 @@ export default class Blog extends ApiService {
    */
     createWordPressTags(templates = [], context = {}) {
         const tags = [];
-        templates.forEach( (template) => {
+        templates.forEach((template) => {
             tags.push(this.tagItem(template, context));
         });
 
@@ -147,7 +147,7 @@ export default class Blog extends ApiService {
             items.push(this._get(context, pageType));
         });
 
-        return items.join( '-');
+        return items.join('-');
     }
 
     /**
@@ -156,7 +156,7 @@ export default class Blog extends ApiService {
    * @returns {Promise<*>}
    */
     getTagsIds(tags = []) {
-        const tagList = tags.join( ',');
+        const tagList = tags.join(',');
 
         const fn = () => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}/wp/v2/tags?slug=${tagList}`;
@@ -183,7 +183,7 @@ export default class Blog extends ApiService {
    * @param pageType
    * @returns {Promise<*>}
    */
-    async getPostViaTags(tags:object = [], pageType = '', limit = 3) {
+    async getPostViaTags(tags: object = [], pageType = '', limit = 3) {
         const key = pageType.toUpperCase();
         const isEnabled = this._get(KILLSWITCH, key, false);
 
@@ -193,50 +193,50 @@ export default class Blog extends ApiService {
 
         const fn = () => {
             return new Promise((resolve) => {
-              let postCollection:any = [];
-              const template = this.setTemplate(pageType);
-              const templateCollection = this.extractTemplate(template);
-              const wordPressTags = this.createWordPressTags(templateCollection, tags);
-              let tagCollection:any = [];
-              let posts = [];
-           
-              const processTagsAndPosts = async () => {
-                try {
-                  if (_.indexOf(this.exclude, pageType) === -1) {
-                    tagCollection = await this.getTagsIds(wordPressTags);
-                  } else {
-                    const categoryTags = this.transformer.categoryTags(wordPressTags);
-                    tagCollection = await this.getTagsIds(categoryTags);
-                  }
-           
-                  this.pageType = pageType;
-           
-                  if (tagCollection.length !== 0) {
-                    postCollection = await this.getPosts(limit, tagCollection);
-                  }
-           
-                  posts = this.transformer.mapTagAttributesToPosts(
-                    postCollection,
-                    tagCollection,
-                    wordPressTags
-                  );
-                } finally {
-                  resolve(this.transformer.sortByTemplateIndex(posts));
-                }
-              };
-           
-              processTagsAndPosts();
+                let postCollection: unknown | unknown[] = [];
+                const template = this.setTemplate(pageType);
+                const templateCollection = this.extractTemplate(template);
+                const wordPressTags = this.createWordPressTags(templateCollection, tags);
+                let tagCollection: unknown | unknown[] = [];
+                let posts = [];
+
+                const processTagsAndPosts = async () => {
+                    try {
+                        if (_.indexOf(this.exclude, pageType) === -1) {
+                            tagCollection = await this.getTagsIds(wordPressTags);
+                        } else {
+                            const categoryTags = this.transformer.categoryTags(wordPressTags);
+                            tagCollection = await this.getTagsIds(categoryTags);
+                        }
+
+                        this.pageType = pageType;
+
+                        if ((tagCollection as unknown[]).length !== 0) {
+                            postCollection = await this.getPosts(limit, (tagCollection as unknown[]));
+                        }
+
+                        posts = this.transformer.mapTagAttributesToPosts(
+                            postCollection as unknown[],
+                            tagCollection,
+                            wordPressTags
+                        );
+                    } finally {
+                        resolve(this.transformer.sortByTemplateIndex(posts));
+                    }
+                };
+
+                processTagsAndPosts();
             });
-          };
+        };
 
         return fn()
-  
+
     }
 
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -244,7 +244,7 @@ export default class Blog extends ApiService {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

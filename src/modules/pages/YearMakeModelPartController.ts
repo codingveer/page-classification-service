@@ -102,20 +102,20 @@ export default class YearMakeModelPartController extends BaseController {
                 contents,
                 questions,
             ]) => {
-                let featuredBrandsList:Array<object>=[];
+                let featuredBrandsList: Array<object> = [];
                 if (Array.isArray(featuredBrands)) {
                     featuredBrandsList = featuredBrands;
                 } else if ((typeof products === 'object') && ('items' in products) && products['items']) {
                     featuredBrandsList.push(products['items'][0]);
                 }
                 if (products && products['items'] && realtimePrice) {
-                    products['items'].forEach( (product, idx) => {
+                    products['items'].forEach((product, idx) => {
                         const id = this._get(product, 'id');
                         const pricing = this._get(product, 'pricing');
                         const newPricing = this._get(realtimePrice, id, {});
                         const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-                        products.items[idx].pricing= updatedPricing;
+                        products.items[idx].pricing = updatedPricing;
                     });
 
                     _.each(featuredBrands, (featuredProduct, idx) => {
@@ -124,11 +124,11 @@ export default class YearMakeModelPartController extends BaseController {
                         const newPricing = this._get(realtimePrice, id, {});
                         const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-                        featuredBrands[idx].pricing= updatedPricing;
+                        featuredBrands[idx].pricing = updatedPricing;
                     });
 
                     const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'));
-                    products['lowestPrice']= updatedLowestPrice;
+                    products['lowestPrice'] = updatedLowestPrice;
                 }
 
 
@@ -172,7 +172,7 @@ export default class YearMakeModelPartController extends BaseController {
             const lowestPrice = this._get(result, 'products.lowestPrice', 0);
             result.meta.title = this.meta.transformTitle(metaTitle, page, lowestPrice);
         }
-        result['attributes']= this._get(page, 'attributes');
+        result['attributes'] = this._get(page, 'attributes');
 
         delete result['ratings'];
         result["structuredData"] = structuredData;
@@ -181,7 +181,7 @@ export default class YearMakeModelPartController extends BaseController {
         const minProduct = this._get(result, 'products.resultCount', 0) < 3;
 
         if (minYear || minProduct || result.products.allUniversal || !(PrunedMakes.includes(make))) {
-            result['canonicalUri']= '';
+            result['canonicalUri'] = '';
             result.meta.tags.push(this.meta.noIndexNoFollow());
         }
 
@@ -203,7 +203,7 @@ export default class YearMakeModelPartController extends BaseController {
         const pageType = this._get(page, 'page_type');
 
         const vehicles = this.vehicles.setDomain(domain);
-        const pageAttributes = {...{}, ...attributes};
+        const pageAttributes = { ...{}, ...attributes };
         const widgets = this.widgets.setDomain(domain);
         const breadCrumb = this.breadCrumb.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
@@ -242,7 +242,7 @@ export default class YearMakeModelPartController extends BaseController {
         let pids = [];
 
         const featuredBrandsPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 pids = this._get(productList, 'productIds', []);
 
                 if (!('productIds' in productList) || !this.featuredBrandsEnabled) {
@@ -254,10 +254,10 @@ export default class YearMakeModelPartController extends BaseController {
             });
 
         const rtpiPromise = featuredBrandsPromise
-            .then((featuredProducts:any) => {
-                featuredProducts.map( (product) => {
+            .then((featuredProducts: unknown) => {
+                (featuredProducts as Products[]).map((product) => {
                     const pid = this._get(product, 'id');
-                    pids = pids.concat( pid);
+                    pids = pids.concat(pid);
                 });
 
                 return products.getUpdatedPrices(Array.from(new Set(pids)), domain);
@@ -269,8 +269,8 @@ export default class YearMakeModelPartController extends BaseController {
             });
 
         const ratingPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
-                if (!( 'productIds' in productList)) {
+            .then((productList: { productIds: [] }) => {
+                if (!('productIds' in productList)) {
                     return null;
                 }
 
@@ -280,12 +280,12 @@ export default class YearMakeModelPartController extends BaseController {
             });
 
         const reviewPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
 
                 if (!productList
-          || (Array.isArray(productIds) && productIds.length < 1)
-          || params.year < this.minYear) {
+                    || (Array.isArray(productIds) && productIds.length < 1)
+                    || params.year < this.minYear) {
                     return null;
                 }
 
@@ -312,7 +312,7 @@ export default class YearMakeModelPartController extends BaseController {
         const contentPromise = content.getArticles(query.uri, pageType, attributes)
             .catch(error => content._emptyArticle(contentParams, error));
         const relatedPartsPromise = blog
-            ? productSearchPromise.then((productList:{productIds:[],items?}) => {
+            ? productSearchPromise.then((productList: { productIds: [], items?}) => {
                 const { items } = productList;
                 if (!productList || (Array.isArray(items) && items.length < 1)) {
                     return null;
@@ -337,7 +337,7 @@ export default class YearMakeModelPartController extends BaseController {
             : undefined;
 
         const customerQuestions = blog ? productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
                     return null;
@@ -372,7 +372,7 @@ export default class YearMakeModelPartController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -380,7 +380,7 @@ export default class YearMakeModelPartController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

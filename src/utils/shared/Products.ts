@@ -6,9 +6,9 @@ import { FastifyRequest } from 'fastify';
 import { ItemResponse, Product } from '../../modules/search/search.type';
 import { UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
 import queryString from 'qs';
-import ApiError  from './apiErrors';
+import ApiError from './apiErrors';
 import urls from './urls';
-import operationKeys  from './operationalKeys';
+import operationKeys from './operationalKeys';
 import {
     VEHICLE_PARAMS,
     FILTER_PARAMS,
@@ -20,12 +20,12 @@ import { cloudinaryConfig } from './pdp';
 import TIMEOUTS from './timeouts';
 import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
-import {  seoEncode } from './seoEncode';
-import {encode,decode }from '../shared/core/helpers'
+import { seoEncode } from './seoEncode';
+import { encode, decode } from '../shared/core/helpers'
 
-export interface ProductsInterface extends ApiService  {
-    
-    productDiscoverySearch(request: FastifyRequest): Promise<Product>; 
+export interface ProductsInterface extends ApiService {
+
+    productDiscoverySearch(request: FastifyRequest): Promise<Product>;
     getLowestPrice(products: ItemResponse[]): number;
     getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
@@ -54,7 +54,7 @@ export default class Products extends ApiService implements ProductsInterface {
             const sortOrder = SORT_PARAMS[queryParams?.sort ?? 'best-match'];
 
             this._elsSearchRequest(queryParams, options)
-                .then((result: {items?}) => {
+                .then((result: { items?}) => {
                     if (result.items === undefined) {
                         const error = {
                             message: 'Product Not Found',
@@ -81,7 +81,7 @@ export default class Products extends ApiService implements ProductsInterface {
     elsDetails(queryParams, isPla = false) {
         return new Promise((resolve, reject) => {
             this._elsDetailsRequest(queryParams)
-                .then((details: {pricing?}) => {
+                .then((details: { pricing?}) => {
                     const transformed = this.transformers.transformElsProductDetails(
                         details,
                         isPla,
@@ -183,7 +183,7 @@ export default class Products extends ApiService implements ProductsInterface {
             });
     }
 
-  
+
 
     /**
    * Search request promise with elastic search.
@@ -192,7 +192,7 @@ export default class Products extends ApiService implements ProductsInterface {
    *
    * @returns {Promise<Object>}
    */
-    _elsSearchRequest(queryParams, opt: {timeout?} = {}) {
+    _elsSearchRequest(queryParams, opt: { timeout?} = {}) {
         return new Promise((resolve, reject) => {
             const url = `https://api-cp-uat4.carparts-stag.io${urls.ELS_ESEARCH}`;
             const query = this._getElsSearchQuery(queryParams);
@@ -223,8 +223,8 @@ export default class Products extends ApiService implements ProductsInterface {
     _getElsSearchQuery(params) {
         const vehicles = {};
         const refinements = {};
-        const paramResults: {refinements?,itemsperpage?,currentpage?,isSeo?,parts?,domain?} = { itemsperpage: 15, currentpage: 1 };
-        paramResults['q']=''
+        const paramResults: { refinements?, itemsperpage?, currentpage?, isSeo?, parts?, domain?} = { itemsperpage: 15, currentpage: 1 };
+        paramResults['q'] = ''
         Object.entries(params).forEach(([key, value]: [string, string]) => {
             switch (key) {
                 case 'q':
@@ -233,24 +233,24 @@ export default class Products extends ApiService implements ProductsInterface {
                 case 'vehicle':
                     Object.entries(value).forEach(([vehKey, vehVal]) => {
                         vehicles[ELS_VEHICLE_PARAMS[vehKey]] = vehVal
-                        if(!value.hasOwnProperty('submodel') && !value.hasOwnProperty('liter') && !value.hasOwnProperty('cylinders') )
+                        if (!value?.['submodel'] && !value?.['liter'] && !value?.['cylinders'])
                             paramResults['q'] += value[vehKey].toString() + ' '; // Append space after each value
-                        
+
                     });
                     paramResults[key] = vehicles;
-                   
+
                     break;
                 case 'filters':
-                    Object.entries(value).forEach(([filterKey, filterVal]: [string,string]) => {
+                    Object.entries(value).forEach(([filterKey, filterVal]: [string, string]) => {
                         if (filterKey !== 'universal') {
                             refinements[filterKey] = decode(filterVal);
                         }
-                        if ((filterKey==='part' || filterKey ==='brand')&&value.hasOwnProperty(filterKey)) {
-                                    paramResults['q'] += value[filterKey].toString() + ' '; // Append space after each value
-                                }
+                        if ((filterKey === 'part' || filterKey === 'brand') && value?.[filterKey]) {
+                            paramResults['q'] += value[filterKey].toString() + ' '; // Append space after each value
+                        }
                     });
                     paramResults.refinements = refinements;
-                    
+
                     break;
                 case 'refinements':
                     Object.assign(refinements, value);
@@ -277,8 +277,8 @@ export default class Products extends ApiService implements ProductsInterface {
                 default:
             }
         });
-    
-        paramResults['q']= paramResults['q']!==''?encode(paramResults['q'].trim()):undefined
+
+        paramResults['q'] = paramResults['q'] !== '' ? encode(paramResults['q'].trim()) : undefined
         paramResults.domain = this.getDomain(operationKeys.GET_PRODUCTS);
 
         return queryString.stringify(paramResults, { encodeValuesOnly: true });
@@ -290,7 +290,7 @@ export default class Products extends ApiService implements ProductsInterface {
 
         const hasNullResult = result === null || result === undefined || Object.keys(result).length === 0;
         const hasEmptyItems = hasNullResult || resultItems === null || resultItems === undefined || resultItems.length === 0;
-    
+
 
         if (hasNullResult || hasEmptyItems) {
             return new ApiError('No Results.', 404, 404);
@@ -339,7 +339,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 .catch(error => reject(
                     {
                         code: error.code || 403,
-                        message: error.message || 'Unable to process the request.'         
+                        message: error.message || 'Unable to process the request.'
                     },
                 ));
         });
@@ -361,7 +361,7 @@ export default class Products extends ApiService implements ProductsInterface {
 
     _getDetailsQuery(params, isElasticSearch = false) {
         const vehicles = {};
-        const paramResults: {brand?,domain?} = {};
+        const paramResults: { brand?, domain?} = {};
 
         Object.entries(params).forEach(([key, value]) => {
             switch (key) {
@@ -396,7 +396,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 default:
             }
         });
-    
+
 
 
         if (!isElasticSearch) {
@@ -428,7 +428,7 @@ export default class Products extends ApiService implements ProductsInterface {
         return this.transformers.getLowestPrice(products);
     }
 
-    getPopularProduct(collection:Array<object>|object = [], params: Array<object> = [], limit = 5, type = 'Part',
+    getPopularProduct(collection: Array<object> | object = [], params: Array<object> = [], limit = 5, type = 'Part',
         pageType = 'default') {
         const { POPULAR_PRODUCTS } = killSwitch;
         const isEnabled = POPULAR_PRODUCTS[pageType.toUpperCase()] || false;
@@ -500,7 +500,7 @@ export default class Products extends ApiService implements ProductsInterface {
             return Promise.resolve(null);
         }
 
-        return  () => new Promise((resolve, reject) => {
+        return () => new Promise((resolve, reject) => {
             const op = `?op=${operationKeys.ELS_GET_MULTIPLE_PRODUCTS}`;
             const products = `&productIds=[${productIds.toString()}]`;
             const vehicleData = Object.keys(vehicle).length === 0 ? '' : `&${this._getElsSearchQuery({ vehicle })}`;
@@ -521,10 +521,10 @@ export default class Products extends ApiService implements ProductsInterface {
                         if (caller === 'kit') {
                             return reject(
                                 {
-                                    code:404,
+                                    code: 404,
                                     message: 'Kit Products not available.',
-                
-                
+
+
                                 }
                             );
                         }
@@ -532,7 +532,7 @@ export default class Products extends ApiService implements ProductsInterface {
                         if (caller === 'crossSell') {
                             return reject(
                                 {
-                                    code:404,
+                                    code: 404,
                                     message: 'Cross-Sell Products not available.',
                                 }
                             );
@@ -550,7 +550,7 @@ export default class Products extends ApiService implements ProductsInterface {
                         if (caller === 'skuMapping') {
                             return reject(
                                 {
-                                    code:404,
+                                    code: 404,
                                     message: 'Sku Mapping Products not available.',
                                 }
                             );
@@ -573,7 +573,7 @@ export default class Products extends ApiService implements ProductsInterface {
                         reject(
                             {
                                 code: error.code || 403,
-                                message: `Cross-Sell-Error : ${error.message}` || 'Cross-Sell Products not available.', 
+                                message: `Cross-Sell-Error : ${error.message}` || 'Cross-Sell Products not available.',
                             }
                         );
                     }
@@ -581,10 +581,10 @@ export default class Products extends ApiService implements ProductsInterface {
                     if (caller === 'setkit') {
                         reject(
                             {
-                                code:error.code || 403,
+                                code: error.code || 403,
                                 message: `Set-Kit-Error : ${error.message}` || 'Set/Kit Products not available.',
-              
-              
+
+
                             }
                         );
                     }
@@ -592,19 +592,19 @@ export default class Products extends ApiService implements ProductsInterface {
                     if (caller === 'skuMapping') {
                         reject(
                             {
-                                code:error.code || 403,
+                                code: error.code || 403,
                                 message: `Sku-Mapping-Error : ${error.message}` || 'Sku Mapping Products not available.',
                             }
                         );
                     }
                 });
-        })   
+        })
     }
 
-    getFeaturedProducts(collection: Array<object>|object = [], params = [], limit = 5) {
+    getFeaturedProducts(collection: Array<object> | object = [], params = [], limit = 5) {
         const refinements = collection["refinements"]?.available || [];
         const brands = refinements.filter(refinement => refinement.name === 'Brand');
-        const brandList = brands[0]?.values || []   
+        const brandList = brands[0]?.values || []
         const promises = [];
         const options = {
             timeout: TIMEOUTS.FEATURED_BRANDS,
@@ -643,7 +643,7 @@ export default class Products extends ApiService implements ProductsInterface {
         });
 
 
-        return  fn;
+        return fn;
     }
 
 

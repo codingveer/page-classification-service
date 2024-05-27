@@ -5,9 +5,9 @@ import make from './make';
 import part from './part';
 
 export const config = {
-  brand,
-  makeModel: makemodel,
-  makePart: makepart,
-  make,
-  part,
+    brand,
+    makeModel: makemodel,
+    makePart: makepart,
+    make,
+    part,
 };

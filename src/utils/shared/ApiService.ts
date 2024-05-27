@@ -11,7 +11,7 @@ interface Opts {
 }
 
 export default class ApiService {
-   domain: string | null;
+    domain: string | null;
     http: AxiosInstance;
 
     securedUrl: string;

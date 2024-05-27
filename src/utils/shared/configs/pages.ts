@@ -31,5 +31,5 @@ export default {
     ymms_pla_sku_pla: 'ymms_pla_sku_pla',
     maintenance: 'mntlist',
     'maintenance-serp': 'mntsrp',
-  };
+};
   
