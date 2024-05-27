@@ -31,7 +31,7 @@ export default class Catalog extends SeoApiService {
    *
    * @returns {Promise<Object>}
    */
-     getListingData(pageType) {
+    getListingData(pageType) {
 
         const fn = () => new Promise((resolve, reject) => {
 

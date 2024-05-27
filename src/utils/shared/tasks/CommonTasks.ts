@@ -6,84 +6,84 @@ import StrapiWidget from '../StrapiWidget';
 import Tasks from './Tasks';
 
 export default class CommonTasks extends Tasks {
-  declare srvcs:{strapi?,meta?,vehicle?,category?,featureConfig?}
-  constructor(fields, params) {
+    declare srvcs:{strapi?,meta?,vehicle?,category?,featureConfig?}
+    constructor(fields, params) {
     
-    super(fields, params);
+        super(fields, params);
 
-    this.srvcs = {
-      strapi: new StrapiWidget(),
-      meta: new Meta(),
-      vehicle: new Vehicle(),
-      category: new Category(),
-    };
+        this.srvcs = {
+            strapi: new StrapiWidget(),
+            meta: new Meta(),
+            vehicle: new Vehicle(),
+            category: new Category(),
+        };
 
-    this.map = {
-      widgets: 'widgets',
-      meta: 'meta',
-      navigationCategories: 'navigationCategories',
-      years: 'years',
-      pageType: 'pageType',
-      canonicalUri: 'canonicalUri',
-    };
-  }
-
-  widgets() {
-    const {
-      domain,
-      pageType,
-      widgets,
-    } = this.params;
-
-    if (widgets) {
-      return Promise.resolve(widgets);
+        this.map = {
+            widgets: 'widgets',
+            meta: 'meta',
+            navigationCategories: 'navigationCategories',
+            years: 'years',
+            pageType: 'pageType',
+            canonicalUri: 'canonicalUri',
+        };
     }
 
-    const strapi = this.srvcs.strapi.setDomain(domain);
+    widgets() {
+        const {
+            domain,
+            pageType,
+            widgets,
+        } = this.params;
 
-    return strapi.getByPage(pageType)
-      .then((result) => {
-        const trimmed = result.map((widget) => {
-          _.unset(widget, 'aboveFold');
-          _.unset(widget, 'apiDetails.fields');
+        if (widgets) {
+            return Promise.resolve(widgets);
+        }
 
-          return widget;
-        });
+        const strapi = this.srvcs.strapi.setDomain(domain);
 
-        return trimmed;
-      });
-  }
+        return strapi.getByPage(pageType)
+            .then((result) => {
+                const trimmed = result.map((widget) => {
+                    _.unset(widget, 'aboveFold');
+                    _.unset(widget, 'apiDetails.fields');
 
-  meta() {
-    const { domain, pageType } = this.params;
-    const meta = this.srvcs.meta.setDomain(domain);
+                    return widget;
+                });
 
-    return meta.getByPage(pageType);
-  }
+                return trimmed;
+            });
+    }
 
-  years() {
-    const { domain } = this.params;
-    const vehicle = this.srvcs.vehicle.setDomain(domain);
-    const years = vehicle.elsYears();
+    meta() {
+        const { domain, pageType } = this.params;
+        const meta = this.srvcs.meta.setDomain(domain);
 
-    return years;
-  }
+        return meta.getByPage(pageType);
+    }
 
-  navigationCategories() {
-    const { domain } = this.params;
-    const categories = this.srvcs.category.setDomain(domain);
-    const topCategories = categories.getElsCategory();
+    years() {
+        const { domain } = this.params;
+        const vehicle = this.srvcs.vehicle.setDomain(domain);
+        const years = vehicle.elsYears();
 
-    return topCategories;
-  }
+        return years;
+    }
 
-  pageType() {
-    return Promise.resolve(this.params.pageType);
-  }
+    navigationCategories() {
+        const { domain } = this.params;
+        const categories = this.srvcs.category.setDomain(domain);
+        const topCategories = categories.getElsCategory();
 
-  canonicalUri() {
-    const { canonicalUri, uri } = this.params;
+        return topCategories;
+    }
 
-    return Promise.resolve(canonicalUri || uri || null);
-  }
+    pageType() {
+        return Promise.resolve(this.params.pageType);
+    }
+
+    canonicalUri() {
+        const { canonicalUri, uri } = this.params;
+
+        return Promise.resolve(canonicalUri || uri || null);
+    }
 }

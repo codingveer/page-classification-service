@@ -2,8 +2,8 @@ import { CustomError } from './CustomError';
 import serviceRoute from '../configs/services/urls';
 
 export class CustomerQuestionsError extends CustomError {
-  serviceCall: string;
-  /**
+    serviceCall: string;
+    /**
    * Overrides default Error constructor to
    * add our custom "code" and http "status" property.
    *
@@ -12,9 +12,9 @@ export class CustomerQuestionsError extends CustomError {
    * @param {Object} body
    * @param {Object} internal
    */
-  constructor(code, message, body, internal) {
-    super(code, message, body, internal);
-    this.name = this.constructor.name;
-    this.serviceCall = serviceRoute.CUSTOMER_QUESTIONS;
-  }
+    constructor(code, message, body, internal) {
+        super(code, message, body, internal);
+        this.name = this.constructor.name;
+        this.serviceCall = serviceRoute.CUSTOMER_QUESTIONS;
+    }
 }

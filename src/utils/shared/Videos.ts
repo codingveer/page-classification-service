@@ -3,14 +3,14 @@ import ApiService from './ApiService';
 import VideoTransformer from './transformers/VideoTransformer';
 
 export default class Videos extends ApiService {
-  videoTransformer: VideoTransformer;
-  /** @interitdoc */
-  constructor() {
-    super();
-    this.videoTransformer = new VideoTransformer();
-  }
+    videoTransformer: VideoTransformer;
+    /** @interitdoc */
+    constructor() {
+        super();
+        this.videoTransformer = new VideoTransformer();
+    }
 
-  /**
+    /**
    * Get data for shopByModels node
    *
    * @param {Object} attributes
@@ -19,42 +19,42 @@ export default class Videos extends ApiService {
    * @return {Object<Promise>}
    */
 
-  getCommon() {
-    return new Promise((resolve) => {
-      const result = [];
-      const channels = process.env.CHANNELS.split('|');
+    getCommon() {
+        return new Promise((resolve) => {
+            const result = [];
+            const channels = process.env.CHANNELS.split('|');
 
-      _.each(channels, (channel) => {
-        result.push(this.videoTransformer.getCommon(channel));
-      });
+            _.each(channels, (channel) => {
+                result.push(this.videoTransformer.getCommon(channel));
+            });
 
-      return resolve(result);
-    });
-  }
+            return resolve(result);
+        });
+    }
 
-  getVideoBySku(sku) {
-    return new Promise((resolve) => {
-      const result = [];
-      const channels = process.env.CHANNELS.split('|');
+    getVideoBySku(sku) {
+        return new Promise((resolve) => {
+            const result = [];
+            const channels = process.env.CHANNELS.split('|');
 
-      _.each(channels, (channel) => {
-        result.push(this.videoTransformer.getVideoBySku(channel, sku));
-      });
+            _.each(channels, (channel) => {
+                result.push(this.videoTransformer.getVideoBySku(channel, sku));
+            });
 
-      return resolve(result);
-    });
-  }
+            return resolve(result);
+        });
+    }
 
-  getCategoryVideo(catId) {
-    return new Promise((resolve) => {
-      const result = [];
-      const channels = process.env.CHANNELS.split('|');
+    getCategoryVideo(catId) {
+        return new Promise((resolve) => {
+            const result = [];
+            const channels = process.env.CHANNELS.split('|');
 
-      _.each(channels, (channel) => {
-        result.push(this.videoTransformer.getCategoryVideo(channel, catId));
-      });
+            _.each(channels, (channel) => {
+                result.push(this.videoTransformer.getCategoryVideo(channel, catId));
+            });
 
-      return resolve(result);
-    });
-  }
+            return resolve(result);
+        });
+    }
 }
