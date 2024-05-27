@@ -37,6 +37,8 @@ before_script:
   - export CHANNELS=$CHANNELS
   - export VIDEO_JS_BASE_URL=$VIDEO_JS_BASE_URL
   - export BLOG_BASE_URL=$BLOG_BASE_URL
+  - export CATEGORY_API_URL=$CATEGORY_API_URL
+
 
 lint:
   script:
