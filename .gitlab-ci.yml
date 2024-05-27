@@ -38,6 +38,8 @@ before_script:
   - export VIDEO_JS_BASE_URL=$VIDEO_JS_BASE_URL
   - export BLOG_BASE_URL=$BLOG_BASE_URL
   - export CATEGORY_API_URL=$CATEGORY_API_URL
+  - export ELASTIC_GATEWAY=$ELASTIC_GATEWAY
+  
 
 
 lint:
