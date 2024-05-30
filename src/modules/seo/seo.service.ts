@@ -7,6 +7,7 @@ import {
     GetBrowseResultsResponse,
     GetBrowseResultsResponseData
 } from "@constructor-io/constructorio-node/src/types";
+import { getUserParameters } from "../../utils/helpers";
 
 /**
  * 
@@ -16,6 +17,7 @@ import {
 const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Promise<object> => {
     //Brands and Parts are fetched from facet options and
     //Makes are fetched from fitment selector index
+    const userParameters = getUserParameters(req)
     const apiKey = req.query.op === AllowedSeoOpTypes.Make
         ? process.env.CONSTRUCTOR_VEHICLE_API_KEY
         : process.env.CONSTRUCTOR_PROD_API_KEY
@@ -24,12 +26,13 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     const filters: object = req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}
     let constructorData
     if (req.query.op !== AllowedSeoOpTypes.Make) {
-        constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op,filters);
+        constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op, filters, userParameters);
     } else {
         constructorData = await CIO.browse.getBrowseResults(
             'fitment',
             'all',
-            { section: 'Makes', resultsPerPage: 200 }
+            { section: 'Makes', resultsPerPage: 200 },
+            userParameters
         );
     }
 

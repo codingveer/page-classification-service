@@ -2,7 +2,10 @@ import { FastifyRequest } from "fastify";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import { getUserParameters } from "../../utils/helpers";
+
 const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>) => {
+    const userParameters = getUserParameters(req)
     const key = process.env.CONSTRUCTOR_PROD_API_KEY ?? ''
     const coInstance = constructorInstance(key);
     if (!req.query.vehicle) {
@@ -14,7 +17,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             fmtOptions: {
                 groups_max_depth: 5
             }
-        });
+        },
+        userParameters
+        );
         return subCategoryDataMapper(req, constructorData);
     } else {
         const filterValue = makeVehicleFilter(req.query);
@@ -26,7 +31,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                     groups_max_depth: 100
                 }
 
-            });
+            },
+            userParameters
+        );
         return subCategoryDataMapper(req, constructorData);
     }
 }

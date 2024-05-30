@@ -2,8 +2,10 @@ import { FastifyRequest } from "fastify";
 import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, createNLPFitmentFilter, formatRefinements } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
+import { getUserParameters } from "../../utils/helpers";
 
-const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) => {
+const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
+    const userParameters = getUserParameters(req)
     const searchKeyWord = req.query.q.split('_').join(' ');
     let nlpFilters = {};
     const resultsPerPage = +(req?.query?.itemperpage || 20);
@@ -15,7 +17,9 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord, {
             resultsPerPage,
             page
-        })
+        },
+        userParameters
+        )
         nlpFilters = Object.keys(nlpResponse.request.filters).length
             ? nlpResponse.request.filters : {};
         const { fitment } = nlpResponse.request.filters;
@@ -25,10 +29,10 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
         return finalResponse
     }
 
-    const {sortBy, sortOrder} = getSortingDetails(req?.query?.sort);
+    const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
     const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
-    const refinements = req?.query?.refinements ?  formatRefinements(req.query.refinements) : {}
-    const filters = {...refinements, ...fitmentFilter, ...nlpFilters}
+    const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
+    const filters = { ...refinements, ...fitmentFilter, ...nlpFilters }
 
     const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
     const constructorIO = constructorInstance(constructorProdAPIKey)
@@ -38,10 +42,12 @@ const searchHandler = async(req: FastifyRequest<{Querystring: SearchRequest}>) =
         page,
         sortBy,
         sortOrder
-    });
+    },
+    userParameters
+    );
 
     const finalResponse = getFinalSearchResponse(req, response)
-    return finalResponse 
+    return finalResponse
 }
 
 export default searchHandler

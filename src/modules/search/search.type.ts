@@ -229,6 +229,8 @@ export interface SearchRequest {
     wos?: string
     isNERDisabled?: boolean;
     domain?: string;
+    userId?: string;
+    op?: string
 }
 
 interface Ifilters {
