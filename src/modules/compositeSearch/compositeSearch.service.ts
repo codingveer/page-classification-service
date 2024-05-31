@@ -129,7 +129,7 @@ export default class SearchController extends BaseController {
                 }),
             ));
 
-        const years = vehicles.elsYears();
+        const years = vehicles.elsYears(request);
 
         return [
             metas.getByPage(Metas.SEARCH, query),

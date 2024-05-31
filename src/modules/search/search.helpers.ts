@@ -373,11 +373,21 @@ const createNLPFitmentFilter = (fitments) => {
 
     fitments.forEach((fitment) => {
         if (!['Universal', 'universal'].includes(fitment)) {
-            const fitmentDetails = fitment.split('_');
+            const fitmentDetails = fitment.replace(/__/g, " ").split('_');
+            let cylinders, liter;
+
+            if (fitmentDetails[4] !== '*') {
+                const engine = replaceSpaceByDoubleUnderscore(fitmentDetails[4]);
+                cylinders = engine.split('__Cyl__')[0];
+                liter = engine.split('__Cyl__')[1].slice(0, -1);
+            }
             fitmentFilter = {
                 year: fitmentDetails[0],
                 make: fitmentDetails[1],
                 model: fitmentDetails[2],
+                ...(fitmentDetails[3] !== '*' ? { submodel: fitmentDetails[3] } : {}),
+                cylinders,
+                liter
             };
         }
     });

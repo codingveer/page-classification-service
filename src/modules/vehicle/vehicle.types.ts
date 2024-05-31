@@ -31,6 +31,7 @@ export interface QueryType {
         submodel?: string,
     }
     pipeDelimited?: number;
+    userId?: string;
 }
 
 export interface VehicleFilter {
@@ -63,7 +64,7 @@ export interface VehicleInfo {
 }
 
 export interface VehicleResponse {
-    data: VehicleResponseData 
+    data: VehicleResponseData
 }
 
 export interface VehicleResponseData {
@@ -84,7 +85,8 @@ export interface VehicleResponseData {
 export interface YearsQuery {
     query: {
         op: AllowedOpKeys.getYears,
-        pipeDelimited?: number
+        pipeDelimited?: number,
+        userId?: string
     },
     method: 'GET'
     sortBy: string;

@@ -2,6 +2,7 @@ import { FastifyRequest } from "fastify";
 import { IRecommendationRequestParams, IRecommendationRequestQS } from "./recommendation.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { formatResponse, makeFilterParameters } from "./recommendation.helper";
+import { getUserParameters } from "../../utils/helpers";
 
 const recommendationHandler = async (
     req: FastifyRequest<{
@@ -9,18 +10,7 @@ const recommendationHandler = async (
         Params: IRecommendationRequestParams
     }>,
 ) => {
-    const {
-        ConstructorioID_client_id = '',
-        ConstructorioID_session_id = 0
-    } = req.cookies;
-
-    const userParameters = {
-        ...(ConstructorioID_session_id && {sessionId: parseInt(ConstructorioID_session_id)}),
-        ...(ConstructorioID_client_id && {clientId: ConstructorioID_client_id}),
-        userId: req.query.userId || '',
-        userIp: req.ip,
-        userAgent: req.headers['user-agent']
-    }
+    const userParameters = getUserParameters(req)
     const timeout = parseInt(process.env.RECOMMENDATION_CLIENT_TIMEOUT) || 2000
     const networkParameters = {
         timeout: timeout
