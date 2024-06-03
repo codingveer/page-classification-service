@@ -3,10 +3,11 @@ import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, createN
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
+import decode from "../../utils/shared/decode";
 
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
-    const searchKeyWord = req.query.q.split('_').join(' ');
+    const searchKeyWord = decode(req.query.q.split('_').join(' '));
     let nlpFilters = {};
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
