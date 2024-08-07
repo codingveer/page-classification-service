@@ -72,8 +72,9 @@ const refinementMapping = (
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
-            const facetDetails: { name: string, values: AvailableRefinement[] } = {
+            const facetDetails: { name: string, facetName: string, values: AvailableRefinement[] } = {
                 name: facet.display_name,
+                facetName: facet.name,
                 values: []
             }
 
@@ -85,7 +86,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${[facet.name]}]=${option.value}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${option.value}`
                 })
             })
 
@@ -94,15 +95,15 @@ const refinementMapping = (
                 let treat = 'append'
                 let value = facetDetails.values[0].value
 
-                if (selectedRefinementKeys.includes(facetDetails.name.toLowerCase())) {
+                if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.name]
+                    delete refinementsCopy[facetDetails.facetName]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
                     link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = req.query.refinements[facetDetails.name] ?? req.query.refinements[facetDetails.name.toLowerCase()]
+                    value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
                 }
                 if (['Part', 'part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part
@@ -351,7 +352,7 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
     if (!value) {
         return ''
     }
-    return value.replace(/ /g, "__")
+    return value.replace(/_/, "__").replace(/ /g, "__")
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {

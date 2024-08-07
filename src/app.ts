@@ -19,6 +19,7 @@ import navigationCatgoryRoute from './modules/compositeNavigationCategory/compos
 import { configDotenv } from 'dotenv'
 import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+import fastifyCompress from '@fastify/compress'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -106,6 +107,8 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fastifyCors, {
         origin: "*"
     })
+
+    app.register(fastifyCompress, { threshold: 1048 })
 
     app.register(fastifyCookie)
 

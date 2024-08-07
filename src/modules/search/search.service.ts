@@ -11,8 +11,12 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     let nlpFilters = {};
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
+    const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
 
-    if (!req.query.isNERDisabled && !req.query.refinements && !req.query.vehicle) {
+    if (!req.query.isNERDisabled &&
+        !req.query.refinements &&
+        !req.query.vehicle &&
+        (sortBy ? sortBy === "relevance" : true)) {
         const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY;
         const constructorIO = constructorInstance(constructorProdAPIKey)
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord, {
@@ -30,7 +34,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         return finalResponse
     }
 
-    const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
     const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
     const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
     const filters = { ...refinements, ...fitmentFilter, ...nlpFilters }
