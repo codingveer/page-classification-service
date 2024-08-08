@@ -97,7 +97,8 @@ const refinementMapping = (
 
                 if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.facetName]
+                    const isCasingMatching = facetDetails.facetName in refinementsCopy
+                    delete refinementsCopy[refinementCasingKeyMapping(facetDetails.facetName, isCasingMatching)]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
@@ -408,6 +409,12 @@ const formatRefinements = (refinements: FacetType) => {
             case 'part':
                 formattedKey = 'Part';
                 break;
+            case 'price':
+                formattedKey = 'Price';
+                break;
+            case 'promotions':
+                formattedKey = 'Promotions';
+                break;
             default:
                 formattedKey = key;
         }
@@ -525,6 +532,25 @@ const createFitnoteFitment = (vehicle: string) => {
     })
 
     return vehicleFitment
+}
+
+const refinementCasingKeyMapping = (key: string, isCasingMatching: boolean) => {
+    if (isCasingMatching) {
+        return key
+    }
+
+    switch (key) {
+        case 'Brand':
+            return 'brand';
+        case 'Part':
+            return 'part';
+        case 'Price':
+            return 'price';
+        case 'Promotions':
+            return 'promotions';
+        default:
+            return key;
+    }
 }
 
 export {
