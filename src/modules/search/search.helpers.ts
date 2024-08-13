@@ -97,8 +97,7 @@ const refinementMapping = (
 
                 if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    const isCasingMatching = facetDetails.facetName in refinementsCopy
-                    delete refinementsCopy[refinementCasingKeyMapping(facetDetails.facetName, isCasingMatching)]
+                    delete refinementsCopy[facetDetails.facetName]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
@@ -106,11 +105,11 @@ const refinementMapping = (
                     treat = 'append'
                     value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
                 }
-                if (['Part', 'part'].includes(facetDetails.name)) {
+                if (['part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part
                     partInfo.isPartSelected = true
                 }
-                if (['Price', 'price'].includes(facetDetails.name)) {
+                if (['price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value)
                 }
 
@@ -401,25 +400,7 @@ const formatRefinements = (refinements: FacetType) => {
     const formattedRefinements = {}
 
     Object.keys(refinements).forEach((key: string) => {
-        let formattedKey = key
-        switch (key) {
-            case 'brand':
-                formattedKey = 'Brand';
-                break;
-            case 'part':
-                formattedKey = 'Part';
-                break;
-            case 'price':
-                formattedKey = 'Price';
-                break;
-            case 'promotions':
-                formattedKey = 'Promotions';
-                break;
-            default:
-                formattedKey = key;
-        }
-
-        formattedRefinements[formattedKey] = refinements[key].split("_").join(" ")
+        formattedRefinements[key] = refinements[key].split("_").join(" ")
     })
 
     return formattedRefinements
@@ -532,25 +513,6 @@ const createFitnoteFitment = (vehicle: string) => {
     })
 
     return vehicleFitment
-}
-
-const refinementCasingKeyMapping = (key: string, isCasingMatching: boolean) => {
-    if (isCasingMatching) {
-        return key
-    }
-
-    switch (key) {
-        case 'Brand':
-            return 'brand';
-        case 'Part':
-            return 'part';
-        case 'Price':
-            return 'price';
-        case 'Promotions':
-            return 'promotions';
-        default:
-            return key;
-    }
 }
 
 export {
