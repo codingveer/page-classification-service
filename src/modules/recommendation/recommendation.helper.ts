@@ -31,7 +31,7 @@ export const formatResponse = async (
         const hasInventory = inventoryDetails[currentProductId][0].stock
         if (hasInventory && finalResponse.length < itemCount - 5) {
             const data = rec.data
-            const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'Part') : '';
+            const partNameFacet = data?.facets ? data.facets.find((facet: { name: string, values: string[] }) => facet.name === 'part') : '';
             const part = partNameFacet && partNameFacet.values.length ? partNameFacet.values[0] : '';
             const pricing = getPricingDetails(updatedPricingObject[currentProductId])
             const groupIds = data?.group_ids[0].split('>')
