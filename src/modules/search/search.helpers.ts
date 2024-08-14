@@ -10,7 +10,8 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
         data.forEach((item: Result) => {
             const groupIds = item.data.group_ids[0].split('>');
             const partNameFacet = item.data.facets ? item.data.facets.find(facet => facet.name === 'part') : '';
-            const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : '';
+            const subCategory = groupIds[2].split('-').join(" ") ?? ''
+            const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : subCategory;
             const productAttributes = productAttributesMapper(item?.data?.productdetails)
             const vehiclesWithFitNote = item?.data?.af_text ? item.data.af_text[0] : {};
             const fitNotesDetails = item?.data?.fitnote ? item.data.fitnote[0] : {};
@@ -37,7 +38,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
                 productUri,
                 topLevelCategory: groupIds[0].split('-').join(" "),
                 category: groupIds[1].split('-').join(" "),
-                subCategory: groupIds[2].split('-').join(" "),
+                subCategory,
                 part,
                 sku,
                 brand,
