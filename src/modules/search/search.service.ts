@@ -13,9 +13,14 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const page = +(req?.query?.currentpage || 1)
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
 
+    let doesQueryHasYMM = false;
+    // REGEX TO CHECK IF THE QUERY HAS MORE THAN 2 WORDS AND SEQUENCE OF EXACTLY 4 DIGITS, TRYING TO FIGURE OUT IF QUERY HAS YMM
+    const regex = /(?=.*\d{4})(\w+[\s_]+){2,}\w+/;
+    if (req.query.q && regex.test(req.query.q)) doesQueryHasYMM = true;
+
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
-        !req.query.vehicle &&
+        (!req.query.vehicle || (req.query.vehicle && doesQueryHasYMM)) && // IF VEHICLE IS PRESENT AND doesQueryHasYMM IS TRUE, THEN WE WILL GO TO NLP STEP
         (sortBy ? sortBy === "relevance" : true)) {
         const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY;
         const constructorIO = constructorInstance(constructorProdAPIKey)
