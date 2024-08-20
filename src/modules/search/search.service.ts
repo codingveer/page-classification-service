@@ -14,8 +14,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
 
     let doesQueryHasYMM = false;
-    // REGEX TO CHECK IF THE QUERY HAS MORE THAN 3 WORDS AND SEQUENCE OF EXACTLY 4 DIGITS, TRYING TO FIGURE OUT IF QUERY HAS YMM
-    const regex = /(?=.*\d{4})(\w+[\s_]+){3,}\w+/;
+    // REGEX TO CHECK IF THE QUERY HAS MORE THAN 2 WORDS AND SEQUENCE OF EXACTLY 4 DIGITS, TRYING TO FIGURE OUT IF QUERY HAS YMM
+    const regex = /(?=.*\d{4})(\w+[\s_]+){2,}\w+/;
     if (req.query.q && regex.test(req.query.q)) doesQueryHasYMM = true;
 
     if (!req.query.isNERDisabled &&
