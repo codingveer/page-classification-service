@@ -361,7 +361,7 @@ const createFitmentFilter = (vehicle: VehicleFilter) => {
     if (vehicle?.year && vehicle?.make && vehicle?.model) {
         const fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
             `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
-                `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
 
         fitmentDetails.fitment.push(fitmentValue, 'universal')
     }
@@ -477,13 +477,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-            }/${vehicle.submodel
-                ? encode(vehicle.submodel) + "/"
-                : ""
-            }${vehicle.cylinders
-                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-                : ""
-            }${sku.toUpperCase()}.html`
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
 
         return productUri
     }

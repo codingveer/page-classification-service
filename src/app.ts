@@ -4,7 +4,6 @@ import fastifySwaggerUi from '@fastify/swagger-ui'
 import itemsRoutes from './modules/items/items.route'
 import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
 import searchRoute from './modules/search/search.route'
-import compositeSearchRoute from './modules/compositeSearch/compositeSearch.route'
 import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
 import vehicleRoute from './modules/vehicle/vehicle.route'
@@ -20,6 +19,7 @@ import { configDotenv } from 'dotenv'
 import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import fastifyCompress from '@fastify/compress'
+import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -108,7 +108,12 @@ async function buildApp(): Promise<FastifyInstance> {
         origin: "*"
     })
 
-    app.register(fastifyCompress, { threshold: 1048 })
+    // Route with compression enabled
+    app.register(async (instance) => {
+        await instance.register(fastifyCompress, { global: false })
+
+        instance.get('/v2/search', searchOptions)
+    })
 
     app.register(fastifyCookie)
 
@@ -121,7 +126,6 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(autoSuggestRoute);
     app.register(vehicleRoute);
     app.register(searchRoute);
-    app.register(compositeSearchRoute);
     app.register(seoRoute);
     app.register(itemGroupsRoutes);
     app.register(recommendationRoute)
