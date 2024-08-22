@@ -181,7 +181,8 @@ const getFinalSearchResponse = (
     response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
-    const request = response.request
+    const {request, term, filters} = response.request
+    const {fitment} = filters
     const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
@@ -191,6 +192,8 @@ const getFinalSearchResponse = (
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
     const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
+    // IF FITMENT MATCH IS FOUND AND THERE IS NO TERM, THAT PROVES THE SEARCH TERM ONLY CONTAINS YMMSE QUERY, SO IT WILL BE A VEHICLE KEYWORD
+    const vehicleKeyword = fitment && fitment[0] && !term ? true : false
 
     const finalResponse = {
         items: formattedResponse,
@@ -207,7 +210,7 @@ const getFinalSearchResponse = (
         selectedKeyword: searchTerm,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
-        vehicleKeyword: false,
+        vehicleKeyword,
         searchKeyword: searchTerm,
         isVehicleFit,
         productIds,
