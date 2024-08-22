@@ -353,15 +353,22 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
     if (!value) {
         return ''
     }
-    return value.replace(/_/, "__").replace(/ /g, "__")
+    return value.replace(/_/g, "__").replace(/ /g, "__")
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
     const fitmentDetails = { fitment: [] }
     if (vehicle?.year && vehicle?.make && vehicle?.model) {
-        const fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`;
+
+        if (vehicle.cylinders && vehicle.cylinders) {
+            fitmentValue = fitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`
+        } else if (vehicle.submodel) {
+            fitmentValue = fitmentValue + '_all'
+        } else {
+            fitmentValue = fitmentValue + '_*'
+        }
 
         fitmentDetails.fitment.push(fitmentValue, 'universal')
     }
