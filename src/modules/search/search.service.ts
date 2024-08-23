@@ -21,7 +21,9 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
         (!req.query.vehicle || (req.query.vehicle && doesQueryHasYMM)) && // IF VEHICLE IS PRESENT AND doesQueryHasYMM IS TRUE, THEN WE WILL GO TO NLP STEP
-        (sortBy ? sortBy === "relevance" : true)) {
+        (sortBy ? sortBy === "relevance" : true) &&
+        req.routerPath !== '/v2/promotions'
+    ) {
         const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY;
         const constructorIO = constructorInstance(constructorProdAPIKey)
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord, {
@@ -45,15 +47,29 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
 
     const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
     const constructorIO = constructorInstance(constructorProdAPIKey)
-    const response = await constructorIO.search.getSearchResults(searchKeyWord, {
-        resultsPerPage,
-        filters,
-        page,
-        sortBy,
-        sortOrder
-    },
-    userParameters
-    );
+    let response
+    if(req.routerPath === '/v2/promotions') {
+        response = await constructorIO.browse.getBrowseResults('Promotions', searchKeyWord, {
+            resultsPerPage,
+            filters,
+            page,
+            sortBy,
+            sortOrder
+        },
+        userParameters
+        )
+    }
+    else {
+        response = await constructorIO.search.getSearchResults(searchKeyWord, {
+            resultsPerPage,
+            filters,
+            page,
+            sortBy,
+            sortOrder
+        },
+        userParameters
+        );
+    }
 
     const finalResponse = getFinalSearchResponse(req, response)
     return finalResponse

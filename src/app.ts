@@ -113,6 +113,7 @@ async function buildApp(): Promise<FastifyInstance> {
         await instance.register(fastifyCompress, { global: false })
 
         instance.get('/v2/search', searchOptions)
+        instance.get('/v2/promotions', searchOptions)
     })
 
     app.register(fastifyCookie)
