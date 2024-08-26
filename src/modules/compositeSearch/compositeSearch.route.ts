@@ -7,7 +7,6 @@ const compositeSearchRoute = (
     done: () => void
 ): void => {
     fastify.get('/v2/search', searchOptions),
-    fastify.get('/v2/promotions', searchOptions)
 
     done()
 }
