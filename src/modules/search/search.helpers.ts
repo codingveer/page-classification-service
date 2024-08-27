@@ -181,8 +181,8 @@ const getFinalSearchResponse = (
     response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
-    const {request, term} = response.request
-    const fitment = response?.request?.filters?.filters
+    const { request, term, filters } = response.request
+    const { fitment } = filters
     const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
@@ -252,7 +252,7 @@ const getPricingDetails = (pricingDetails: ActualPriceCasing, price: number) => 
     const saveAmount = pricingDetails
         && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const savePercent = pricingDetails
-        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_percent ? +pricingDetails.save_percent : 0;
     const shipping = pricingDetails
         && pricingDetails.shipping ? +pricingDetails.shipping : 0;
     const shippingFactor = pricingDetails
@@ -362,15 +362,26 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
 const createFitmentFilter = (vehicle: VehicleFilter) => {
     const fitmentDetails = { fitment: [] }
     if (vehicle?.year && vehicle?.make && vehicle?.model) {
-        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`;
 
-        if (vehicle.cylinders && vehicle.cylinders) {
-            fitmentValue = fitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}`;
+
+        const subModelFitmentValue = `${vehicle.submodel ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`
+
+        if (vehicle.cylinders && vehicle.liter) {
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment)
+            fitmentValue = fitmentValue + subModelFitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
         } else if (vehicle.submodel) {
-            fitmentValue = fitmentValue + '_all'
+            // ymm + all submodel but some engine match case
+            const allSubModelFitment = fitmentValue + "_all_*"
+            fitmentDetails.fitment.push(allSubModelFitment)
+            fitmentValue = fitmentValue + subModelFitmentValue + '_*'
         } else {
-            fitmentValue = fitmentValue + '_*'
+            fitmentValue = fitmentValue + '_*_*'
         }
 
         fitmentDetails.fitment.push(fitmentValue, 'universal')

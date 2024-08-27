@@ -68,12 +68,6 @@ const compositeSearchSchema = {
                             type: 'array',
                             items: {}
                         },
-                        years: {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
-                        }
                     }
                 }
             }
