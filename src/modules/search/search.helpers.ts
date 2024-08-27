@@ -362,17 +362,26 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
 const createFitmentFilter = (vehicle: VehicleFilter) => {
     const fitmentDetails = { fitment: [] }
     if (vehicle?.year && vehicle?.make && vehicle?.model) {
-        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`;
 
-        let allEngineFitment = ''
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}`;
+
+        const subModelFitmentValue = `${vehicle.submodel ?
+            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`
 
         if (vehicle.cylinders && vehicle.liter) {
-            allEngineFitment = fitmentValue + '_all';
-            fitmentValue = fitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
-            fitmentDetails.fitment.push(allEngineFitment)
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment)
+            fitmentValue = fitmentValue + subModelFitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
+        } else if (vehicle.submodel) {
+            // ymm + all submodel but some engine match case
+            const allSubModelFitment = fitmentValue + "_all_*"
+            fitmentDetails.fitment.push(allSubModelFitment)
+            fitmentValue = fitmentValue + subModelFitmentValue + '_*'
         } else {
-            fitmentValue = fitmentValue + '_*'
+            fitmentValue = fitmentValue + '_*_*'
         }
 
         fitmentDetails.fitment.push(fitmentValue, 'universal')

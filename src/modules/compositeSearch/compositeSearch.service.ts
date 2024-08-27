@@ -48,7 +48,6 @@ export default class SearchController extends BaseController {
             products,
             realtimePrice,
             breadcrumbs,
-            years,
         ]): Promise<Response | RedirectResponse> => {
             const { redirect } = products;
 
@@ -77,7 +76,6 @@ export default class SearchController extends BaseController {
                 meta,
                 products: products?.items?.length ? products : null,
                 breadcrumbs,
-                years,
                 pageType: Widgets.SEARCH,
             });
         })
@@ -101,13 +99,11 @@ export default class SearchController extends BaseController {
             Promise<Product>,
             Promise<UpdatePriceObject>,
             Promise<object>,
-            Promise<object>
         ] {
         const { query } = request;
         const metas = this.metas.setDomain(domain);
         const products = this.products.setDomain(domain);
         const breadcrumb = this.breadcrumb.setDomain(domain);
-        const vehicles = this.vehicles.setDomain(domain);
         const productPromise = products.productDiscoverySearch(request);
 
         const rtpiPromise = productPromise
@@ -129,14 +125,11 @@ export default class SearchController extends BaseController {
                 }),
             ));
 
-        const years = vehicles.elsYears(request);
-
         return [
             metas.getByPage(Metas.SEARCH, query),
             productPromise,
             rtpiPromise,
             breadcrumbs,
-            years,
         ];
     }
 
