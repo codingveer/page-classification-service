@@ -365,10 +365,12 @@ const createFitmentFilter = (vehicle: VehicleFilter) => {
         let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
             `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`;
 
+        let allEngineFitment = ''
+
         if (vehicle.cylinders && vehicle.liter) {
-            fitmentValue = fitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`
-        } else if (vehicle.submodel) {
-            fitmentValue = fitmentValue + '_all'
+            allEngineFitment = fitmentValue + '_all';
+            fitmentValue = fitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
+            fitmentDetails.fitment.push(allEngineFitment)
         } else {
             fitmentValue = fitmentValue + '_*'
         }
