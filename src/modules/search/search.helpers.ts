@@ -181,8 +181,8 @@ const getFinalSearchResponse = (
     response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
-    const {request, term, filters} = response.request
-    const {fitment} = filters
+    const { request, term, filters } = response.request
+    const { fitment } = filters
     const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
@@ -252,7 +252,7 @@ const getPricingDetails = (pricingDetails: ActualPriceCasing, price: number) => 
     const saveAmount = pricingDetails
         && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const savePercent = pricingDetails
-        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_percent ? +pricingDetails.save_percent : 0;
     const shipping = pricingDetails
         && pricingDetails.shipping ? +pricingDetails.shipping : 0;
     const shippingFactor = pricingDetails
@@ -365,7 +365,7 @@ const createFitmentFilter = (vehicle: VehicleFilter) => {
         let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
             `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}`;
 
-        if (vehicle.cylinders && vehicle.cylinders) {
+        if (vehicle.cylinders && vehicle.liter) {
             fitmentValue = fitmentValue + `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`
         } else if (vehicle.submodel) {
             fitmentValue = fitmentValue + '_all'

@@ -141,7 +141,7 @@ export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
     const saveAmount = pricingDetails
         && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const savePercent = pricingDetails
-        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_percent ? +pricingDetails.save_percent : 0;
     const shipping = pricingDetails
         && pricingDetails.shipping ? +pricingDetails.shipping : 0;
     const specialPrice = pricingDetails
