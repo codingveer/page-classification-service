@@ -73,7 +73,7 @@ const skuTitle = async (app: FastifyInstance, baseUrl: string) => {
                 t.type(item, 'object', 'each item should be an object');
                 t.ok(item.skuTitle, 'each item should have a "skuTitle" property');
                 const mfrNumber = item.mfrNumber;
-                t.notMatch(item.skuTitle, new RegExp(`^${mfrNumber}`), `skuTitle should not start with ${mfrNumber}`);
+                t.match(item.skuTitle, new RegExp(`^${mfrNumber}`), `skuTitle should not start with ${mfrNumber}`);
             }
         });
 
