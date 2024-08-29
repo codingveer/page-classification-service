@@ -224,7 +224,7 @@ const getFinalSearchResponse = (
 const getPriceMapping = (value: string) => {
     switch (value) {
         case "\"-inf\"-\"50\"":
-            return 'Less than 50$'
+            return 'Less than $50'
         case "\"50\"-\"100\"":
             return '$50 - $100'
         case "\"100\"-\"250\"":
@@ -236,7 +236,7 @@ const getPriceMapping = (value: string) => {
         case "\"1000\"-\"inf\"":
             return 'More Than $1000'
         default:
-            return 'Less than 50$'
+            return 'Less than $50'
     }
 }
 
@@ -502,13 +502,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-            }/${vehicle.submodel
-                ? encode(vehicle.submodel) + "/"
-                : ""
-            }${vehicle.cylinders
-                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-                : ""
-            }${sku.toUpperCase()}.html`
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
 
         return productUri
     }
