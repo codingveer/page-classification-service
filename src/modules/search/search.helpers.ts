@@ -8,9 +8,10 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     let allUniversal: boolean | string = data.length ? true : false;
     if (data.length) {
         data.forEach((item: Result) => {
-            const groupIds = item.data.group_ids[0].split('>')
-            const partNameFacet = item.data.facets ? item.data.facets.find(facet => facet.name === 'Part') : '';
-            const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : '';
+            const groupIds = item.data.group_ids[0].split('>');
+            const partNameFacet = item.data.facets ? item.data.facets.find(facet => facet.name === 'part') : '';
+            const subCategory = groupIds[2].split('-').join(" ") ?? ''
+            const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : subCategory;
             const productAttributes = productAttributesMapper(item?.data?.productdetails)
             const vehiclesWithFitNote = item?.data?.af_text ? item.data.af_text[0] : {};
             const fitNotesDetails = item?.data?.fitnote ? item.data.fitnote[0] : {};
@@ -37,7 +38,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
                 productUri,
                 topLevelCategory: groupIds[0].split('-').join(" "),
                 category: groupIds[1].split('-').join(" "),
-                subCategory: groupIds[2].split('-').join(" "),
+                subCategory,
                 part,
                 sku,
                 brand,
@@ -72,8 +73,9 @@ const refinementMapping = (
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
-            const facetDetails: { name: string, values: AvailableRefinement[] } = {
+            const facetDetails: { name: string, facetName: string, values: AvailableRefinement[] } = {
                 name: facet.display_name,
+                facetName: facet.name,
                 values: []
             }
 
@@ -85,7 +87,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${[facet.name]}]=${option.value}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${option.value}`
                 })
             })
 
@@ -94,21 +96,21 @@ const refinementMapping = (
                 let treat = 'append'
                 let value = facetDetails.values[0].value
 
-                if (selectedRefinementKeys.includes(facetDetails.name.toLowerCase())) {
+                if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.name]
+                    delete refinementsCopy[facetDetails.facetName]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
                     link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = req.query.refinements[facetDetails.name] ?? req.query.refinements[facetDetails.name.toLowerCase()]
+                    value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
                 }
-                if (['Part', 'part'].includes(facetDetails.name)) {
-                    partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part
+                if (['part', 'Part'].includes(facetDetails.name)) {
+                    partInfo.partValue = req.query?.refinements?.part
                     partInfo.isPartSelected = true
                 }
-                if (['Price', 'price'].includes(facetDetails.name)) {
+                if (['price', 'Price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value)
                 }
 
@@ -179,7 +181,8 @@ const getFinalSearchResponse = (
     response: SearchResponse
 ) => {
     const searchSuggestions = response.response.results
-    const request = response.request
+    const { term, filters } = response.request
+    const { fitment } = filters
     const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
@@ -189,6 +192,8 @@ const getFinalSearchResponse = (
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
     const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
+    // IF FITMENT MATCH IS FOUND AND THERE IS NO TERM, THAT PROVES THE SEARCH TERM ONLY CONTAINS YMMSE QUERY, SO IT WILL BE A VEHICLE KEYWORD
+    const vehicleKeyword = fitment && fitment[0] && !term ? true : false
 
     const finalResponse = {
         items: formattedResponse,
@@ -205,11 +210,11 @@ const getFinalSearchResponse = (
         selectedKeyword: searchTerm,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
-        vehicleKeyword: false,
+        vehicleKeyword,
         searchKeyword: searchTerm,
         isVehicleFit,
         productIds,
-        request,
+        request: response.request,
         resultId
     }
 
@@ -247,7 +252,7 @@ const getPricingDetails = (pricingDetails: ActualPriceCasing, price: number) => 
     const saveAmount = pricingDetails
         && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const savePercent = pricingDetails
-        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_percent ? +pricingDetails.save_percent : 0;
     const shipping = pricingDetails
         && pricingDetails.shipping ? +pricingDetails.shipping : 0;
     const shippingFactor = pricingDetails
@@ -351,22 +356,44 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
     if (!value) {
         return ''
     }
-    return value.replace(/ /g, "__")
+    return value.replace(/_/g, "__").replace(/ /g, "__")
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
-    const fitmentDetails = { fitment: [] }
-    if (vehicle?.year && vehicle?.make && vehicle?.model) {
-        const fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+    const fitmentDetails = { fitment: [] };
 
-        fitmentDetails.fitment.push(fitmentValue, 'universal')
+    if (vehicle?.year && vehicle?.make && vehicle?.model) {
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}`;
+
+        const subModelFitmentValue = vehicle.submodel
+            ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}`
+            : '_*';
+
+        if (vehicle.cylinders && vehicle.liter) {
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue +
+                `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
+        } else if (vehicle.submodel) {
+            // ymm + all submodel but some engine match case
+            const allSubModelFitment = fitmentValue + "_all_*";
+            fitmentDetails.fitment.push(allSubModelFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue + '_*';
+        } else {
+            fitmentValue = fitmentValue + '_*_*';
+        }
+
+        fitmentDetails.fitment.push(fitmentValue, 'universal');
     }
 
-
     return fitmentDetails;
-}
+};
 
 const createNLPFitmentFilter = (fitments) => {
     let fitmentFilter: VehicleFilter = {};
@@ -399,19 +426,7 @@ const formatRefinements = (refinements: FacetType) => {
     const formattedRefinements = {}
 
     Object.keys(refinements).forEach((key: string) => {
-        let formattedKey = key
-        switch (key) {
-            case 'brand':
-                formattedKey = 'Brand';
-                break;
-            case 'part':
-                formattedKey = 'Part';
-                break;
-            default:
-                formattedKey = key;
-        }
-
-        formattedRefinements[formattedKey] = refinements[key].split("_").join(" ")
+        formattedRefinements[key] = refinements[key].split("_").join(" ")
     })
 
     return formattedRefinements
@@ -487,13 +502,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
+            }/${vehicle.submodel
+                ? encode(vehicle.submodel) + "/"
+                : ""
+            }${vehicle.cylinders
+                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+                : ""
+            }${sku.toUpperCase()}.html`
 
         return productUri
     }

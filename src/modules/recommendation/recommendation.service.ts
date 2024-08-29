@@ -11,7 +11,7 @@ const recommendationHandler = async (
     }>,
 ) => {
     const userParameters = getUserParameters(req)
-    const timeout = parseInt(process.env.RECOMMENDATION_CLIENT_TIMEOUT) || 2000
+    const timeout = parseInt(process.env.RECOMMENDATION_CLIENT_TIMEOUT) || 4000
     const networkParameters = {
         timeout: timeout
     }

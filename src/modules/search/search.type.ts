@@ -298,6 +298,7 @@ export interface ActualPriceCasing {
     special_price: string;
     regular_price: string;
     shipping_factor: string;
+    save_percent: string;
 }
 
 export interface ProductAttribute {
