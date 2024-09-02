@@ -1,4 +1,4 @@
-import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
+import { GetBrowseResultsResponse, SearchResponse } from "@constructor-io/constructorio-node/src/types";
 import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 
@@ -178,11 +178,11 @@ const getSortingDetails = (sort?: string) => {
 
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse
+    response: SearchResponse | GetBrowseResultsResponse
 ) => {
     const searchSuggestions = response.response.results
-    const { request, term, filters } = response.request
-    const { fitment } = filters
+    const {request, term} = response.request
+    const fitment = response?.request?.filters?.filters
     const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);

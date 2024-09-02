@@ -47,32 +47,47 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
 
     const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
     const constructorIO = constructorInstance(constructorProdAPIKey)
-    let response
-    if(req.routerPath === '/v2/promotions') {
-        response = await constructorIO.browse.getBrowseResults('Promotions', searchKeyWord, {
-            resultsPerPage,
-            filters,
-            page,
-            sortBy,
-            sortOrder
-        },
-        userParameters
-        )
-    }
-    else {
-        response = await constructorIO.search.getSearchResults(searchKeyWord, {
-            resultsPerPage,
-            filters,
-            page,
-            sortBy,
-            sortOrder
-        },
-        userParameters
-        );
-    }
+    const response = await constructorIO.search.getSearchResults(searchKeyWord, {
+        resultsPerPage,
+        filters,
+        page,
+        sortBy,
+        sortOrder
+    },
+    userParameters
+    );
 
     const finalResponse = getFinalSearchResponse(req, response)
     return finalResponse
+}
+
+const promotionsHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
+    const userParameters = getUserParameters(req)
+    const promotionsKeyWord = decode(req.query.q.split('_').join(' '));
+    const resultsPerPage = +(req?.query?.itemperpage || 20);
+    const page = +(req?.query?.currentpage || 1)
+    const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
+    const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
+    const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
+    const filters = { ...refinements, ...fitmentFilter }
+    const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
+    const constructorIO = constructorInstance(constructorProdAPIKey)
+    const response = await constructorIO.browse.getBrowseResults('promotions', promotionsKeyWord, {
+        resultsPerPage,
+        filters,
+        page,
+        sortBy,
+        sortOrder
+    },
+    userParameters
+    )
+
+    const finalResponse = getFinalSearchResponse(req, response)
+    return finalResponse
+}
+
+export {
+    promotionsHandler
 }
 
 export default searchHandler
