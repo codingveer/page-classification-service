@@ -21,9 +21,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
         (!req.query.vehicle || (req.query.vehicle && doesQueryHasYMM)) && // IF VEHICLE IS PRESENT AND doesQueryHasYMM IS TRUE, THEN WE WILL GO TO NLP STEP
-        (sortBy ? sortBy === "relevance" : true) &&
-        req.routerPath !== '/v2/promotions'
-    ) {
+        (sortBy ? sortBy === "relevance" : true)) {
         const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY;
         const constructorIO = constructorInstance(constructorProdAPIKey)
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord, {

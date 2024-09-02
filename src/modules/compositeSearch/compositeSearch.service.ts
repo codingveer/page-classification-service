@@ -3,13 +3,11 @@ import Products, { ProductsInterface } from '../../utils/shared/Products';
 import Breadcrumb, { BreadcrumbInterface } from '../../utils/shared/Breadcrumb';
 import Breadcrumbs from '../../utils/shared/breadcrumbs';
 import Widgets from '../../utils/shared/widgets';
-import { getUpdatedPricing } from '../../utils/shared/updatedPricing';
 import Metas from '../../utils/shared/metas';
 import Meta, { MetaInterface } from '../../utils/shared/Meta';
 import Vehicle, { VehicleInterface } from '../../utils/shared/Vehicle';
-import { Pricing, Product, SearchRequest } from '../search/search.type';
+import { Product, SearchRequest } from '../search/search.type';
 import { FastifyReply, FastifyRequest } from 'fastify';
-import { UpdatePriceObject } from '../recommendation/recommendation.type';
 import { BreadcrumbParams, RedirectResponse, Response } from './compositeSearch.type';
 
 export default class SearchController extends BaseController {
@@ -46,22 +44,9 @@ export default class SearchController extends BaseController {
         const result = await Promise.all(this._aggregatedSearch(domain, request)).then(([
             meta,
             products,
-            realtimePrice,
             breadcrumbs,
         ]): Promise<Response | RedirectResponse> => {
             const { redirect } = products;
-
-            if (products && products.items && realtimePrice) {
-                products.items.forEach((product, idx) => {
-                    const id = product.id;
-                    const pricing = product.pricing;
-                    const newPricing = realtimePrice[id] || {};
-                    const updatedPricing = getUpdatedPricing(pricing, newPricing);
-
-                    products.items[idx].pricing = updatedPricing as Pricing;
-                });
-            }
-
 
             if (redirect) {
                 return Promise.resolve({
@@ -97,7 +82,6 @@ export default class SearchController extends BaseController {
     ): [
             Promise<object>,
             Promise<Product>,
-            Promise<UpdatePriceObject>,
             Promise<object>,
         ] {
         const { query } = request;
@@ -105,13 +89,6 @@ export default class SearchController extends BaseController {
         const products = this.products.setDomain(domain);
         const breadcrumb = this.breadcrumb.setDomain(domain);
         const productPromise = products.productDiscoverySearch(request);
-
-        const rtpiPromise = productPromise
-            .then(productList => products.getUpdatedPrices(productList.productIds, domain))
-            .catch((error) => {
-                console.log(error);
-                return {}
-            });
 
         const breadcrumbs = productPromise
             .then((productResult: Product) => breadcrumb.getByPage(
@@ -128,7 +105,6 @@ export default class SearchController extends BaseController {
         return [
             metas.getByPage(Metas.SEARCH, query),
             productPromise,
-            rtpiPromise,
             breadcrumbs,
         ];
     }
