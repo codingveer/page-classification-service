@@ -103,7 +103,7 @@ const refinementMapping = (
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
                     value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
                 }
@@ -133,7 +133,7 @@ const refinementMapping = (
 const filterMapper = (refinements: { [x: string]: string }, type: string) => {
     let updatedString = ''
     Object.entries(refinements).forEach(([key, value], index, array) => {
-        updatedString += `${type}[${key}]=${value}${index === array.length - 1 ? '' : '&'}`
+        updatedString += `${type}[${key}]=${encode(value)}${index === array.length - 1 ? '' : '&'}`
     })
 
     return updatedString
@@ -481,7 +481,6 @@ const encode = (text: string = ""): string => {
     src = src.replace(/&/g, "-and-");
     src = src.replace(/,/g, "-comma-");
     src = src.replace(/\./g, "-dot-");
-    src = src.replace(/"/g, "-qt-");
     src = src.replace(/\(/g, "-openp-");
     src = src.replace(/\)/g, "-closep-");
     src = src.replace(/\+/g, "-plus-");
