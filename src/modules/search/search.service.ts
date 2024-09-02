@@ -7,7 +7,7 @@ import decode from "../../utils/shared/decode";
 
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
-    const searchKeyWord = decode(req.query.q.split('_').join(' ').replace(/%20/g, " "));
+    const searchKeyWord = decode(decodeURIComponent(req.query.q));
     let nlpFilters = {};
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
@@ -35,7 +35,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         const { fitment } = nlpResponse.request.filters;
         req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
         req.query.q = searchKeyWord
-        const finalResponse = getFinalSearchResponse(req, nlpResponse)
+        const finalResponse = getFinalSearchResponse(req, nlpResponse, searchKeyWord)
         return finalResponse
     }
 
@@ -55,7 +55,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     userParameters
     );
 
-    const finalResponse = getFinalSearchResponse(req, response)
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
     return finalResponse
 }
 

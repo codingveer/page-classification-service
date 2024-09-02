@@ -1,6 +1,7 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
 import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
+import { decode } from "../../utils/shared/core/helpers";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -59,7 +60,8 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    facets: ResponseFacet[]
+    facets: ResponseFacet[],
+    searchKeyWord: string
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -87,7 +89,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${option.value}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${encode(option.value)}`
                 })
             })
 
@@ -102,7 +104,7 @@ const refinementMapping = (
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${searchKeyWord}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
                     value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
                 }
@@ -178,15 +180,18 @@ const getSortingDetails = (sort?: string) => {
 
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse
+    response: SearchResponse,
+    searchKeyWord: string
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
-    const { fitment } = filters
+    let fitment;
+    if (filters?.fitment) {
+        fitment = filters.fitment
+    }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
-    const searchTerm = req.query.q
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
@@ -207,11 +212,11 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: searchTerm,
+        selectedKeyword: searchKeyWord,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
         vehicleKeyword,
-        searchKeyword: searchTerm,
+        searchKeyword: searchKeyWord,
         isVehicleFit,
         productIds,
         request: response.request,
@@ -426,7 +431,7 @@ const formatRefinements = (refinements: FacetType) => {
     const formattedRefinements = {}
 
     Object.keys(refinements).forEach((key: string) => {
-        formattedRefinements[key] = refinements[key].split("_").join(" ")
+        formattedRefinements[key] = decode(refinements[key])
     })
 
     return formattedRefinements
