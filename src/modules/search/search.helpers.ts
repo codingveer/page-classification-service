@@ -88,7 +88,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${option.display_name !== "Price" ? option.value : encode(option.value)}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${facet.display_name === "Price" ? option.value : encode(option.value)}`
                 })
             })
 
@@ -103,7 +103,7 @@ const refinementMapping = (
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
                     value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
                 }
