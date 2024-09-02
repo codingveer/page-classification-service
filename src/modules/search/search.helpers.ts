@@ -502,13 +502,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
+            }/${vehicle.submodel
+                ? encode(vehicle.submodel) + "/"
+                : ""
+            }${vehicle.cylinders
+                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+                : ""
+            }${sku.toUpperCase()}.html`
 
         return productUri
     }
