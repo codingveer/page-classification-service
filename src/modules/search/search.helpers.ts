@@ -61,7 +61,6 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
-    searchKeyWord: string
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -89,7 +88,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${encode(option.value)}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${option.display_name !== "Price" ? option.value : encode(option.value)}`
                 })
             })
 
@@ -104,9 +103,9 @@ const refinementMapping = (
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${searchKeyWord}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
+                    value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
                 }
                 if (['part', 'Part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.part
@@ -190,7 +189,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
