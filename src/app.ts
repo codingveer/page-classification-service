@@ -108,7 +108,6 @@ async function buildApp(): Promise<FastifyInstance> {
         origin: "*"
     })
 
-
     // Route with compression enabled
     app.register(async (instance) => {
         await instance.register(fastifyCompress, { global: false })
