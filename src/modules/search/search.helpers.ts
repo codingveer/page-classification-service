@@ -1,6 +1,7 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
 import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
+import { decode } from "../../utils/shared/core/helpers";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -59,7 +60,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    facets: ResponseFacet[]
+    facets: ResponseFacet[],
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -87,7 +88,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${option.value}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${facet.display_name === "Price" ? option.value : encode(option.value)}`
                 })
             })
 
@@ -102,9 +103,9 @@ const refinementMapping = (
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
+                    value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
                 }
                 if (['part', 'Part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.part
@@ -132,7 +133,7 @@ const refinementMapping = (
 const filterMapper = (refinements: { [x: string]: string }, type: string) => {
     let updatedString = ''
     Object.entries(refinements).forEach(([key, value], index, array) => {
-        updatedString += `${type}[${key}]=${value}${index === array.length - 1 ? '' : '&'}`
+        updatedString += `${type}[${key}]=${encode(value)}${index === array.length - 1 ? '' : '&'}`
     })
 
     return updatedString
@@ -178,15 +179,18 @@ const getSortingDetails = (sort?: string) => {
 
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse
+    response: SearchResponse,
+    searchKeyWord: string
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
-    const { fitment } = filters
+    let fitment;
+    if (filters?.fitment) {
+        fitment = filters.fitment
+    }
     const resultId = response.result_id
     const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
-    const searchTerm = req.query.q
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
@@ -207,11 +211,11 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: searchTerm,
+        selectedKeyword: searchKeyWord,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
         vehicleKeyword,
-        searchKeyword: searchTerm,
+        searchKeyword: searchKeyWord,
         isVehicleFit,
         productIds,
         request: response.request,
@@ -224,7 +228,7 @@ const getFinalSearchResponse = (
 const getPriceMapping = (value: string) => {
     switch (value) {
         case "\"-inf\"-\"50\"":
-            return 'Less than 50$'
+            return 'Less than $50'
         case "\"50\"-\"100\"":
             return '$50 - $100'
         case "\"100\"-\"250\"":
@@ -236,7 +240,7 @@ const getPriceMapping = (value: string) => {
         case "\"1000\"-\"inf\"":
             return 'More Than $1000'
         default:
-            return 'Less than 50$'
+            return 'Less than $50'
     }
 }
 
@@ -426,7 +430,7 @@ const formatRefinements = (refinements: FacetType) => {
     const formattedRefinements = {}
 
     Object.keys(refinements).forEach((key: string) => {
-        formattedRefinements[key] = refinements[key].split("_").join(" ")
+        formattedRefinements[key] = decode(refinements[key])
     })
 
     return formattedRefinements
@@ -477,7 +481,6 @@ const encode = (text: string = ""): string => {
     src = src.replace(/&/g, "-and-");
     src = src.replace(/,/g, "-comma-");
     src = src.replace(/\./g, "-dot-");
-    src = src.replace(/"/g, "-qt-");
     src = src.replace(/\(/g, "-openp-");
     src = src.replace(/\)/g, "-closep-");
     src = src.replace(/\+/g, "-plus-");
@@ -502,13 +505,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-            }/${vehicle.submodel
-                ? encode(vehicle.submodel) + "/"
-                : ""
-            }${vehicle.cylinders
-                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-                : ""
-            }${sku.toUpperCase()}.html`
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
 
         return productUri
     }
