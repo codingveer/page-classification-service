@@ -80,7 +80,7 @@ const promotionsHandler = async (req: FastifyRequest<{ Querystring: SearchReques
     userParameters
     )
 
-    const finalResponse = getFinalSearchResponse(req, response)
+    const finalResponse = getFinalSearchResponse(req, response, promotionsKeyWord)
     return finalResponse
 }
 
