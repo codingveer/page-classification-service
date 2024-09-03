@@ -61,7 +61,6 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
-    searchKeyWord: string
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -89,7 +88,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${encode(option.value)}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${facet.display_name === "Price" ? option.value : encode(option.value)}`
                 })
             })
 
@@ -104,9 +103,9 @@ const refinementMapping = (
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${searchKeyWord}&isNERDisabled=true${filteredRefinements ? `&${encode(filteredRefinements)}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = (req.query.refinements[facetDetails.facetName] ?? req.query.refinements[facetDetails.facetName.toLowerCase()] ?? '').replace(/_/g, " ")
+                    value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
                 }
                 if (['part', 'Part'].includes(facetDetails.name)) {
                     partInfo.partValue = req.query?.refinements?.part
@@ -134,7 +133,7 @@ const refinementMapping = (
 const filterMapper = (refinements: { [x: string]: string }, type: string) => {
     let updatedString = ''
     Object.entries(refinements).forEach(([key, value], index, array) => {
-        updatedString += `${type}[${key}]=${value}${index === array.length - 1 ? '' : '&'}`
+        updatedString += `${type}[${key}]=${encode(value)}${index === array.length - 1 ? '' : '&'}`
     })
 
     return updatedString
@@ -190,7 +189,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, searchKeyWord)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -482,7 +481,6 @@ const encode = (text: string = ""): string => {
     src = src.replace(/&/g, "-and-");
     src = src.replace(/,/g, "-comma-");
     src = src.replace(/\./g, "-dot-");
-    src = src.replace(/"/g, "-qt-");
     src = src.replace(/\(/g, "-openp-");
     src = src.replace(/\)/g, "-closep-");
     src = src.replace(/\+/g, "-plus-");
