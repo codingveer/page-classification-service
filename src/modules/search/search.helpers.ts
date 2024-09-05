@@ -61,6 +61,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
+    isNLPSearchCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -70,7 +71,7 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = req.url
+    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routerPath) : req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -180,7 +181,8 @@ const getSortingDetails = (sort?: string) => {
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     response: SearchResponse,
-    searchKeyWord: string
+    searchKeyWord: string,
+    isNLPSearchCall?: boolean
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
@@ -189,7 +191,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -544,6 +546,30 @@ const createFitnoteFitment = (vehicle: string) => {
     return vehicleFitment
 }
 
+const generateURL = (query: object, routerPath: string): string => {
+    const params = new URLSearchParams();
+
+    const addParams = (obj, prefix = ''): void => {
+        for (const [key, value] of Object.entries(obj)) {
+            if (value == null) continue; // Handles both null and undefined
+
+            const paramKey = prefix ? `${prefix}[${key}]` : key;
+
+            if (typeof value === 'object') {
+                addParams(value, paramKey);
+            } else {
+                params.append(paramKey, String(value));
+            }
+        }
+    };
+
+    addParams(query);
+
+    const queryString = params.toString();
+    return queryString ? `${routerPath}?${queryString}` : routerPath;
+};
+
+
 export {
     searchDataMapper,
     refinementMapping,
@@ -554,5 +580,6 @@ export {
     createNLPFitmentFilter,
     formatRefinements,
     seoEncode,
-    encode
+    encode,
+    generateURL
 }

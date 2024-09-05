@@ -1,5 +1,5 @@
 import { FastifyRequest } from "fastify";
-import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, createNLPFitmentFilter, formatRefinements } from "./search.helpers";
+import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, createNLPFitmentFilter, formatRefinements, encode } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
@@ -12,6 +12,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
+    let isNLPSearchCall = false
 
     let doesQueryHasYMM = false;
     // REGEX TO CHECK IF THE QUERY HAS MORE THAN 2 WORDS AND SEQUENCE OF EXACTLY 4 DIGITS, TRYING TO FIGURE OUT IF QUERY HAS YMM
@@ -30,12 +31,13 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         },
         userParameters
         )
+        isNLPSearchCall = true
         nlpFilters = Object.keys(nlpResponse.request.filters).length
             ? nlpResponse.request.filters : {};
         const { fitment } = nlpResponse.request.filters;
         req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
-        req.query.q = searchKeyWord
-        const finalResponse = getFinalSearchResponse(req, nlpResponse, searchKeyWord)
+        req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchKeyWord
+        const finalResponse = getFinalSearchResponse(req, nlpResponse, searchKeyWord, isNLPSearchCall)
         return finalResponse
     }
 
