@@ -21,7 +21,7 @@ const recommendationHandler = async (
     const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 11
     const hasVehicleFilter = !!req.query?.vehicle
 
-    const CIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
+    const CIO = constructorInstance(process.env.CONSTRUCTOR_STAGE_API_KEY || '');
     const constructorData = await CIO.recommendations.getRecommendations(
         req.params.podName,
         { ...parameters, numResults: itemCount },

@@ -20,7 +20,7 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     const userParameters = getUserParameters(req)
     const apiKey = req.query.op === AllowedSeoOpTypes.Make
         ? process.env.CONSTRUCTOR_VEHICLE_API_KEY
-        : process.env.CONSTRUCTOR_PROD_API_KEY
+        : process.env.CONSTRUCTOR_STAGE_API_KEY
 
     const CIO = constructorInstance(apiKey ?? '');
     const filters: object = req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}

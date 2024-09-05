@@ -10,12 +10,12 @@ const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestR
         const size = req?.query?.size || 9
         try {
             const userParameters = getUserParameters(req)
-            const constructorIO = constructorInstance(process.env.CONSTRUCTOR_PROD_API_KEY || '');
+            const constructorIO = constructorInstance(process.env.CONSTRUCTOR_STAGE_API_KEY || '');
             const response = await constructorIO.recommendations.getRecommendations('popular_search_suggestions', {
                 numResults: size,
                 section: 'Search Suggestions'
             },
-            userParameters
+                userParameters
             );
             const formattedResponse = autoSuggestDataMapper(response.response.results as Section);
             return reply.code(200).send({ suggestion: formattedResponse });
