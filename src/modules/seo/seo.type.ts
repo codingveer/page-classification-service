@@ -6,7 +6,8 @@ export interface ISeoRequest {
     pruned?: string,
     wos?: string
     domain?: string,
-    userId?: string
+    userId?: string,
+    force_index?: string
 }
 
 export enum AllowedSeoOpTypes {

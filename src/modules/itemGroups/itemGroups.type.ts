@@ -7,7 +7,8 @@ export interface IQuerystring {
         model: string
     },
     wos?: string,
-    userId?: string
+    userId?: string;
+    force_index?: string;
 }
 export interface Categoires {
     text: string,

@@ -18,11 +18,12 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     //Brands and Parts are fetched from facet options and
     //Makes are fetched from fitment selector index
     const userParameters = getUserParameters(req)
+    const force_index = req?.query?.force_index
     const apiKey = req.query.op === AllowedSeoOpTypes.Make
-        ? process.env.CONSTRUCTOR_VEHICLE_API_KEY
-        : process.env.CONSTRUCTOR_STAGE_API_KEY
+        ? "vehicle"
+        : force_index
 
-    const CIO = constructorInstance(apiKey ?? '');
+    const CIO = constructorInstance(apiKey);
     const filters: object = req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}
     let constructorData
     if (req.query.op !== AllowedSeoOpTypes.Make) {
