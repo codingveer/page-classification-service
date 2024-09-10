@@ -388,6 +388,14 @@ interface IQuerystring {
     wos?: string
 }
 
+export interface UserParameters {
+    userId: string;
+    userIp: string;
+    userAgent: string;
+    clientId: string;
+    sessionId: number;
+}
+
 export type {
     Ifilters,
     IQuerystring,

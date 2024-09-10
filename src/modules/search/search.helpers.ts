@@ -1,7 +1,8 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
-import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
+import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, UserParameters, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -344,15 +345,15 @@ const getFitNotes = (
 const getVehicle = (vehicleDetails: VehicleFilter) => {
     const vehicle: Vehicle = {
         year: vehicleDetails.year,
-        make: vehicleDetails.make,
-        model: vehicleDetails.model
+        make: decode(vehicleDetails.make),
+        model: decode(vehicleDetails.model)
     }
 
     if (vehicleDetails.submodel) {
-        vehicle.submodel = vehicleDetails.submodel
+        vehicle.submodel = decode(vehicleDetails.submodel)
     }
     if (vehicleDetails.cylinders && vehicleDetails.liter) {
-        vehicle.engine = `${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`
+        vehicle.engine = decode(`${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`)
     }
 
     return vehicle
@@ -362,7 +363,7 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
     if (!value) {
         return ''
     }
-    return value.replace(/_/g, "__").replace(/ /g, "__")
+    return decode(value.replace(/_/g, "__").replace(/ /g, "__"), true)
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
@@ -569,6 +570,43 @@ const generateURL = (query: object, routerPath: string): string => {
     return queryString ? `${routerPath}?${queryString}` : routerPath;
 };
 
+const getNLPSearchResponse = async (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    searchKeyWord: string,
+    resultsPerPage: number,
+    page: number,
+    userParameters: UserParameters,
+    doesQueryHaveYMM: boolean,
+    postNullSearchCall?: boolean
+) => {
+    const searchQuery = postNullSearchCall ? getNLPSearchQuery(req?.query?.vehicle, doesQueryHaveYMM, searchKeyWord) : searchKeyWord
+    const force_index = req?.query?.force_index
+    const constructorIO = constructorInstance(force_index);
+    const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchQuery, {
+        resultsPerPage,
+        page
+    },
+    userParameters
+    )
+    const { fitment } = nlpResponse.request.filters;
+    req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
+    req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true);
+    return finalResponse
+}
+
+const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
+    let selectedVehicleQuery = ""
+
+    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
+        Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
+            selectedVehicleQuery += ` ${selectedVehicle[vehicleKey]}`
+        })
+    }
+
+    return `${selectedVehicleQuery} ${searchKeyWord}`
+}
+
 
 export {
     searchDataMapper,
@@ -581,5 +619,6 @@ export {
     formatRefinements,
     seoEncode,
     encode,
-    generateURL
+    generateURL,
+    getNLPSearchResponse
 }

@@ -16,7 +16,7 @@ const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestR
                 numResults: size,
                 section: 'Search Suggestions'
             },
-                userParameters
+            userParameters
             );
             const formattedResponse = autoSuggestDataMapper(response.response.results as Section);
             return reply.code(200).send({ suggestion: formattedResponse });
