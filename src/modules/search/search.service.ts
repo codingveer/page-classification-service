@@ -23,13 +23,13 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         !req.query.refinements &&
         (!req.query.vehicle || (req.query.vehicle && doesQueryHasYMM)) && // IF VEHICLE IS PRESENT AND doesQueryHasYMM IS TRUE, THEN WE WILL GO TO NLP STEP
         (sortBy ? sortBy === "relevance" : true)) {
-        const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY;
-        const constructorIO = constructorInstance(constructorProdAPIKey)
+        const force_index = req?.query?.force_index
+        const constructorIO = constructorInstance(force_index);
         const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchKeyWord, {
             resultsPerPage,
             page
         },
-        userParameters
+            userParameters
         )
         isNLPSearchCall = true
         nlpFilters = Object.keys(nlpResponse.request.filters).length
@@ -45,8 +45,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
     const filters = { ...refinements, ...fitmentFilter, ...nlpFilters }
 
-    const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
-    const constructorIO = constructorInstance(constructorProdAPIKey)
+    const force_index = req?.query?.force_index
+    const constructorIO = constructorInstance(force_index);
     const response = await constructorIO.search.getSearchResults(searchKeyWord, {
         resultsPerPage,
         filters,
@@ -54,7 +54,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         sortBy,
         sortOrder
     },
-    userParameters
+        userParameters
     );
 
     const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)

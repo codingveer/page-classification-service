@@ -230,7 +230,8 @@ export interface SearchRequest {
     isNERDisabled?: boolean;
     domain?: string;
     userId?: string;
-    op?: string
+    op?: string;
+    force_index?: string
 }
 
 interface Ifilters {
