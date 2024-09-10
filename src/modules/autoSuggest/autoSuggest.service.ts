@@ -14,7 +14,7 @@ const autoSuggestHandler = async (req: FastifyRequest<{ Querystring: QueryType }
             'Search Suggestions': size,
         },
     },
-        userParameters
+    userParameters
     )
     const searchSuggestions = response.sections["Search Suggestions"]
     const formattedResponse = autoSuggestDataMapper(searchSuggestions)

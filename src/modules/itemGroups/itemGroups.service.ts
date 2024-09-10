@@ -18,7 +18,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 groups_max_depth: 5
             }
         },
-            userParameters
+        userParameters
         );
         return subCategoryDataMapper(req, constructorData);
     } else {
