@@ -222,7 +222,8 @@ const getFinalSearchResponse = (
         isVehicleFit,
         productIds,
         request: response.request,
-        resultId
+        resultId,
+        ctr_nlp: !!isNLPSearchCall
     }
 
     return finalResponse;
