@@ -230,7 +230,8 @@ export interface SearchRequest {
     isNERDisabled?: boolean;
     domain?: string;
     userId?: string;
-    op?: string
+    op?: string;
+    force_index?: string
 }
 
 interface Ifilters {
@@ -385,6 +386,14 @@ export interface ProductResponse {
 interface IQuerystring {
     q: string;
     wos?: string
+}
+
+export interface UserParameters {
+    userId: string;
+    userIp: string;
+    userAgent: string;
+    clientId: string;
+    sessionId: number;
 }
 
 export type {

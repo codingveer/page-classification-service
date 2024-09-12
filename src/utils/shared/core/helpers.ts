@@ -63,7 +63,7 @@ export function encode(text = '') {
  *
  * @returns {String}
  */
-export function decode(text = '') {
+export function decode(text = '', avoidUnderscoreReplace = false) {
     let src = text.toString().trim();
 
     src = _.replace(src, /-and-/g, '&');
@@ -77,7 +77,9 @@ export function decode(text = '') {
     src = _.replace(src, /-semi-/g, ';');
 
     // this should come last as other substitutions might have unnecessary space.
-    src = _.replace(src, /_/g, ' ');
+    if (!avoidUnderscoreReplace) {
+        src = _.replace(src, /_/g, ' ');
+    }
 
     return src;
 }

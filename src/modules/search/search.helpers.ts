@@ -1,7 +1,8 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
-import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
+import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, UserParameters, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -61,6 +62,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
+    isNLPSearchCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -70,7 +72,7 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = req.url
+    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routerPath) : req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -180,7 +182,8 @@ const getSortingDetails = (sort?: string) => {
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     response: SearchResponse,
-    searchKeyWord: string
+    searchKeyWord: string,
+    isNLPSearchCall?: boolean
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
@@ -189,7 +192,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -342,15 +345,15 @@ const getFitNotes = (
 const getVehicle = (vehicleDetails: VehicleFilter) => {
     const vehicle: Vehicle = {
         year: vehicleDetails.year,
-        make: vehicleDetails.make,
-        model: vehicleDetails.model
+        make: decode(vehicleDetails.make),
+        model: decode(vehicleDetails.model)
     }
 
     if (vehicleDetails.submodel) {
-        vehicle.submodel = vehicleDetails.submodel
+        vehicle.submodel = decode(vehicleDetails.submodel)
     }
     if (vehicleDetails.cylinders && vehicleDetails.liter) {
-        vehicle.engine = `${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`
+        vehicle.engine = decode(`${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`)
     }
 
     return vehicle
@@ -360,7 +363,7 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
     if (!value) {
         return ''
     }
-    return value.replace(/_/g, "__").replace(/ /g, "__")
+    return decode(value.replace(/_/g, "__").replace(/ /g, "__"), true)
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
@@ -544,6 +547,67 @@ const createFitnoteFitment = (vehicle: string) => {
     return vehicleFitment
 }
 
+const generateURL = (query: object, routerPath: string): string => {
+    const params = new URLSearchParams();
+
+    const addParams = (obj, prefix = ''): void => {
+        for (const [key, value] of Object.entries(obj)) {
+            if (value == null) continue; // Handles both null and undefined
+
+            const paramKey = prefix ? `${prefix}[${key}]` : key;
+
+            if (typeof value === 'object') {
+                addParams(value, paramKey);
+            } else {
+                params.append(paramKey, String(value));
+            }
+        }
+    };
+
+    addParams(query);
+
+    const queryString = params.toString();
+    return queryString ? `${routerPath}?${queryString}` : routerPath;
+};
+
+const getNLPSearchResponse = async (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    searchKeyWord: string,
+    resultsPerPage: number,
+    page: number,
+    userParameters: UserParameters,
+    doesQueryHaveYMM: boolean,
+    postNullSearchCall?: boolean
+) => {
+    const searchQuery = postNullSearchCall ? getNLPSearchQuery(req?.query?.vehicle, doesQueryHaveYMM, searchKeyWord) : searchKeyWord
+    const force_index = req?.query?.force_index
+    const constructorIO = constructorInstance(force_index);
+    const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchQuery, {
+        resultsPerPage,
+        page
+    },
+    userParameters
+    )
+    const { fitment } = nlpResponse.request.filters;
+    req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
+    req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true);
+    return finalResponse
+}
+
+const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
+    let selectedVehicleQuery = ""
+
+    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
+        Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
+            selectedVehicleQuery += ` ${selectedVehicle[vehicleKey]}`
+        })
+    }
+
+    return `${selectedVehicleQuery} ${searchKeyWord}`
+}
+
+
 export {
     searchDataMapper,
     refinementMapping,
@@ -554,5 +618,7 @@ export {
     createNLPFitmentFilter,
     formatRefinements,
     seoEncode,
-    encode
+    encode,
+    generateURL,
+    getNLPSearchResponse
 }
