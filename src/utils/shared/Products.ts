@@ -1,7 +1,7 @@
 import Rtpi, { RTPI } from './Rtpi';
 import ApiService from './ApiService';
 import ProductsTransformer, { ProductsTransformerInterface } from './ProductsTransformer';
-import searchHandler, { promotionsHandler } from '../../modules/search/search.service';
+import searchHandler from '../../modules/search/search.service';
 import { FastifyRequest } from 'fastify';
 import { ItemResponse, Product } from '../../modules/search/search.type';
 import { UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
@@ -23,7 +23,6 @@ export default class Products extends ApiService implements ProductsInterface {
     }
 
     async productDiscoverySearch(request) {
-        if(request.routerPath === '/v2/promotions') return promotionsHandler(request)
         return searchHandler(request);
     }
 

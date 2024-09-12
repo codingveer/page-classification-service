@@ -59,34 +59,4 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     return finalResponse
 }
 
-const promotionsHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
-    const userParameters = getUserParameters(req)
-    const promotionsName = Object.keys(req.query.refinements)[0]
-    const promotionsKeyWord = req.query.refinements[promotionsName]
-    const resultsPerPage = +(req?.query?.itemperpage || 20);
-    const page = +(req?.query?.currentpage || 1)
-    const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
-    const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
-    const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
-    const filters = { ...refinements, ...fitmentFilter }
-    const constructorProdAPIKey = process.env.CONSTRUCTOR_PROD_API_KEY
-    const constructorIO = constructorInstance(constructorProdAPIKey)
-    const response = await constructorIO.browse.getBrowseResults(promotionsName, promotionsKeyWord, {
-        resultsPerPage,
-        filters,
-        page,
-        sortBy,
-        sortOrder
-    },
-    userParameters
-    )
-
-    const finalResponse = getFinalSearchResponse(req, response, promotionsKeyWord)
-    return finalResponse
-}
-
-export {
-    promotionsHandler
-}
-
 export default searchHandler
