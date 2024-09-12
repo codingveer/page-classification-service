@@ -1,4 +1,4 @@
-import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
+import { GetBrowseResultsResponse, SearchResponse } from "@constructor-io/constructorio-node/src/types";
 import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
@@ -179,7 +179,7 @@ const getSortingDetails = (sort?: string) => {
 
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse,
+    response: SearchResponse | GetBrowseResultsResponse,
     searchKeyWord: string
 ) => {
     const searchSuggestions = response.response.results

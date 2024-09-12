@@ -20,6 +20,7 @@ import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.rout
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import fastifyCompress from '@fastify/compress'
 import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
+import { promotionOptions } from './modules/promotions/promotions.options'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -113,6 +114,7 @@ async function buildApp(): Promise<FastifyInstance> {
         await instance.register(fastifyCompress, { global: false })
 
         instance.get('/v2/search', searchOptions)
+        instance.get('/v2/promotions', promotionOptions)
     })
 
     app.register(fastifyCookie)
