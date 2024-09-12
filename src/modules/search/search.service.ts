@@ -7,7 +7,7 @@ import decode from "../../utils/shared/decode";
 
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
-    const searchKeyWord = decode(decodeURIComponent(req.query.q));
+    const searchKeyWord = decode(decodeURIComponent(req.query.q)).replace(/%20/g, " ");
     let nlpFilters = {};
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
