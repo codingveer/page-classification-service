@@ -229,6 +229,9 @@ export interface SearchRequest {
     wos?: string
     isNERDisabled?: boolean;
     domain?: string;
+    userId?: string;
+    op?: string;
+    force_index?: string
 }
 
 interface Ifilters {
@@ -296,6 +299,7 @@ export interface ActualPriceCasing {
     special_price: string;
     regular_price: string;
     shipping_factor: string;
+    save_percent: string;
 }
 
 export interface ProductAttribute {
@@ -382,6 +386,14 @@ export interface ProductResponse {
 interface IQuerystring {
     q: string;
     wos?: string
+}
+
+export interface UserParameters {
+    userId: string;
+    userIp: string;
+    userAgent: string;
+    clientId: string;
+    sessionId: number;
 }
 
 export type {

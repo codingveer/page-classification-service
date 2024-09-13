@@ -2,14 +2,15 @@ import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
 import VehicleTransformer, { VehicleTransformerInterface } from './VehicleTransformer';
 import vehicleHandler from '../../modules/vehicle/vehicle.service';
-import { AllowedOpKeys, YearsQuery } from '../../modules/vehicle/vehicle.types';
 import queryString from 'qs';
-import  urls from './urls';
+import urls from './urls';
 import operationalKeys from './operationalKeys';
-
+import { AllowedOpKeys } from '../../modules/vehicle/vehicle.types';
+import { FastifyRequest } from 'fastify';
+import { SearchRequest } from '../../modules/search/search.type';
 
 export interface VehicleInterface extends ApiService {
-    elsYears(): Promise<string[]>
+    elsYears(request: FastifyRequest<{ Querystring: SearchRequest }>): Promise<string[]>
 }
 
 export default class Vehicle extends ApiService implements VehicleInterface {
@@ -24,15 +25,11 @@ export default class Vehicle extends ApiService implements VehicleInterface {
         this.http = this._getClient(`${TIMEOUTS.CATALOG_2}`);
     }
 
-    elsYears() {
-        const fn = async(): Promise<string[]> => new Promise((resolve, reject) => {
+    elsYears(request: FastifyRequest<{ Querystring: SearchRequest }>) {
+        const fn = (): Promise<string[]> => new Promise((resolve, reject) => {
             try {
-                const request = {
-                    query: {
-                        op: AllowedOpKeys.getYears
-                    }
-                }
-                vehicleHandler(request as YearsQuery)
+                request.query.op = AllowedOpKeys.getYears
+                vehicleHandler(request)
                     .then(result => {
                         const years = (result._payload.result['getYears'].value as string).split("|")
                         return resolve(years)
@@ -46,11 +43,11 @@ export default class Vehicle extends ApiService implements VehicleInterface {
         return fn();
     }
 
-    elsPageYears(){
+    elsPageYears() {
         const fn = () => new Promise((resolve, reject) => {
             try {
                 const query = this._yearsQuery();
-    
+
                 this._getELS(this.elasticUrl, urls.ELS_VEHICLE, query, this._transformerWithImage(this.transformers, 'elsYears'))
                     .then(result => resolve(result))
                     .catch(error => reject(error));
@@ -58,16 +55,16 @@ export default class Vehicle extends ApiService implements VehicleInterface {
                 reject(error);
             }
         });
-    
+
         return fn();
     }
-      
+
     getElasticShopByPageType(data) {
         return new Promise((resolve, reject) => {
             const { year, make, model } = data;
             let pageType = 'year_make_model';
             let method = 'getElasticShopByParts';
-            let options:object = {
+            let options: object = {
                 year,
                 make,
                 model,

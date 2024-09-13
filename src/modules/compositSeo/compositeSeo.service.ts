@@ -212,7 +212,7 @@ export default class DirectoryController extends BaseController {
 
         const breadcrumbPromise = breadcrumb.getByPage(this.getBreadcrumbsKey(), requestDataAttribute);
 
-        const yearPromise = vehicles.elsYears().catch(compositeErrorHandler);
+        const yearPromise = vehicles.elsYears(req).catch(compositeErrorHandler);
 
         const listingPromise = catalog.getListingData(this.pageType, req).catch(compositeErrorHandler);
 

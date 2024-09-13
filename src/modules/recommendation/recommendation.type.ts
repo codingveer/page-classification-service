@@ -4,8 +4,9 @@ export interface IRecommendationRequestQS {
     term?: string,
     domain?: string
     itemCount?: number
-    filters?: {[key:string]: string}
-    vehicle?: VehicleFilter
+    filters?: { [key: string]: string }
+    vehicle?: VehicleFilter;
+    force_index?: string;
 }
 
 export interface IRecommendationRequestParams {
@@ -18,6 +19,7 @@ export interface Pricing {
     core_price: string;
     list_price: string;
     save_amount: number;
+    save_percent: number;
     special_price: string;
     regular_price: string;
     shipping_factor: string;

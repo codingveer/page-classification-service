@@ -1,6 +1,8 @@
 export interface QueryType {
     q: string;
     size?: number
+    userId?: string
+    force_index?: string
 }
 
 export interface AutoSuggestConstructorResponse {
@@ -89,5 +91,7 @@ export interface Suggestion {
 
 export interface AutoSuggestRequest {
     q?: string;
-    size?: number
+    size?: number;
+    userId?: string;
+    force_index?: string
 }

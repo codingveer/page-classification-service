@@ -6,7 +6,11 @@ import searchValidator from './middleware/searchValidator'
 const searchOptions = {
     schema: compositeSearchSchema,
     preHandler: [compositeSearchMiddleware, searchValidator],
-    handler: searchController
+    handler: searchController,
+    compress: {
+        inflateIfDeflated: true,
+        threshold: 128,
+    }
 }
 
 export {

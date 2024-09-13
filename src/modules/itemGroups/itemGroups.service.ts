@@ -2,11 +2,14 @@ import { FastifyRequest } from "fastify";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import { getUserParameters } from "../../utils/helpers";
+
 const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>) => {
-    const key = process.env.CONSTRUCTOR_PROD_API_KEY ?? ''
-    const coInstance = constructorInstance(key);
+    const userParameters = getUserParameters(req)
+    const force_index = req?.query?.force_index
+    const constructorIO = constructorInstance(force_index);
     if (!req.query.vehicle) {
-        const constructorData = await coInstance.browse.getBrowseGroups({
+        const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
                 group_id: req.query.topLevel,
                 wholesale: req.query.wos == 'true' ? 1 : 0
@@ -14,11 +17,13 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             fmtOptions: {
                 groups_max_depth: 5
             }
-        });
+        },
+        userParameters
+        );
         return subCategoryDataMapper(req, constructorData);
     } else {
         const filterValue = makeVehicleFilter(req.query);
-        const constructorData = await coInstance.browse.getBrowseResults('group_id', '1',
+        const constructorData = await constructorIO.browse.getBrowseResults('group_id', '1',
             {
                 resultsPerPage: 200,
                 filters: { fitment: [filterValue, 'universal'], wholesale: req.query.wos == 'true' ? 1 : 0 },
@@ -26,7 +31,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                     groups_max_depth: 100
                 }
 
-            });
+            },
+            userParameters
+        );
         return subCategoryDataMapper(req, constructorData);
     }
 }

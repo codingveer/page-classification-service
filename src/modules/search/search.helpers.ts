@@ -1,6 +1,8 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
-import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, Vehicle, VehicleFilter } from "./search.type";
+import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, UserParameters, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
+import { decode } from "../../utils/shared/core/helpers";
+import { constructorInstance } from "../../utils/helpers/constructorInstance";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -8,9 +10,10 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     let allUniversal: boolean | string = data.length ? true : false;
     if (data.length) {
         data.forEach((item: Result) => {
-            const groupIds = item.data.group_ids[0].split('>')
-            const partNameFacet = item.data.facets ? item.data.facets.find(facet => facet.name === 'Part') : '';
-            const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : '';
+            const groupIds = item.data.group_ids[0].split('>');
+            const partNameFacet = item.data.facets ? item.data.facets.find(facet => facet.name === 'part') : '';
+            const subCategory = groupIds[2].split('-').join(" ") ?? ''
+            const part = (partNameFacet as DataFacet)?.values && (partNameFacet as DataFacet)?.values?.length ? (partNameFacet as DataFacet).values[0] as string : subCategory;
             const productAttributes = productAttributesMapper(item?.data?.productdetails)
             const vehiclesWithFitNote = item?.data?.af_text ? item.data.af_text[0] : {};
             const fitNotesDetails = item?.data?.fitnote ? item.data.fitnote[0] : {};
@@ -37,7 +40,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
                 productUri,
                 topLevelCategory: groupIds[0].split('-').join(" "),
                 category: groupIds[1].split('-').join(" "),
-                subCategory: groupIds[2].split('-').join(" "),
+                subCategory,
                 part,
                 sku,
                 brand,
@@ -58,7 +61,8 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    facets: ResponseFacet[]
+    facets: ResponseFacet[],
+    isNLPSearchCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -68,12 +72,13 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = req.url
+    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routerPath) : req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
-            const facetDetails: { name: string, values: AvailableRefinement[] } = {
+            const facetDetails: { name: string, facetName: string, values: AvailableRefinement[] } = {
                 name: facet.display_name,
+                facetName: facet.name,
                 values: []
             }
 
@@ -85,7 +90,7 @@ const refinementMapping = (
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${[facet.name]}]=${option.value}`
+                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${facet.display_name === "Price" ? option.value : encode(option.value)}`
                 })
             })
 
@@ -94,21 +99,21 @@ const refinementMapping = (
                 let treat = 'append'
                 let value = facetDetails.values[0].value
 
-                if (selectedRefinementKeys.includes(facetDetails.name.toLowerCase())) {
+                if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.name]
+                    delete refinementsCopy[facetDetails.facetName]
                     const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
                     const vehicleDetails = req?.query?.vehicle as FacetType || {}
                     const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${req.query.q}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
                     treat = 'append'
-                    value = req.query.refinements[facetDetails.name] ?? req.query.refinements[facetDetails.name.toLowerCase()]
+                    value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
                 }
-                if (['Part', 'part'].includes(facetDetails.name)) {
-                    partInfo.partValue = req.query?.refinements?.Part ?? req.query?.refinements?.part
+                if (['part', 'Part'].includes(facetDetails.name)) {
+                    partInfo.partValue = req.query?.refinements?.part
                     partInfo.isPartSelected = true
                 }
-                if (['Price', 'price'].includes(facetDetails.name)) {
+                if (['price', 'Price'].includes(facetDetails.name)) {
                     value = getPriceMapping(value)
                 }
 
@@ -130,7 +135,7 @@ const refinementMapping = (
 const filterMapper = (refinements: { [x: string]: string }, type: string) => {
     let updatedString = ''
     Object.entries(refinements).forEach(([key, value], index, array) => {
-        updatedString += `${type}[${key}]=${value}${index === array.length - 1 ? '' : '&'}`
+        updatedString += `${type}[${key}]=${encode(value)}${index === array.length - 1 ? '' : '&'}`
     })
 
     return updatedString
@@ -176,19 +181,26 @@ const getSortingDetails = (sort?: string) => {
 
 const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
-    response: SearchResponse
+    response: SearchResponse,
+    searchKeyWord: string,
+    isNLPSearchCall?: boolean
 ) => {
     const searchSuggestions = response.response.results
-    const request = response.request
+    const { term, filters } = response.request
+    let fitment;
+    if (filters?.fitment) {
+        fitment = filters.fitment
+    }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
-    const searchTerm = req.query.q
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
     const isVehicleFit = formattedResponse?.length && !allUniversal && !!isVehicleSelected
     const selectedPart = partInfo.isPartSelected ? partInfo.partValue : ''
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
+    // IF FITMENT MATCH IS FOUND AND THERE IS NO TERM, THAT PROVES THE SEARCH TERM ONLY CONTAINS YMMSE QUERY, SO IT WILL BE A VEHICLE KEYWORD
+    const vehicleKeyword = fitment && fitment[0] && !term ? true : false
 
     const finalResponse = {
         items: formattedResponse,
@@ -202,14 +214,14 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: searchTerm,
+        selectedKeyword: searchKeyWord,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
-        vehicleKeyword: false,
-        searchKeyword: searchTerm,
+        vehicleKeyword,
+        searchKeyword: searchKeyWord,
         isVehicleFit,
         productIds,
-        request,
+        request: response.request,
         resultId
     }
 
@@ -219,7 +231,7 @@ const getFinalSearchResponse = (
 const getPriceMapping = (value: string) => {
     switch (value) {
         case "\"-inf\"-\"50\"":
-            return 'Less than 50$'
+            return 'Less than $50'
         case "\"50\"-\"100\"":
             return '$50 - $100'
         case "\"100\"-\"250\"":
@@ -231,7 +243,7 @@ const getPriceMapping = (value: string) => {
         case "\"1000\"-\"inf\"":
             return 'More Than $1000'
         default:
-            return 'Less than 50$'
+            return 'Less than $50'
     }
 }
 
@@ -247,7 +259,7 @@ const getPricingDetails = (pricingDetails: ActualPriceCasing, price: number) => 
     const saveAmount = pricingDetails
         && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
     const savePercent = pricingDetails
-        && pricingDetails.save_amount ? +pricingDetails.save_amount : 0;
+        && pricingDetails.save_percent ? +pricingDetails.save_percent : 0;
     const shipping = pricingDetails
         && pricingDetails.shipping ? +pricingDetails.shipping : 0;
     const shippingFactor = pricingDetails
@@ -333,15 +345,15 @@ const getFitNotes = (
 const getVehicle = (vehicleDetails: VehicleFilter) => {
     const vehicle: Vehicle = {
         year: vehicleDetails.year,
-        make: vehicleDetails.make,
-        model: vehicleDetails.model
+        make: decode(vehicleDetails.make),
+        model: decode(vehicleDetails.model)
     }
 
     if (vehicleDetails.submodel) {
-        vehicle.submodel = vehicleDetails.submodel
+        vehicle.submodel = decode(vehicleDetails.submodel)
     }
     if (vehicleDetails.cylinders && vehicleDetails.liter) {
-        vehicle.engine = `${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`
+        vehicle.engine = decode(`${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`)
     }
 
     return vehicle
@@ -351,33 +363,65 @@ const replaceSpaceByDoubleUnderscore = (value?: string) => {
     if (!value) {
         return ''
     }
-    return value.replace(/ /g, "__")
+    return decode(value.replace(/_/g, "__").replace(/ /g, "__"), true)
 }
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
-    const fitmentDetails = { fitment: [] }
-    if (vehicle?.year && vehicle?.make && vehicle?.model) {
-        const fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.cylinders && vehicle.cylinders ?
-            `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L` : '_*'}`;
+    const fitmentDetails = { fitment: [] };
 
-        fitmentDetails.fitment.push(fitmentValue, 'universal')
+    if (vehicle?.year && vehicle?.make && vehicle?.model) {
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}`;
+
+        const subModelFitmentValue = vehicle.submodel
+            ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}`
+            : '_*';
+
+        if (vehicle.cylinders && vehicle.liter) {
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue +
+                `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
+        } else if (vehicle.submodel) {
+            // ymm + all submodel but some engine match case
+            const allSubModelFitment = fitmentValue + "_all_*";
+            fitmentDetails.fitment.push(allSubModelFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue + '_*';
+        } else {
+            fitmentValue = fitmentValue + '_*_*';
+        }
+
+        fitmentDetails.fitment.push(fitmentValue, 'universal');
     }
 
-
     return fitmentDetails;
-}
+};
 
 const createNLPFitmentFilter = (fitments) => {
     let fitmentFilter: VehicleFilter = {};
 
     fitments.forEach((fitment) => {
         if (!['Universal', 'universal'].includes(fitment)) {
-            const fitmentDetails = fitment.split('_');
+            const fitmentDetails = fitment.replace(/__/g, " ").split('_');
+            let cylinders, liter;
+
+            if (fitmentDetails[4] !== '*') {
+                const engine = replaceSpaceByDoubleUnderscore(fitmentDetails[4]);
+                cylinders = engine.split('__Cyl__')[0];
+                liter = engine.split('__Cyl__')[1].slice(0, -1);
+            }
             fitmentFilter = {
                 year: fitmentDetails[0],
                 make: fitmentDetails[1],
                 model: fitmentDetails[2],
+                ...(fitmentDetails[3] !== '*' ? { submodel: fitmentDetails[3] } : {}),
+                cylinders,
+                liter
             };
         }
     });
@@ -389,19 +433,7 @@ const formatRefinements = (refinements: FacetType) => {
     const formattedRefinements = {}
 
     Object.keys(refinements).forEach((key: string) => {
-        let formattedKey = key
-        switch (key) {
-            case 'brand':
-                formattedKey = 'Brand';
-                break;
-            case 'part':
-                formattedKey = 'Part';
-                break;
-            default:
-                formattedKey = key;
-        }
-
-        formattedRefinements[formattedKey] = refinements[key].split("_").join(" ")
+        formattedRefinements[key] = decode(refinements[key])
     })
 
     return formattedRefinements
@@ -452,7 +484,6 @@ const encode = (text: string = ""): string => {
     src = src.replace(/&/g, "-and-");
     src = src.replace(/,/g, "-comma-");
     src = src.replace(/\./g, "-dot-");
-    src = src.replace(/"/g, "-qt-");
     src = src.replace(/\(/g, "-openp-");
     src = src.replace(/\)/g, "-closep-");
     src = src.replace(/\+/g, "-plus-");
@@ -516,6 +547,67 @@ const createFitnoteFitment = (vehicle: string) => {
     return vehicleFitment
 }
 
+const generateURL = (query: object, routerPath: string): string => {
+    const params = new URLSearchParams();
+
+    const addParams = (obj, prefix = ''): void => {
+        for (const [key, value] of Object.entries(obj)) {
+            if (value == null) continue; // Handles both null and undefined
+
+            const paramKey = prefix ? `${prefix}[${key}]` : key;
+
+            if (typeof value === 'object') {
+                addParams(value, paramKey);
+            } else {
+                params.append(paramKey, String(value));
+            }
+        }
+    };
+
+    addParams(query);
+
+    const queryString = params.toString();
+    return queryString ? `${routerPath}?${queryString}` : routerPath;
+};
+
+const getNLPSearchResponse = async (
+    req: FastifyRequest<{ Querystring: SearchRequest }>,
+    searchKeyWord: string,
+    resultsPerPage: number,
+    page: number,
+    userParameters: UserParameters,
+    doesQueryHaveYMM: boolean,
+    postNullSearchCall?: boolean
+) => {
+    const searchQuery = postNullSearchCall ? getNLPSearchQuery(req?.query?.vehicle, doesQueryHaveYMM, searchKeyWord) : searchKeyWord
+    const force_index = req?.query?.force_index
+    const constructorIO = constructorInstance(force_index);
+    const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchQuery, {
+        resultsPerPage,
+        page
+    },
+    userParameters
+    )
+    const { fitment } = nlpResponse.request.filters;
+    req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
+    req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true);
+    return finalResponse
+}
+
+const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
+    let selectedVehicleQuery = ""
+
+    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
+        Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
+            selectedVehicleQuery += ` ${selectedVehicle[vehicleKey]}`
+        })
+    }
+
+    return `${selectedVehicleQuery} ${searchKeyWord}`
+}
+
+
 export {
     searchDataMapper,
     refinementMapping,
@@ -526,5 +618,7 @@ export {
     createNLPFitmentFilter,
     formatRefinements,
     seoEncode,
-    encode
+    encode,
+    generateURL,
+    getNLPSearchResponse
 }

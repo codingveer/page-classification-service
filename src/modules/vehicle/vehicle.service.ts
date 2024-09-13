@@ -3,27 +3,30 @@ import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { AllowedOpKeys, QueryType, SectionOptions, VehicleBrowseFilterNames, VehicleFilter, YearsQuery } from "./vehicle.types";
 import { GetBrowseResultsResponse } from "@constructor-io/constructorio-node/src/types";
 import recordExecutionTime from "../../utils/helpers/recordExecutionTime";
-import { capitalizeFirstLetter } from "../../utils/helpers";
+import { capitalizeFirstLetter, getUserParameters } from "../../utils/helpers";
 import operationalKeys from "../../utils/shared/operationalKeys";
+import { SearchRequest } from "../search/search.type";
 
 const vehicleHandler = async (
-    req: FastifyRequest<{ Querystring: QueryType }> | YearsQuery
+    req: FastifyRequest<{ Querystring: QueryType | SearchRequest }>
 ) => {
     // Inject timer to compute vehicle query execution time
+    const userParameters = getUserParameters(req)
     const injectTimer = recordExecutionTime();
-    const { filterName, filterValue, section, sortBy , sortOrder } = makeVehicleFilter(req.query);
+    const { filterName, filterValue, section, sortBy, sortOrder } = makeVehicleFilter(req.query as QueryType);
 
-    const CIO = constructorInstance(process.env.CONSTRUCTOR_VEHICLE_API_KEY ?? '');
+    const CIO = constructorInstance('vehicle');
     const constructorData = await CIO.browse.getBrowseResults(
         filterName,
         filterValue,
-        { section: section, resultsPerPage: 200, sortBy, sortOrder }
+        { section: section, resultsPerPage: 200, sortBy, sortOrder },
+        userParameters
     );
 
     //Calculate time taken for execution
     const { vehicleQueryExecutionTime } = injectTimer("vehicleQueryExecutionTime");
 
-    const formattedResponse = formatVehicleResponse(req, constructorData, vehicleQueryExecutionTime);
+    const formattedResponse = formatVehicleResponse(req as FastifyRequest<{ Querystring: QueryType }>, constructorData, vehicleQueryExecutionTime);
 
     return formattedResponse;
 };
@@ -36,11 +39,11 @@ const makeVehicleFilter = (queryString: QueryType): VehicleFilter => {
 
     if (!year && !make && !model && !submodel) {
         const section = capitalizeFirstLetter(op.split('get')[1])// ex: getSubModels => result: Submodels
-        return { 
-            filterName: VehicleBrowseFilterNames.fitment, 
-            filterValue: "all", 
-            section: section, 
-            sortBy: "item_name", 
+        return {
+            filterName: VehicleBrowseFilterNames.fitment,
+            filterValue: "all",
+            section: section,
+            sortBy: "item_name",
             sortOrder: op === operationalKeys.GET_YEARS ? "descending" : "ascending"
         };
     }

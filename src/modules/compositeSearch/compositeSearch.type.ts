@@ -4,7 +4,6 @@ export interface Response {
     meta: object;
     products: Product;
     breadcrumbs: object;
-    years: object;
     pageType: string;
 }
 
