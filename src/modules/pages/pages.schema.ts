@@ -33,10 +33,10 @@ const PagesSchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        productDetails:{oneOf: [Product, {type: 'null'}, { }]},
+                        productDetails: { oneOf: [Product, { type: 'null' }, {}] },
                         vehicleFitments: {
-                            type:'object',
-                            properties:{
+                            type: 'object',
+                            properties: {
                                 vehicleFitments: {
                                     type: 'array',
                                     items: {
@@ -52,12 +52,12 @@ const PagesSchema = {
                                         },
                                         required: [],
                                     },
-                          
+
                                 },
                                 totalVehicleFitments: { type: 'number' },
                             }
                         },
-                        
+
                         brandWidgets: { type: 'array' },
                         summary: {
                             type: 'object',
@@ -97,7 +97,7 @@ const PagesSchema = {
                                     items: {}
                                 },
                                 { type: 'null' },
-                                { }
+                                {}
                             ]
                         },
                         header: { type: ['string', 'null'] },
@@ -116,25 +116,24 @@ const PagesSchema = {
                             required: [],
                         },
                         meta: metaSchema,
-                        topParts:{type:'array'},
-                        shopByModels:{type:'array'},
-                        shopByParts:{type:'array'},
-                        shopByBrands:{type:'array'},
-                        shopByMakes:{type:'array'},
-                        shopByYears:{type:'array'},
-                        products:{oneOf: [Product, {type: 'null'}, { }]},
-                        dualPartDisplay:{type:'boolean'},
-                        isBrandStore: {type:'boolean'},
+                        topParts: { type: 'array' },
+                        shopByModels: { type: 'array' },
+                        shopByParts: { type: 'array' },
+                        shopByBrands: { type: 'array' },
+                        shopByMakes: { type: 'array' },
+                        shopByYears: { type: 'array' },
+                        products: { oneOf: [Product, { type: 'null' }, {}] },
+                        dualPartDisplay: { type: 'boolean' },
+                        isBrandStore: { type: 'boolean' },
                         // relatedParts:{type:'array'},
                         videos: { type: 'array' },
                         widgets: { type: 'array' },
-                        categories:{ type: 'array' },
-                        categoryParts:{ type: 'array' },
-                        years: { type: 'array' },
-                        structuredData:{type:'array'},
+                        categories: { type: 'array' },
+                        categoryParts: { type: 'array' },
+                        structuredData: { type: 'array' },
                         reviews: { type: 'array' },
-                        blogs:{type:'array'},
-                        questions:{type:'array'},
+                        blogs: { type: 'array' },
+                        questions: { type: 'array' },
                         // popularProducts:{type:'array'},
                         attributes: {
                             type: 'object',
@@ -206,7 +205,7 @@ const PagesSchema = {
                             },
                             required: [],
                         },
-                        selectedAttributes:{
+                        selectedAttributes: {
                             type: 'object',
                             properties: {
                                 year: { type: 'string' },
@@ -217,16 +216,17 @@ const PagesSchema = {
                                 part: { type: 'string' },
                                 brand: { type: 'string' },
                             },
-                            required: [],},
-                        pageType:{type:'string'},
-                        canonicalUri:{type:'string'},
+                            required: [],
+                        },
+                        pageType: { type: 'string' },
+                        canonicalUri: { type: 'string' },
                         additionalProperties: true,
-                        
+
                     },
-      
+
                 },
                 additionalProperties: false,
-               
+
             },
             additionalProperties: false,
             required: [] // Make all fields optional
@@ -236,7 +236,7 @@ const PagesSchema = {
             type: 'object',
             properties: {
                 message: { type: 'string' },
-                error: { type: "string"}
+                error: { type: "string" }
             }
         },
     }
@@ -248,5 +248,5 @@ const PagesSchema = {
 
 
 
-  
+
 export default PagesSchema

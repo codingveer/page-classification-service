@@ -5,7 +5,7 @@ import vehicleHandler from '../../modules/vehicle/vehicle.service';
 import queryString from 'qs';
 import urls from './urls';
 import operationalKeys from './operationalKeys';
-import { AllowedOpKeys } from '../../modules/vehicle/vehicle.types';
+import { AllowedOpKeys, YearsQuery } from '../../modules/vehicle/vehicle.types';
 import { FastifyRequest } from 'fastify';
 import { SearchRequest } from '../../modules/search/search.type';
 
@@ -25,11 +25,15 @@ export default class Vehicle extends ApiService implements VehicleInterface {
         this.http = this._getClient(`${TIMEOUTS.CATALOG_2}`);
     }
 
-    elsYears(request: FastifyRequest<{ Querystring: SearchRequest }>) {
-        const fn = (): Promise<string[]> => new Promise((resolve, reject) => {
+    elsYears() {
+        const fn = async (): Promise<string[]> => new Promise((resolve, reject) => {
             try {
-                request.query.op = AllowedOpKeys.getYears
-                vehicleHandler(request)
+                const request = {
+                    query: {
+                        op: AllowedOpKeys.getYears
+                    }
+                }
+                vehicleHandler(request as any)
                     .then(result => {
                         const years = (result._payload.result['getYears'].value as string).split("|")
                         return resolve(years)

@@ -70,6 +70,8 @@ export default class Products extends ApiService implements ProductsInterface {
         });
     }
 
+
+
     /**
    * Get product details from elastic.
    *
