@@ -223,7 +223,7 @@ const getFinalSearchResponse = (
         productIds,
         request: response.request,
         resultId,
-        ctr_nlp: !!isNLPSearchCall
+        isNlpSearch: Boolean(isNLPSearchCall)
     }
 
     return finalResponse;
@@ -602,13 +602,18 @@ const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, 
     if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
         Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
             let extraTerm = ' ';
-            if (vehicleKey === 'cylinders') {
-                // Currently for C.io Natural Search endpoint to recognize cylinder, we need the gap before Cyl
-                extraTerm = ' Cyl'
+            switch (vehicleKey) {
+                case 'cylinders':
+                    // Currently for C.io Natural Search endpoint to recognize cylinder, we need the gap before Cyl
+                    extraTerm = ' Cyl';
+                    break;
+                case 'liter':
+                    extraTerm = 'L ';
+                    break;
+                default:
+                    extraTerm = ' ';
             }
-            if (vehicleKey === 'liter') {
-                extraTerm = 'L '
-            }
+
             selectedVehicleQuery = `${selectedVehicle[vehicleKey]}` + `${extraTerm}` + selectedVehicleQuery
         })
     }

@@ -137,7 +137,7 @@ export const Product = {
             type: 'array',
             items: { type: 'string' }
         },
-        ctr_nlp: { type: 'boolean' },
+        isNlpSearch: { type: 'boolean' },
     }
 
 };
