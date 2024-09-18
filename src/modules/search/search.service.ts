@@ -29,6 +29,12 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             userParameters,
             doesQueryHaveYMM
         )
+        /* FOR DEBUGIING, SHOULD BE REMOVED START */
+        finalResponse["req.headers['X-Forwarded-For']"] = req.headers['X-Forwarded-For'] || 'undefined'
+        finalResponse["req.ip"] = req.ip
+        finalResponse['req.connection.remoteAddress'] = req.connection.remoteAddress
+        finalResponse['req.socket.remoteAddress'] = req.socket.remoteAddress
+        /* FOR DEBUGIING, SHOULD BE REMOVED END */
         return finalResponse
     }
 
@@ -64,6 +70,14 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     }
 
     const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
+
+    /* FOR DEBUGIING, SHOULD BE REMOVED START */
+    finalResponse["req.headers['X-Forwarded-For']"] = req.headers['X-Forwarded-For'] || 'undefined'
+    finalResponse["req.ip"] = req.ip
+    finalResponse['req.connection.remoteAddress'] = req.connection.remoteAddress
+    finalResponse['req.socket.remoteAddress'] = req.socket.remoteAddress
+    /* FOR DEBUGIING, SHOULD BE REMOVED END */
+
     return finalResponse
 }
 

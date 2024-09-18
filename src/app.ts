@@ -38,6 +38,7 @@ async function buildApp(): Promise<FastifyInstance> {
     configDotenv({ path: envFile })
 
     const app: FastifyInstance = fastify({
+        trustProxy: true,
         logger: {
             transport: {
                 target: 'pino-pretty',
