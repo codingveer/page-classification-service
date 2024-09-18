@@ -600,7 +600,15 @@ const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, 
 
     if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
         Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
-            selectedVehicleQuery += ` ${selectedVehicle[vehicleKey]}`
+            let extraTerm = ' ';
+            if (vehicleKey === 'cylinders') {
+                // Currently for C.io Natural Search endpoint to recognize cylinder, we need the gap before Cyl
+                extraTerm = ' Cyl'
+            }
+            if (vehicleKey === 'liter') {
+                extraTerm = 'L '
+            }
+            selectedVehicleQuery = `${selectedVehicle[vehicleKey]}` + `${extraTerm}` + selectedVehicleQuery
         })
     }
 
