@@ -105,6 +105,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fastifySwagger, swaggerOptions)
     app.register(fastifySwaggerUi, swaggerUiOptions)
 
+    // CORS handling
     app.register(fastifyCors, {
         origin: "*"
     })
