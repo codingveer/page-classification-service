@@ -105,10 +105,12 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fastifySwagger, swaggerOptions)
     app.register(fastifySwaggerUi, swaggerUiOptions)
 
-    // CORS handling
     app.register(fastifyCors, {
-        origin: 'https://www-cp-uat4.carparts-stag.io',
-        credentials : true
+        origin: 'https://www-cp-uat4.carparts-stag.io', // Your frontend domain
+        credentials: true,
+        methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-CTR-Value', 'Cookie'],
+        exposedHeaders: ['Set-Cookie'],
     })
 
     app.addHook('preHandler', (request, reply, done) => {
