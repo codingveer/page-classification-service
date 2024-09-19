@@ -106,16 +106,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fastifySwaggerUi, swaggerUiOptions)
 
     app.register(fastifyCors, {
-        origin: 'https://www-cp-uat4.carparts-stag.io',
-        credentials: true,   methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
-        exposedHeaders: ['Set-Cookie'],
-    })
-
-    app.addHook('preHandler', (request, reply, done) => {
-        console.log('Raw Cookie Header:', request.headers.cookie)   
-        console.log('Parsed Cookies:', request.cookies)   
-        done()
+        origin: "*"
     })
 
     // Route with compression enabled
