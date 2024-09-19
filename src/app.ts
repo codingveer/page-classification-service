@@ -39,7 +39,7 @@ async function buildApp(): Promise<FastifyInstance> {
     
     const app: FastifyInstance = fastify({
         /* DIRECTLY USING THE ENV VALUE CAUSING AN ERROR */
-        trustProxy: process.env.TRUST_PROXY ? true : false,
+        trustProxy: process.env.TRUST_PROXY && process.env.TRUST_PROXY === 'true' ? true : false,
         logger: {
             transport: {
                 target: 'pino-pretty',
