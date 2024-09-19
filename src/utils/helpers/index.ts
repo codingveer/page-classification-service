@@ -8,14 +8,10 @@ export function getUserParameters(
     req: FastifyRequest<{
         Querystring: { userId?: string },
     }>
-) {
-
-    const cookies = (req.cookies && Object.keys(req.cookies).length > 0)
-        ? req.cookies 
-        : getCookiesFromString(req.headers.cookies as string || "");    
-    
-    const clientId = cookies.ConstructorioID_client_id;
-    const sessionId = cookies.ConstructorioID_session_id;
+) { 
+    const {ConstructorioID_client_id, ConstructorioID_session_id} = getXCtrValues(req)
+    const clientId = ConstructorioID_client_id;
+    const sessionId = ConstructorioID_session_id;
     const userParameters = {
         ...(sessionId && { sessionId: parseInt(sessionId) }),
         ...(clientId && { clientId }),
@@ -27,13 +23,19 @@ export function getUserParameters(
     return userParameters
 }
 
-const getCookiesFromString = (cookieString: string): { [key: string]: string } => {
-    const cookies: { [key: string]: string } = {};
-    cookieString.split('; ').forEach(cookiePair => {
-        const [key, value] = cookiePair.split('=');
-        if (key && typeof value !== 'undefined') {
-            cookies[key.trim()] = value.trim();
+export const getXCtrValues = (req) => req.headers['x-ctr-value'] ? JSON.parse(req.headers['x-ctr-value'] as string) : {}
+
+export const getValueFromEncodedOptimizelyDecisions = (encodedDecisions:string = '', requiredDeision:string = '') : string | null => {
+
+    const decisionsStr = decodeURIComponent(encodedDecisions);
+    const decisions = decisionsStr.split(',');
+  
+    for (const decision of decisions) {
+        const [decisionKey, decisionValue] = decision.split(':');
+        if (decisionKey === requiredDeision) {
+            return decisionValue;
         }
-    });
-    return cookies;
-};
+    }
+
+    return null;
+}
