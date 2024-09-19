@@ -509,13 +509,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
+            }/${vehicle.submodel
+                ? encode(vehicle.submodel) + "/"
+                : ""
+            }${vehicle.cylinders
+                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+                : ""
+            }${sku.toUpperCase()}.html`
 
         return productUri
     }
@@ -587,7 +587,7 @@ const getNLPSearchResponse = async (
         resultsPerPage,
         page
     },
-    userParameters
+        userParameters
     )
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
@@ -599,7 +599,7 @@ const getNLPSearchResponse = async (
 const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
     let selectedVehicleQuery = ""
 
-    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
+    if (!doesQueryHaveYMM && selectedVehicle && Object?.keys(selectedVehicle)?.length >= 3) {
         Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
             let extraTerm = ' ';
             switch (vehicleKey) {
