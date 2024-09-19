@@ -108,8 +108,14 @@ async function buildApp(): Promise<FastifyInstance> {
     // CORS handling
     app.register(fastifyCors, {
         origin: "*",
-        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-        allowedHeaders: "*"
+        credentials : true
+    })
+
+    app.addHook('preHandler', (request, reply, done) => {
+        reply.header('Access-Control-Allow-Origin', '*')
+        reply.header('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS')
+        reply.header('Access-Control-Allow-Headers', 'Accept, Authorization, Content-Type, Origin, X-Requested-With, X-CTR-Value')
+        done()
     })
 
     // Route with compression enabled
