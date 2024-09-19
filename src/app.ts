@@ -107,7 +107,7 @@ async function buildApp(): Promise<FastifyInstance> {
 
     // CORS handling
     app.register(fastifyCors, {
-        origin:['https://www-cp-uat4.carparts-stag.io'],
+        origin: 'https://www-cp-uat4.carparts-stag.io',
         credentials : true
     })
 
