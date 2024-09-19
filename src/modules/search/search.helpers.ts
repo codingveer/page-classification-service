@@ -553,9 +553,8 @@ const generateURL = (query: object, routerPath: string): string => {
 
     const addParams = (obj, prefix = ''): void => {
         for (const [key, value] of Object.entries(obj)) {
-            if (value == null) continue; // Handles both null and undefined
-
             const paramKey = prefix ? `${prefix}[${key}]` : key;
+            if (value == null || paramKey === "refinements") continue; // Handles both null and undefined
 
             if (typeof value === 'object') {
                 addParams(value, paramKey);
@@ -599,7 +598,7 @@ const getNLPSearchResponse = async (
 const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
     let selectedVehicleQuery = ""
 
-    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
+    if (!doesQueryHaveYMM && selectedVehicle && Object?.keys(selectedVehicle)?.length >= 3) {
         Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
             let extraTerm = ' ';
             switch (vehicleKey) {
