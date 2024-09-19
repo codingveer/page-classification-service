@@ -599,7 +599,7 @@ const getNLPSearchResponse = async (
 const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
     let selectedVehicleQuery = ""
 
-    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
+    if (!doesQueryHaveYMM && selectedVehicle && Object?.keys(selectedVehicle)?.length >= 3) {
         Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
             let extraTerm = ' ';
             switch (vehicleKey) {
