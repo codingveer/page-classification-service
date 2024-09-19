@@ -9,6 +9,10 @@ export function getUserParameters(
         Querystring: { userId?: string },
     }>
 ) { 
+
+    console.log('====================================');
+    console.log(req.headers);
+    console.log('====================================');
     const {ConstructorioID_client_id, ConstructorioID_session_id} = getXCtrValues(req)
     const clientId = ConstructorioID_client_id;
     const sessionId = ConstructorioID_session_id;

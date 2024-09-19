@@ -109,14 +109,14 @@ async function buildApp(): Promise<FastifyInstance> {
         origin: 'https://www-cp-uat4.carparts-stag.io', // Your frontend domain
         credentials: true,
         methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-CTR-Value', 'Cookie'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'x-ctr-value', 'Cookie'],
         exposedHeaders: ['Set-Cookie'],
     })
 
     app.addHook('preHandler', (request, reply, done) => {
         reply.header('Access-Control-Allow-Origin', '*')
         reply.header('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS')
-        reply.header('Access-Control-Allow-Headers', 'Accept, Authorization, Content-Type, Origin, X-Requested-With, X-CTR-Value')
+        reply.header('Access-Control-Allow-Headers', 'Accept, Authorization, Content-Type, Origin, X-Requested-With, x-ctr-value')
         done()
     })
 
