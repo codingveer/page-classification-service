@@ -106,17 +106,15 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fastifySwaggerUi, swaggerUiOptions)
 
     app.register(fastifyCors, {
-        origin: 'https://www-cp-uat4.carparts-stag.io', // Your frontend domain
-        credentials: true,
-        methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'x-ctr-value', 'Cookie'],
+        origin: 'https://www-cp-uat4.carparts-stag.io',
+        credentials: true,   methods: ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
         exposedHeaders: ['Set-Cookie'],
     })
 
     app.addHook('preHandler', (request, reply, done) => {
-        reply.header('Access-Control-Allow-Origin', '*')
-        reply.header('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS')
-        reply.header('Access-Control-Allow-Headers', 'Accept, Authorization, Content-Type, Origin, X-Requested-With, x-ctr-value')
+        console.log('Raw Cookie Header:', request.headers.cookie)   
+        console.log('Parsed Cookies:', request.cookies)   
         done()
     })
 
