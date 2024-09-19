@@ -31,6 +31,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         )
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         finalResponse["userIp"] = req.ip
+        finalResponse['userParameters'] = userParameters
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
         return finalResponse
     }
@@ -70,6 +71,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
 
     /* FOR DEBUGGING, SHOULD BE REMOVED START */
     finalResponse["userIp"] = req.ip
+    finalResponse['userParameters'] = userParameters
     /* FOR DEBUGGING, SHOULD BE REMOVED END */
 
     return finalResponse

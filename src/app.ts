@@ -36,9 +36,10 @@ declare module 'fastify' {
 async function buildApp(): Promise<FastifyInstance> {
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
     configDotenv({ path: envFile })
-
+    
     const app: FastifyInstance = fastify({
-        trustProxy : true,
+        /* DIRECTLY USING THE ENV VALUE CAUSING AN ERROR */
+        trustProxy: process.env.TRUST_PROXY ? true : false,
         logger: {
             transport: {
                 target: 'pino-pretty',
