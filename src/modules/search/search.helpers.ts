@@ -553,9 +553,8 @@ const generateURL = (query: object, routerPath: string): string => {
 
     const addParams = (obj, prefix = ''): void => {
         for (const [key, value] of Object.entries(obj)) {
-            if (value == null) continue; // Handles both null and undefined
-
             const paramKey = prefix ? `${prefix}[${key}]` : key;
+            if (value == null || paramKey === "refinements") continue; // Handles both null and undefined
 
             if (typeof value === 'object') {
                 addParams(value, paramKey);
