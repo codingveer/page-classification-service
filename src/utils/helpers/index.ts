@@ -24,3 +24,18 @@ export function getUserParameters(
 
     return userParameters
 }
+
+export const getValueFromEncodedOptimizelyDecisions = (encodedDecisions:string = '', requiredDeision:string = '') : string | null => {
+
+    const decisionsStr = decodeURIComponent(encodedDecisions);
+    const decisions = decisionsStr.split(',');
+  
+    for (const decision of decisions) {
+        const [decisionKey, decisionValue] = decision.split(':');
+        if (decisionKey === requiredDeision) {
+            return decisionValue;
+        }
+    }
+
+    return null;
+}
