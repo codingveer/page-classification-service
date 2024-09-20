@@ -7,12 +7,6 @@ import { getUserParameters } from "../../../utils/helpers";
 // import { addCustomAttribute } from "newrelic";
 
 const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestRequest }>, reply: FastifyReply): Promise<void> => {
-
-    // logging meta data to new relic
-    // const {ctr} = getXCtrValues(req)
-    // addCustomAttribute('ctr-cookie-value', ctr);
-    // addCustomAttribute('user_ip', req.ip);
-
     if (req?.query?.q === "") {
         const size = req?.query?.size || 9
         try {

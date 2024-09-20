@@ -4,7 +4,7 @@ import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
 import decode from "../../utils/shared/decode";
-// import { addCustomAttribute } from "newrelic";
+
 
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
@@ -12,11 +12,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
-
-    // logging meta data to new relic
-    // const {ctr} = getXCtrValues(req)
-    // addCustomAttribute('ctr', ctr);
-    // addCustomAttribute('user_ip', req.ip);
 
     let doesQueryHaveYMM = false;
     // REGEX TO CHECK IF THE QUERY HAS MORE THAN 2 WORDS AND SEQUENCE OF EXACTLY 4 DIGITS, TRYING TO FIGURE OUT IF QUERY HAS YMM
