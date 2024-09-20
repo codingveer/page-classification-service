@@ -23,19 +23,4 @@ export function getUserParameters(
     return userParameters
 }
 
-export const getXCtrValues = (req) => req.headers['x-ctr-value'] ? JSON.parse(req.headers['x-ctr-value'] as string) : {}
-
-export const getValueFromEncodedOptimizelyDecisions = (encodedDecisions:string = '', requiredDeision:string = '') : string | null => {
-
-    const decisionsStr = decodeURIComponent(encodedDecisions);
-    const decisions = decisionsStr.split(',');
-  
-    for (const decision of decisions) {
-        const [decisionKey, decisionValue] = decision.split(':');
-        if (decisionKey === requiredDeision) {
-            return decisionValue;
-        }
-    }
-
-    return null;
-}
+export const getXCtrValues = (req) => req.headers['x-ctr-value'] ? JSON.parse(decodeURIComponent(req.headers['x-ctr-value'])) : {}
