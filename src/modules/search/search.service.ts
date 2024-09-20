@@ -2,7 +2,7 @@ import { FastifyRequest } from "fastify";
 import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
-import { getUserParameters, getValueFromEncodedOptimizelyDecisions, getXCtrValues } from "../../utils/helpers";
+import { getUserParameters, getXCtrValues } from "../../utils/helpers";
 import decode from "../../utils/shared/decode";
 import { addCustomAttribute } from "newrelic";
 
@@ -14,8 +14,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
 
     // logging meta data to new relic
-    const {opt_dec} = getXCtrValues(req)
-    const ctr = getValueFromEncodedOptimizelyDecisions(opt_dec, 'ctr')
+    const {ctr} = getXCtrValues(req)
     addCustomAttribute('ctr', ctr);
     addCustomAttribute('user_ip', req.ip);
 
