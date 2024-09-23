@@ -214,11 +214,11 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: searchKeyWord,
+        selectedKeyword: encode(req.query.q),
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
         vehicleKeyword,
-        searchKeyword: searchKeyWord,
+        searchKeyword: encode(req.query.q),
         isVehicleFit,
         productIds,
         request: response.request,
@@ -509,13 +509,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
+            }/${vehicle.submodel
+                ? encode(vehicle.submodel) + "/"
+                : ""
+            }${vehicle.cylinders
+                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+                : ""
+            }${sku.toUpperCase()}.html`
 
         return productUri
     }
@@ -586,7 +586,7 @@ const getNLPSearchResponse = async (
         resultsPerPage,
         page
     },
-    userParameters
+        userParameters
     )
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
