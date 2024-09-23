@@ -9,8 +9,8 @@ export function getUserParameters(
         Querystring: { userId?: string },
     }>
 ) { 
-    const userId = req.cookies['userId'] || req.query.userId || ''
-    const {ConstructorioID_client_id, ConstructorioID_session_id} = getXCtrValues(req)
+    const {ConstructorioID_client_id, ConstructorioID_session_id, userId: xctrUserId} = getXCtrValues(req)
+    const userId = req.cookies['userId'] || xctrUserId || req.query.userId || ''
     const clientId = ConstructorioID_client_id;
     const sessionId = ConstructorioID_session_id;
     const userParameters = {
