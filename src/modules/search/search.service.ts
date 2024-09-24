@@ -5,6 +5,7 @@ import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
 import decode from "../../utils/shared/decode";
 
+
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
     const searchKeyWord = decode(decodeURIComponent(req.query.q)).replace(/%20/g, " ");
@@ -29,6 +30,10 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             userParameters,
             doesQueryHaveYMM
         )
+        /* FOR DEBUGGING, SHOULD BE REMOVED START */
+        finalResponse["userIp"] = req.ip
+        finalResponse['userParameters'] = userParameters
+        /* FOR DEBUGGING, SHOULD BE REMOVED END */
         return finalResponse
     }
 
@@ -64,6 +69,12 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     }
 
     const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
+
+    /* FOR DEBUGGING, SHOULD BE REMOVED START */
+    finalResponse["userIp"] = req.ip
+    finalResponse['userParameters'] = userParameters
+    /* FOR DEBUGGING, SHOULD BE REMOVED END */
+
     return finalResponse
 }
 

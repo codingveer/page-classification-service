@@ -20,6 +20,8 @@ import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.rout
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import fastifyCompress from '@fastify/compress'
 import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
+import newrelic from 'newrelic'
+import { getXCtrValues } from './utils/helpers'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -36,8 +38,10 @@ declare module 'fastify' {
 async function buildApp(): Promise<FastifyInstance> {
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
     configDotenv({ path: envFile })
-
+    
     const app: FastifyInstance = fastify({
+        /* DIRECTLY USING THE ENV VALUE CAUSING AN ERROR */
+        trustProxy: process.env.TRUST_PROXY && process.env.TRUST_PROXY === 'true' ? true : false,
         logger: {
             transport: {
                 target: 'pino-pretty',
@@ -64,6 +68,20 @@ async function buildApp(): Promise<FastifyInstance> {
         },
         querystringParser: str => qs.parse(str)
     })
+
+    app.addHook('onRequest', (request, reply, done) => {
+        if (newrelic && newrelic.addCustomAttribute && request.headers['x-ctr-value']) {
+            // Safely add custom attribute if the agent is initialized
+            const {ctr} = getXCtrValues(request)
+            newrelic.addCustomAttribute('requestURL', request.url);
+            newrelic.addCustomAttribute('ctr', ctr);
+            newrelic.addCustomAttribute('user_ip', request.ip);
+        } else {
+            // Optionally log or handle the case where New Relic is not available
+            console.warn('New Relic agent is not available.');
+        }
+        done();
+    });
 
     //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
     app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done) => {
