@@ -54,19 +54,19 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     );
 
     // If the item returned are 0 then we make an NLP call
-    if (response?.response?.results?.length === 0) {
-        const finalResponse = await getNLPSearchResponse(
-            req,
-            searchKeyWord,
-            resultsPerPage,
-            page,
-            userParameters,
-            doesQueryHaveYMM,
-            true
-        )
+    // if (response?.response?.results?.length === 0) {
+    //     const finalResponse = await getNLPSearchResponse(
+    //         req,
+    //         searchKeyWord,
+    //         resultsPerPage,
+    //         page,
+    //         userParameters,
+    //         doesQueryHaveYMM,
+    //         true
+    //     )
 
-        return finalResponse
-    }
+    //     return finalResponse
+    // }
 
     const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
 
