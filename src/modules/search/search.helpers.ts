@@ -183,7 +183,8 @@ const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     response: SearchResponse,
     searchKeyWord: string,
-    isNLPSearchCall?: boolean
+    isNLPSearchCall: boolean = false,
+    isPostNullSearchNLPCall: boolean = false
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
@@ -223,7 +224,8 @@ const getFinalSearchResponse = (
         productIds,
         request: response.request,
         resultId,
-        isNlpSearch: Boolean(isNLPSearchCall)
+        isNlpSearch: Boolean(isNLPSearchCall),
+        retryWithNLP: isPostNullSearchNLPCall
     }
 
     return finalResponse;
@@ -591,7 +593,7 @@ const getNLPSearchResponse = async (
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
-    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true);
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall);
     return finalResponse
 }
 
