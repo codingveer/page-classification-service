@@ -3,6 +3,7 @@ import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, Facet
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import Logger from "../../utils/shared/core/Logger";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -594,6 +595,10 @@ const getNLPSearchResponse = async (
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
     const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall);
+    if (postNullSearchCall) {
+        Logger.info("Retry With NLP")
+    }
+
     return finalResponse
 }
 
