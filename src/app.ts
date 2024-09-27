@@ -81,7 +81,7 @@ async function buildApp(): Promise<FastifyInstance> {
             newrelic.addCustomAttribute('user_ip', request.ip);
         } else {
             // Optionally log or handle the case where New Relic is not available
-            console.warn('New Relic agent is not available.');
+            // console.warn('New Relic agent is not available.');
         }
         done();
     });
