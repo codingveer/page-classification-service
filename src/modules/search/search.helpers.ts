@@ -3,6 +3,7 @@ import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, Facet
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import Logger from "../../utils/shared/core/Logger";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -183,7 +184,8 @@ const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     response: SearchResponse,
     searchKeyWord: string,
-    isNLPSearchCall?: boolean
+    isNLPSearchCall: boolean = false,
+    isPostNullSearchNLPCall: boolean = false
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
@@ -223,7 +225,8 @@ const getFinalSearchResponse = (
         productIds,
         request: response.request,
         resultId,
-        isNlpSearch: Boolean(isNLPSearchCall)
+        isNlpSearch: Boolean(isNLPSearchCall),
+        retryWithNLP: isPostNullSearchNLPCall
     }
 
     return finalResponse;
@@ -591,7 +594,11 @@ const getNLPSearchResponse = async (
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
-    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true);
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall);
+    if (postNullSearchCall) {
+        Logger.info("Retry With NLP")
+    }
+
     return finalResponse
 }
 

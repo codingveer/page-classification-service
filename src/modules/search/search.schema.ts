@@ -138,6 +138,7 @@ export const Product = {
             items: { type: 'string' }
         },
         isNlpSearch: { type: 'boolean' },
+        retryWithNLP: { type: 'boolean' },
     }
 
 };
