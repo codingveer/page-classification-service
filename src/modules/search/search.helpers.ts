@@ -596,7 +596,7 @@ const getNLPSearchResponse = async (
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
     const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall);
     if (postNullSearchCall) {
-        Logger.info("Retry With NLP")
+        Logger.info(`Retry With NLP: Query -> ${req.url}`)
     }
 
     return finalResponse
