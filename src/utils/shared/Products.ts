@@ -22,6 +22,9 @@ import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
+import { constructorInstance } from '../helpers/constructorInstance';
+import { getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
+import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
 
 export interface ProductsInterface extends ApiService {
 
@@ -67,6 +70,27 @@ export default class Products extends ApiService implements ProductsInterface {
 
                     return resolve(this.transformers.transformElsProductResults(result, sortOrder));
                 }).catch(error => reject(error));
+        });
+    }
+
+    CIOBrowseSearch({query, brand, unbxdParams, userParameters, request}) {
+        return new Promise((resolve, reject) => {
+            const {itemperpage: resultsPerPage, sort, filters, currentpage} = unbxdParams
+            const { sortBy, sortOrder } = getSortingDetails(sort);
+
+            const force_index = query?.force_index
+            const constructorIO = constructorInstance(force_index);
+            constructorIO.browse.getBrowseResults('brand', brand, {
+                resultsPerPage,
+                filters,
+                page:currentpage,
+                sortBy,
+                sortOrder
+            },
+            userParameters
+            ).then(response => {
+                return resolve(getFinalSearchResponse(request, response as SearchResponse, brand))
+            }).catch(error => reject(error));
         });
     }
 
