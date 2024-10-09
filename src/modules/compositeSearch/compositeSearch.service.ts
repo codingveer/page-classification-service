@@ -53,7 +53,7 @@ export default class SearchController extends BaseController {
                     pageType: 'page_redirect',
                     redirectUri: redirect.value,
                     requestUri: `/search?q=${request.query.q}`,
-                    statusCode: 303,
+                    statusCode: "301",
                 });
             }
 
@@ -81,7 +81,7 @@ export default class SearchController extends BaseController {
         request: FastifyRequest<{ Querystring: SearchRequest }>
     ): [
             Promise<object>,
-            Promise<Product>,
+            Promise<Partial<Product>>,
             Promise<object>,
         ] {
         const { query } = request;

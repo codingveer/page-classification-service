@@ -6,7 +6,7 @@ import { FastifyRequest } from 'fastify';
 import { ItemResponse, Product } from '../../modules/search/search.type';
 import { UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
 export interface ProductsInterface extends ApiService {
-    productDiscoverySearch(request: FastifyRequest): Promise<Product>;
+    productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
     getLowestPrice(products: ItemResponse[], key: string): number;
     getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
