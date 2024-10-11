@@ -23,7 +23,7 @@ import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
 import { constructorInstance } from '../helpers/constructorInstance';
-import { getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
+import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
 
 export interface ProductsInterface extends ApiService {
@@ -75,7 +75,10 @@ export default class Products extends ApiService implements ProductsInterface {
 
     CIOBrowseSearch({query, brand, unbxdParams, userParameters, request}) {
         return new Promise((resolve, reject) => {
-            const {itemperpage: resultsPerPage, sort, filters, currentpage} = unbxdParams
+            const {itemperpage: resultsPerPage, sort, currentpage} = unbxdParams
+            const fitmentFilter = query.vehicle ? createFitmentFilter(query.vehicle) : {};
+            const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
+            const filters = { ...refinements, ...fitmentFilter }
             const { sortBy, sortOrder } = getSortingDetails(sort);
 
             const force_index = query?.force_index
