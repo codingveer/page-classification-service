@@ -223,7 +223,7 @@ export default class BrandController extends BaseController {
         const unbxdParams = convertToUNBXDFormat(attributes, query);
         unbxdParams.seo = true;
 
-        const productSearchPromise = products.CIOBrowseSearch({query, brand, unbxdParams, userParameters, request})
+        const productSearchPromise = products.CIOBrowseSearch({query, brand, unbxdParams, userParameters, request, filterName : 'brand'})
 
 
         const rtpiPromise = productSearchPromise

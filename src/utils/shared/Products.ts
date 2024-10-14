@@ -73,7 +73,7 @@ export default class Products extends ApiService implements ProductsInterface {
         });
     }
 
-    CIOBrowseSearch({query, brand, unbxdParams, userParameters, request}) {
+    CIOBrowseSearch({query, brand, unbxdParams, userParameters, request, filterName}) {
         return new Promise((resolve, reject) => {
             const {itemperpage: resultsPerPage, sort, currentpage} = unbxdParams
             const fitmentFilter = query.vehicle ? createFitmentFilter(query.vehicle) : {};
@@ -83,7 +83,7 @@ export default class Products extends ApiService implements ProductsInterface {
 
             const force_index = query?.force_index
             const constructorIO = constructorInstance(force_index);
-            constructorIO.browse.getBrowseResults('brand', brand, {
+            constructorIO.browse.getBrowseResults(filterName, brand, {
                 resultsPerPage,
                 filters,
                 page:currentpage,
