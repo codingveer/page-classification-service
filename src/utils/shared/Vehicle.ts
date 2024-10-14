@@ -5,7 +5,7 @@ import vehicleHandler from '../../modules/vehicle/vehicle.service';
 import queryString from 'qs';
 import urls from './urls';
 import operationalKeys from './operationalKeys';
-import { AllowedOpKeys, YearsQuery } from '../../modules/vehicle/vehicle.types';
+import { AllowedOpKeys } from '../../modules/vehicle/vehicle.types';
 import { FastifyRequest } from 'fastify';
 import { SearchRequest } from '../../modules/search/search.type';
 
@@ -33,6 +33,7 @@ export default class Vehicle extends ApiService implements VehicleInterface {
                         op: AllowedOpKeys.getYears
                     }
                 }
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 vehicleHandler(request as any)
                     .then(result => {
                         const years = (result._payload.result['getYears'].value as string).split("|")
