@@ -26,7 +26,7 @@ const vehicleSearch = async (app: FastifyInstance, baseUrl: string) => {
             t.equal(response.statusCode, 200, 'should return status 200');
             t.ok(res.data, 'Response res should have a "data" property');
             t.ok(res.data.products, 'Response data should have a "products" property');
-            t.equal(res.data.products.searchKeyword, '2010 honda civic mirror', 'Search keyword should be the same as what was typed')
+            t.equal(res.data.products.searchKeyword, 'mirror', 'Search keyword should be the same as what was typed')
         });
     })
 }

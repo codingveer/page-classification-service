@@ -3,6 +3,7 @@ import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, Facet
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
+import Logger from "../../utils/shared/core/Logger";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -183,7 +184,8 @@ const getFinalSearchResponse = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     response: SearchResponse,
     searchKeyWord: string,
-    isNLPSearchCall?: boolean
+    isNLPSearchCall: boolean = false,
+    isPostNullSearchNLPCall: boolean = false
 ) => {
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
@@ -214,15 +216,17 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: searchKeyWord,
+        selectedKeyword: encode(req.query.q),
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
         vehicleKeyword,
-        searchKeyword: searchKeyWord,
+        searchKeyword: encode(req.query.q),
         isVehicleFit,
         productIds,
         request: response.request,
-        resultId
+        resultId,
+        isNlpSearch: Boolean(isNLPSearchCall),
+        retryWithNLP: isPostNullSearchNLPCall
     }
 
     return finalResponse;
@@ -552,9 +556,8 @@ const generateURL = (query: object, routerPath: string): string => {
 
     const addParams = (obj, prefix = ''): void => {
         for (const [key, value] of Object.entries(obj)) {
-            if (value == null) continue; // Handles both null and undefined
-
             const paramKey = prefix ? `${prefix}[${key}]` : key;
+            if (value == null || paramKey === "refinements") continue; // Handles both null and undefined
 
             if (typeof value === 'object') {
                 addParams(value, paramKey);
@@ -591,17 +594,27 @@ const getNLPSearchResponse = async (
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
-    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true);
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall);
+    if (postNullSearchCall) {
+        Logger.info(`Retry With NLP: Query -> ${req.url}`)
+    }
+
     return finalResponse
 }
 
 const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, searchKeyWord: string) => {
     let selectedVehicleQuery = ""
 
-    if (!doesQueryHaveYMM && Object?.keys(selectedVehicle)?.length >= 3) {
-        Object.keys(selectedVehicle).forEach((vehicleKey: string) => {
-            selectedVehicleQuery += ` ${selectedVehicle[vehicleKey]}`
-        })
+    if (!doesQueryHaveYMM && selectedVehicle && Object?.keys(selectedVehicle)?.length >= 3) {
+        selectedVehicleQuery = `${selectedVehicle?.year || ''} ${selectedVehicle?.make || ''} ${selectedVehicle?.model || ''}`
+
+        if (selectedVehicle?.submodel) {
+            selectedVehicleQuery += ` ${selectedVehicle.submodel}`
+        }
+
+        if (selectedVehicle?.cylinders && selectedVehicle?.liter) {
+            selectedVehicleQuery += ` ${selectedVehicle.cylinders} Cyl ${selectedVehicle.liter}L`
+        }
     }
 
     return `${selectedVehicleQuery} ${searchKeyWord}`
