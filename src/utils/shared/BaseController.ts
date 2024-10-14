@@ -42,6 +42,7 @@ export default class BaseController {
    * @returns {Object}
    */
     async _aboveFields(request, pageType) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let widgets: any = await this._strapiWidgets(request, pageType);
         let fields = ['widgets'];
 
@@ -75,6 +76,7 @@ export default class BaseController {
    * @returns {Object}
    */
     async _allFields(request, pageType) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let widgets: any = await this._strapiWidgets(request, pageType);
         let fields = ['widgets'];
 
