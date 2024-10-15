@@ -47,6 +47,7 @@ const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest
     const baseController = new BaseController();
     const domain = baseController.getDomain(request);
 
+    const source_mfe = _get(request.query, "source_mfe", "");
     const uri = _get(request.query, "uri", "");
     const tid = _get(request.query, "TID", _get(request.query, "tid"));
 
@@ -58,30 +59,46 @@ const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest
         return reply.code(400).send({message:"Missing URI parameter"});
     }
 
-    let pages: { status?; status_code?; attributes? };
+    let pageType;
     let result;
-    try {
-        pages = await _getPageTypeData(domain, uri, tid);
-    } catch (error) {
-        return reply.code(500).send("Error fetching page data");
+    let pages: { status?; status_code?; attributes?; page_type?};
+
+    if (source_mfe === 'brand_mfe'){
+        pageType = 'brand'
+        pages = {
+            "status_code": 200,
+            "page_type": "brand",
+            "attributes": {
+                "brand": {
+                    "brand_id": "204",
+                    "brand_name": "Denso",
+                    "brand": "denso"
+                }
+            },
+        }
+    } else {
+        try {
+            pages = await _getPageTypeData(domain, uri, tid);
+        } catch (error) {
+            return reply.code(500).send("Error fetching page data");
+        }        
+        const responseCode = pages.status_code || pages.status || 404;
+
+        switch (responseCode) {
+            case 301:
+            case 302:
+                reply["page"] = pages;
+                pages["page_type"] = "page_redirect";
+                break;
+            case 404:
+                pages["page_type"] = "page_notfound";
+                break;
+            case 200:
+            default:
+        }
+        pageType = _get(pages, "page_type", "");
+    
     }
-
-    const responseCode = pages.status_code || pages.status || 404;
-
-    switch (responseCode) {
-        case 301:
-        case 302:
-            reply["page"] = pages;
-            pages["page_type"] = "page_redirect";
-            break;
-        case 404:
-            pages["page_type"] = "page_notfound";
-            break;
-        case 200:
-        default:
-    }
-
-    let pageType = _get(pages, "page_type", "");
     let transaction = pageType;
 
     try {

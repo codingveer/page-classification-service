@@ -22,6 +22,7 @@ import VLPTransformer from '../../utils/shared/transformers/VLPTransformer';
 import Logger from '../../utils/shared/core/Logger';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
+import { getUserParameters } from '../../utils/helpers';
 export default class BrandController extends BaseController {
   
     vehicles: Vehicle;
@@ -96,7 +97,7 @@ export default class BrandController extends BaseController {
             dualPartDisplay = true;
         }
 
-        const result = await Promise.all(this._aggregatedCall(domain, query, page, blog))
+        const result = await Promise.all(this._aggregatedCall(domain, query, page, blog, request))
             .then(([
                 widgets,
                 breadcrumbs,
@@ -197,7 +198,8 @@ export default class BrandController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, query, page, blog) {
+    _aggregatedCall(domain, query, page, blog, request) {
+        const userParameters = getUserParameters(request)
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
@@ -221,7 +223,8 @@ export default class BrandController extends BaseController {
         const unbxdParams = convertToUNBXDFormat(attributes, query);
         unbxdParams.seo = true;
 
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: brand, unbxdParams, userParameters, request, filterName: 'brand' })
+
 
         const rtpiPromise = productSearchPromise
             .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))

@@ -74,8 +74,8 @@ export default class MakeController extends BaseController {
         const vehicle = this._get(query, 'vehicle', []);
         const blog = this._get(query, 'blog', '1') === '1';
         const make = this._get(page, 'attributes.make.make_name', '');
-        const makeModels = topModels.filter(model => model.make === make) || [];
-        const featuredModels = topModels.filter(model => model.make === make);
+        const makeModels = topModels.filter(model => model.make.toLowerCase() === make.toLowerCase()) || [];
+        const featuredModels = topModels.filter(model => model.make.toLowerCase() === make.toLowerCase());
         let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels);
         featuredModelsData =featuredModelsData.sort((a, b) => {
             const titleA = a.title.toLowerCase();
