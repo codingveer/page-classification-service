@@ -63,26 +63,7 @@ const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest
     let result;
     let pages: { status?; status_code?; attributes?; page_type?};
 
-    if(source_mfe === 'vehicle_mfe'){
-        const uriValues = uri.split('/')
-        const make = uriValues?.length > 1 &&uriValues[1]  ? uriValues[1]  : null
-        const model = uriValues?.length > 2 &&uriValues[2]  ? uriValues[2]  : null
-        pageType= make && model ?  'make_model' : 'make'
-
-        pages = {
-            page_type:pageType,
-            attributes:{
-                ...(make? {make:{
-                    make_name:make,
-                    make: make?.toLowerCase(),
-                }} : {}),
-                ...(model ? {model:{
-                    model_name: model,
-                    model: model?.toLowerCase()
-                }} : {})
-            }
-        }        
-    } else if (source_mfe === 'brand_mfe'){
+    if (source_mfe === 'brand_mfe'){
         pageType = 'brand'
         pages = {
             "status_code": 200,
