@@ -236,11 +236,6 @@ const getFinalSearchResponse = (
         resultId,
         isNlpSearch: Boolean(isNLPSearchCall),
         retryWithNLP: isPostNullSearchNLPCall,
-
-        /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        userIp: req.ip,
-        test:  {"req.headers['x-forwarded-for']" : req.headers['x-forwarded-for'], "req.socket.remoteAddress" : req.socket.remoteAddress}
-        /* FOR DEBUGGING, SHOULD BE REMOVED END */
     }
 
     return finalResponse;

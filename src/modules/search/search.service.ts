@@ -31,7 +31,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             doesQueryHaveYMM
         )
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        finalResponse["userIp"] = req.ip
+        finalResponse["req.ip"] = req.ip
         finalResponse['userParameters'] = userParameters
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
         return finalResponse
@@ -66,7 +66,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         )
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        finalResponse["userIp"] = req.ip
+        finalResponse["req.ip"] = req.ip
         finalResponse['userParameters'] = userParameters
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
 
@@ -77,7 +77,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
 
     /* FOR DEBUGGING, SHOULD BE REMOVED START */
-    finalResponse["userIp"] = req.ip
+    finalResponse["req.ip"] = req.ip
     finalResponse['userParameters'] = userParameters
     /* FOR DEBUGGING, SHOULD BE REMOVED END */
 
