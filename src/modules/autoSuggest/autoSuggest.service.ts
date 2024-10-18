@@ -16,7 +16,9 @@ const autoSuggestHandler = async (req: FastifyRequest<{ Querystring: QueryType }
     },
     userParameters
     )
-    console.log(`-- payload:{ query:${req.query.q} -- resultsPerSection:Search Suggestions:${size}} -- user parameters : ${JSON.stringify(userParameters)}`);
+    if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+        console.log(`-- payload:{ query:${req.query.q} -- resultsPerSection:Search Suggestions:${size}} -- user parameters : ${JSON.stringify(userParameters)}`);
+    }
     const searchSuggestions = response.sections["Search Suggestions"]
     const formattedResponse = autoSuggestDataMapper(searchSuggestions)
     return formattedResponse

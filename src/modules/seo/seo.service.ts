@@ -28,7 +28,9 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     let constructorData
     if (req.query.op !== AllowedSeoOpTypes.Make) {
         constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op, filters, userParameters);
-        console.log(`-- payload : { op:${req.query.op} filters :${req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}} } -- user parameters : ${JSON.stringify(userParameters)}`);
+        if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+            console.log(`-- payload : { op:${req.query.op} filters :${req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}} } -- user parameters : ${JSON.stringify(userParameters)}`);
+        }
     } else {
         constructorData = await CIO.browse.getBrowseResults(
             'fitment',
