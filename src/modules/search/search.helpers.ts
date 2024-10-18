@@ -242,7 +242,8 @@ const getFinalSearchResponse = (
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         userParameters,
         "x-ctr-value" : getXCtrValues(req),
-        'req.ip' : req.ip
+        'req.ip' : req.ip,
+        TRUST_PROXY: process.env.TRUST_PROXY
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
     }
 
