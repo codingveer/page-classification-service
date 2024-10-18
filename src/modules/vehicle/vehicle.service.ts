@@ -22,7 +22,8 @@ const vehicleHandler = async (
         { section: section, resultsPerPage: 200, sortBy, sortOrder },
         userParameters
     );
-
+    const filters={ section: section, resultsPerPage: 200, sortBy, sortOrder }
+    console.log(`-- payload : { filterName:${filterName} filterValue:${filterValue} filters:${JSON.stringify(filters)} } -- user parameters : ${JSON.stringify(userParameters)}`);
     //Calculate time taken for execution
     const { vehicleQueryExecutionTime } = injectTimer("vehicleQueryExecutionTime");
 

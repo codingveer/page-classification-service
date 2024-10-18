@@ -600,6 +600,7 @@ const getNLPSearchResponse = async (
     },
     userParameters
     )
+    console.log(`-- payload : { query:${searchQuery} resultsPerPage:${resultsPerPage} page:${page} } -- user parameters : ${JSON.stringify(userParameters)}`);
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery

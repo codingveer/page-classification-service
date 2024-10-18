@@ -29,7 +29,8 @@ const recommendationHandler = async (
         userParameters,
         networkParameters
     )
-
+    const dataParameters={ ...parameters, numResults: itemCount }
+    console.log(`-- payload : { ${req.params.podName} ${JSON.stringify(dataParameters)} } -- user parameters : ${JSON.stringify(userParameters)} -- network parameters : ${networkParameters}`);
     return formatResponse(constructorData, domain, itemCount, hasVehicleFilter);
 }
 
