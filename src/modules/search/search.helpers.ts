@@ -4,6 +4,7 @@ import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import Logger from "../../utils/shared/core/Logger";
+import { getXCtrValues } from "../../utils/helpers";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -185,7 +186,8 @@ const getFinalSearchResponse = (
     response: SearchResponse,
     searchKeyWord: string,
     isNLPSearchCall: boolean = false,
-    isPostNullSearchNLPCall: boolean = false
+    isPostNullSearchNLPCall: boolean = false,
+    userParameters: object = {}
 ) => {
     const redirectDetails = response?.response?.redirect
     if (redirectDetails) {
@@ -236,6 +238,11 @@ const getFinalSearchResponse = (
         resultId,
         isNlpSearch: Boolean(isNLPSearchCall),
         retryWithNLP: isPostNullSearchNLPCall,
+
+        /* FOR DEBUGGING, SHOULD BE REMOVED START */
+        userParameters,
+        "x-ctr-value" : getXCtrValues(req)
+        /* FOR DEBUGGING, SHOULD BE REMOVED END */
     }
 
     return finalResponse;
@@ -603,7 +610,7 @@ const getNLPSearchResponse = async (
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
-    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall);
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall, userParameters);
     if (postNullSearchCall) {
         Logger.info(`Retry With NLP: Query -> ${req.url}`)
     }

@@ -30,10 +30,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             userParameters,
             doesQueryHaveYMM
         )
-        /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        finalResponse["req.ip"] = req.ip
-        finalResponse['userParameters'] = userParameters
-        /* FOR DEBUGGING, SHOULD BE REMOVED END */
         return finalResponse
     }
 
@@ -65,21 +61,10 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             true
         )
 
-        /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        finalResponse["req.ip"] = req.ip
-        finalResponse['userParameters'] = userParameters
-        /* FOR DEBUGGING, SHOULD BE REMOVED END */
-
-
         return finalResponse
     }
 
-    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
-
-    /* FOR DEBUGGING, SHOULD BE REMOVED START */
-    finalResponse["req.ip"] = req.ip
-    finalResponse['userParameters'] = userParameters
-    /* FOR DEBUGGING, SHOULD BE REMOVED END */
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters)
 
     return finalResponse
 }
