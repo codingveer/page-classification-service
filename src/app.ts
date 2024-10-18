@@ -95,12 +95,10 @@ async function buildApp(): Promise<FastifyInstance> {
     });
     
     // Log outgoing responses
-    app.addHook('onResponse', (reply: FastifyReply, done) => {
+    app.addHook('onResponse', (reply: FastifyReply) => {
         reply.log.info({
             statusCode: reply.statusCode,
-            // headers: reply.getHeaders(),
         }, 'Outgoing response');
-        // done();
     });
     
     // Adding locals object to all incoming requests
