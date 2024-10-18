@@ -39,15 +39,14 @@ async function buildApp(): Promise<FastifyInstance> {
     configDotenv({ path: envFile })
 
     const app: FastifyInstance = fastify({
-        /* DIRECTLY USING THE ENV VALUE CAUSING AN ERROR */
-        trustProxy: process.env.TRUST_PROXY && process.env.TRUST_PROXY === 'true' ? true : false,
+        trustProxy: process.env.TRUST_PROXY === 'true',
         logger: {
             transport: {
                 target: 'pino-pretty',
                 options: {
-                    singleLine: true,  // Ensures logs are output in a single line
-                    translateTime: 'SYS:standard', // Optionally format time
-                    ignore: 'pid,hostname', // Ignore unwanted fields like pid and hostname to keep logs simple
+                    singleLine: true,  // Log output in a single line
+                    translateTime: 'SYS:standard', // Format time
+                    ignore: 'pid,hostname', // Ignore unwanted fields
                 },
             },
             level: 'trace',
@@ -55,9 +54,7 @@ async function buildApp(): Promise<FastifyInstance> {
                 res(reply) {
                     return {
                         statusCode: reply.statusCode,
-                        headers: typeof reply.getHeaders === 'function'
-                            ? reply.getHeaders()
-                            : {},
+                        headers: typeof reply.getHeaders === 'function' ? reply.getHeaders() : {},
                     };
                 },
                 err(error) {
@@ -69,31 +66,50 @@ async function buildApp(): Promise<FastifyInstance> {
                 },
             },
         },
-        querystringParser: str => qs.parse(str)
+        querystringParser: str => qs.parse(str),
     });
-
-    app.addHook('onRequest', (request, reply, done) => {
+    
+    // Log incoming requests
+    app.addHook('onRequest', (request: FastifyRequest, reply: FastifyReply, done) => {
+        // Log request details
+        request.log.info({
+            method: request.method,
+            url: request.url,
+            headers: request.headers,
+            ip: request.ip,
+        }, 'Incoming request');
+    
+        // Handle New Relic attributes
         if (newrelic && newrelic.addCustomAttribute && request.headers['x-ctr-value']) {
             // Safely add custom attribute if the agent is initialized
             const { ctr } = getXCtrValues(request)
             newrelic.addCustomAttribute('requestURL', request.url);
             newrelic.addCustomAttribute('ctr', ctr);
             newrelic.addCustomAttribute('user_ip', request.ip);
-        } else {
+        }
+        else {
             // Optionally log or handle the case where New Relic is not available
             // console.warn('New Relic agent is not available.');
         }
         done();
     });
-
-    //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
+    
+    // Log outgoing responses
+    app.addHook('onResponse', (reply: FastifyReply, done) => {
+        reply.log.info({
+            statusCode: reply.statusCode,
+            // headers: reply.getHeaders(),
+        }, 'Outgoing response');
+        // done();
+    });
+    
+    // Adding locals object to all incoming requests
     app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done) => {
         if (!reply.locals) {
             reply.locals = {};
         }
         done();
-    })
-
+    });
     // CHECKING IF RESPONSE DATA IS IN REDIS
     // app.addHook('preHandler', redisGetCacheMiddleware)
 
