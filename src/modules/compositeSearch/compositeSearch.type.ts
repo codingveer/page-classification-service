@@ -2,7 +2,7 @@ import { Product } from "../search/search.type";
 
 export interface Response {
     meta: object;
-    products: Product;
+    products: Partial<Product>;
     breadcrumbs: object;
     pageType: string;
 }
@@ -11,7 +11,7 @@ export interface RedirectResponse {
     pageType: string;
     redirectUri: string;
     requestUri: string;
-    statusCode: number;
+    statusCode: string;
 }
 
 export const VEHICLE_PARAMS = {

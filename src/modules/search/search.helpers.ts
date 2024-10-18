@@ -187,6 +187,15 @@ const getFinalSearchResponse = (
     isNLPSearchCall: boolean = false,
     isPostNullSearchNLPCall: boolean = false
 ) => {
+    const redirectDetails = response?.response?.redirect
+    if (redirectDetails) {
+        return {
+            redirect: {
+                value: redirectDetails?.data?.url
+            },
+        }
+    }
+
     const searchSuggestions = response.response.results
     const { term, filters } = response.request
     let fitment;
