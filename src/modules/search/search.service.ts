@@ -48,6 +48,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     },
     userParameters
     );
+    console.log('keyword search user parameters', {searchKeyWord,userParameters})
+
 
     // If the item returned are 0 then we make an NLP call
     if (response?.response?.results?.length === 0) {

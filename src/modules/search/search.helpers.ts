@@ -241,7 +241,8 @@ const getFinalSearchResponse = (
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         userParameters,
-        "x-ctr-value" : getXCtrValues(req)
+        "x-ctr-value" : getXCtrValues(req),
+        'req.ip' : req.ip
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
     }
 
@@ -607,6 +608,7 @@ const getNLPSearchResponse = async (
     },
     userParameters
     )
+    console.log('NLP search user parameters', {searchQuery,userParameters})
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
