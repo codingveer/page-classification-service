@@ -48,9 +48,9 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     },
     userParameters
     );
-    console.log('keyword search user parameters', {searchKeyWord,userParameters})
-
-
+    if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+        console.log(`-- payload : { searchKeyword:${searchKeyWord} resultsPerPage:${resultsPerPage} filters:${filters} page:${page} sortBy:${sortBy} sortOrder:${sortOrder} } -- user parameters : ${JSON.stringify(userParameters)}`);
+    }
     // If the item returned are 0 then we make an NLP call
     if (response?.response?.results?.length === 0) {
         const finalResponse = await getNLPSearchResponse(

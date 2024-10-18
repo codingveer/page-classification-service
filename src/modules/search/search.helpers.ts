@@ -608,7 +608,9 @@ const getNLPSearchResponse = async (
     },
     userParameters
     )
-    console.log('NLP search user parameters', {searchQuery,userParameters})
+    if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+        console.log(`-- payload : { query:${searchQuery} resultsPerPage:${resultsPerPage} page:${page} } -- user parameters : ${JSON.stringify(userParameters)}`);
+    }
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
