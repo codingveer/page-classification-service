@@ -33,6 +33,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         finalResponse["userIp"] = req.ip
         finalResponse['userParameters'] = userParameters
+        finalResponse['test'] = {"req.headers['x-forwarded-for']" : req.headers['x-forwarded-for'], "req.socket.remoteAddress" : req.socket.remoteAddress}
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
         return finalResponse
     }
@@ -65,6 +66,13 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             true
         )
 
+        /* FOR DEBUGGING, SHOULD BE REMOVED START */
+        finalResponse["userIp"] = req.ip
+        finalResponse['userParameters'] = userParameters
+        finalResponse['test'] = {"req.headers['x-forwarded-for']" : req.headers['x-forwarded-for'], "req.socket.remoteAddress" : req.socket.remoteAddress}
+        /* FOR DEBUGGING, SHOULD BE REMOVED END */
+
+
         return finalResponse
     }
 
@@ -73,6 +81,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     /* FOR DEBUGGING, SHOULD BE REMOVED START */
     finalResponse["userIp"] = req.ip
     finalResponse['userParameters'] = userParameters
+    finalResponse['test'] = {"req.headers['x-forwarded-for']" : req.headers['x-forwarded-for'], "req.socket.remoteAddress" : req.socket.remoteAddress}
     /* FOR DEBUGGING, SHOULD BE REMOVED END */
 
     return finalResponse
