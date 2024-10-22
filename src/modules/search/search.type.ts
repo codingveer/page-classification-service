@@ -376,6 +376,9 @@ export interface Product {
     isVehicleFit: boolean;
     productIds: string[];
     redirect?: { value: string }
+    userIp?: string;
+    userParameters?: object;
+    test?: object
 }
 export interface ProductResponse {
     data: {
