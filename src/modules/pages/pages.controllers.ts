@@ -86,6 +86,19 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                 } : {})
             }
         }
+    } else if (source_mfe === 'brand_mfe') {
+        pageType = 'brand'
+        pages = {
+            "status_code": 200,
+            "page_type": "brand",
+            "attributes": {
+                "brand": {
+                    "brand_id": "204",
+                    "brand_name": "Denso",
+                    "brand": "denso"
+                }
+            },
+        }
     } else {
         try {
             pages = await _getPageTypeData(domain, uri, tid);
