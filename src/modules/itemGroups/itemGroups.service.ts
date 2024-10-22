@@ -20,6 +20,11 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         },
         userParameters
         );
+        if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+            console.log(`-- payload:{ filters:{group_id:${req.query.topLevel} wholesale:${req.query.wos == 'true' ? 1 : 0}} fmtOptions:{
+            groups_max_depth:5
+        }} -- user parameters : ${JSON.stringify(userParameters)}`);
+        }
         return subCategoryDataMapper(req, constructorData);
     } else {
         const filterValue = makeVehicleFilter(req.query);
@@ -34,6 +39,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             },
             userParameters
         );
+        if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+            console.log(`-- payload:{ resultsPerPage:200 fmtOptions:{groups_max_depth: 100}  -- user parameters : ${JSON.stringify(userParameters)}`);
+        }
         return subCategoryDataMapper(req, constructorData);
     }
 }

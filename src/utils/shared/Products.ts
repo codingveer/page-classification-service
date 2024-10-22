@@ -27,9 +27,8 @@ import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSort
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
 
 export interface ProductsInterface extends ApiService {
-
-    productDiscoverySearch(request: FastifyRequest): Promise<Product>;
-    getLowestPrice(products: ItemResponse[]): number;
+    productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
+    getLowestPrice(products: ItemResponse[], key: string): number;
     getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
 

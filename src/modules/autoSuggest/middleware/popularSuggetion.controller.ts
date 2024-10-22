@@ -19,6 +19,9 @@ const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestR
             },
             userParameters
             );
+            if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+                console.log(`-- payload: {numResults : ${size} section : Search Suggestions } -- user parameters : ${JSON.stringify(userParameters)}`);
+            }
             const formattedResponse = autoSuggestDataMapper(response.response.results as Section);
             return reply.code(200).send({ suggestion: formattedResponse });
         } catch (error) {
