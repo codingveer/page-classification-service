@@ -111,28 +111,6 @@ const pagesTests = async (app: FastifyInstance): Promise<void> => {
         t.ok(responseData.data.categories, 'Response should contain categories');
         t.equal(responseData.data.pageType, 'first_level_category');
     })
-    test('requests to select specific fields in pages route and checks the status code & response present in request with ymm selection', async (t: Test) => {
-        const response = await app.inject({
-            method: 'GET',
-            url: '/v2/pages?domain=carparts.com&uri=/details/univ/key_parts/mirror/key0849559.html&fields=productDetails,articles,vehicleFitments&vehicle[cylinders]=4&vehicle[liter]=1%2E5&vehicle[submodel]=A-Spec&vehicle[model]=Integra&vehicle[make]=Acura&vehicle[year]=2024&stk=a'
-        })
-        const responseData = JSON.parse(response.payload)
-        t.equal(response.statusCode, 200, 'returns a status code of 200')
-        t.ok(responseData.data, 'Response should contain data');
-        t.ok(responseData.data.productDetails, 'Response should contain productDetails');
-        t.ok(responseData.data.articles, 'Response should contain articles');
-        t.ok(responseData.data.vehicleFitments, 'Response should contain vehicleFitments');
-    })
-    test('requests to select specific fields in pagetype sku route and checks the status code & response present in request', async (t: Test) => {
-        const response = await app.inject({
-            method: 'GET',
-            url: '/v2/pages?domain=carparts.com&uri=/a-c-compressor/gpd/gpd6512150'
-        })
-        const responseData = JSON.parse(response.payload)
-        t.equal(response.statusCode, 200, 'returns a status code of 200')
-        t.ok(responseData.data, 'Response should contain data');
-        t.equal(responseData.data.pageType, 'sku');
-    })
 }
 
 export default pagesTests

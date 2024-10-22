@@ -2,10 +2,11 @@ import _ from 'lodash';
 import queryString from 'qs';
 import ApiService from './ApiService';
 import TIMEOUTS from './configs/timeouts';
-import { urls,  } from './configs/services';
+import { urls, } from './configs/services';
 import operationKeys from './configs/services/operation-keys';
 import CategoryTransformer from './transformers/CategoryTransformer';
 import Seo from './Seo';
+import browsGroupsHandler from '../../modules/itemGroups/itemGroups.service';
 
 export default class Category extends ApiService {
     transformer: CategoryTransformer;
@@ -25,7 +26,7 @@ export default class Category extends ApiService {
    * @returns {Object<Promise>}
    */
     getElsCategory(query = '', transformType = 'elsNavCategories') {
-   
+
         return this._getELS(
             this.categoryApiUrl,
             urls.ELS_PART_CATEGORIES,
@@ -95,5 +96,9 @@ export default class Category extends ApiService {
             data: JSON.stringify(data),
             format: 'json',
         }, { encode: true });
+    }
+
+    getCIOCategories(request) {
+        return browsGroupsHandler(request)
     }
 }
