@@ -2,7 +2,6 @@ import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicles from '../../utils/shared/Vehicle';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -17,17 +16,15 @@ import Logger from '../../utils/shared/core/Logger';
 import queryString from 'qs';
 import Breadcrumbs from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
-import Widgets from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
 import Catalog from '../../utils/shared/Catalog';
-import { convertToUNBXDFormat, getUpdatedPricing,encode } from '../../utils/shared/core/helpers';
+import { convertToUNBXDFormat, getUpdatedPricing, encode } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 export default class MakePartController extends BaseController {
-    widgets: StrapiWidget;
     meta: Meta;
     blogs: Blogs;
     breadcrumb: Breadcrumb;
@@ -44,14 +41,13 @@ export default class MakePartController extends BaseController {
     vehicles: Vehicles;
     catalog: Catalog;
     category: Category;
-  
+
     /**
    * Create controller instance.
    */
     constructor() {
         super();
         this.vehicles = new Vehicles();
-        this.widgets = new StrapiWidget();
         this.meta = new Meta();
         this.blogs = new Blogs();
         this.breadcrumb = new Breadcrumb();
@@ -87,10 +83,10 @@ export default class MakePartController extends BaseController {
         const makeModels = topModels.filter(model => model.make === make) || [];
         const featuredModels = topModels.filter(model => model.make === make) || [];
         let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels, part);
-        featuredModelsData =featuredModelsData.sort((a, b) => {
+        featuredModelsData = featuredModelsData.sort((a, b) => {
             const titleA = a.title.toLowerCase();
             const titleB = b.title.toLowerCase();
-      
+
             if (titleA < titleB) return -1;
             if (titleA > titleB) return 1;
             return 0;
@@ -101,11 +97,10 @@ export default class MakePartController extends BaseController {
             query,
             page,
             blog,
+            request
         ))
             .then(([
                 meta,
-                widgets,
-                years,
                 breadcrumbs,
                 products,
                 realtimePrice,
@@ -124,17 +119,17 @@ export default class MakePartController extends BaseController {
 
 
                 if (products && products.items && realtimePrice) {
-                    products.items.forEach( (product, idx) => {
+                    products.items.forEach((product, idx) => {
                         const id = this._get(product, 'id');
                         const pricing = this._get(product, 'pricing');
                         const newPricing = this._get(realtimePrice, id, {});
                         const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-                        products.items[idx].pricing= updatedPricing;
+                        products.items[idx].pricing = updatedPricing;
                     });
 
                     const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'));
-                    products['lowestPrice']= updatedLowestPrice;
+                    products['lowestPrice'] = updatedLowestPrice;
                 }
 
                 return Promise.resolve({
@@ -158,8 +153,6 @@ export default class MakePartController extends BaseController {
                     relatedParts,
                     shopByModels: this.seo.transformShopByModels(fetchedShopByModels, featuredModelsData),
                     videos,
-                    widgets,
-                    years,
                     ratings,
                     reviews: this.customerReview.postFormatter(reviews, vehicle),
                     blogs,
@@ -185,11 +178,11 @@ export default class MakePartController extends BaseController {
         delete result.ratings;
         result["structuredData"] = structuredData;
 
-        result['attributes']= this._get(page, 'attributes');
+        result['attributes'] = this._get(page, 'attributes');
 
         // remove canonical and add meta robot if all products are universal
         if (result.products.allUniversal || !(PrunedMakes.includes(make))) {
-            result['canonicalUri']= '';
+            result['canonicalUri'] = '';
             result.meta.tags.push(this.meta.noIndexNoFollow());
         }
 
@@ -206,12 +199,10 @@ export default class MakePartController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, query, page, blog) {
+    _aggregatedCall(domain, query, page, blog, request) {
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
-        const vehicles = this.vehicles.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const meta = this.meta.setDomain(domain);
         const breadcrumb = this.breadcrumb.setDomain(domain);
         const category = this.category.setDomain(domain);
@@ -244,11 +235,14 @@ export default class MakePartController extends BaseController {
         const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
         unbxdParams.seo = true;
         delete unbxdParams.vehicle;
-        unbxdParams['vehicle.make']= encode(attributes.make.make_name);
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        unbxdParams['vehicle.make'] = encode(attributes.make.make_name);
+        const additionalFilters = {
+            make: attributes.make.make_name
+        }
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', additionalFilters })
 
         const rtpiPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => products.getUpdatedPrices(productList.productIds, domain))
+            .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))
             .catch((error) => {
                 Logger.error(error);
 
@@ -256,8 +250,8 @@ export default class MakePartController extends BaseController {
             });
 
         const ratingPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
-                if (!( 'productIds' in productList)) {
+            .then((productList: { productIds: [] }) => {
+                if (!('productIds' in productList)) {
                     return null;
                 }
 
@@ -267,7 +261,7 @@ export default class MakePartController extends BaseController {
             });
 
         const reviewPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
 
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
@@ -279,7 +273,6 @@ export default class MakePartController extends BaseController {
 
         const makeKey = this._get(attributes, 'make.make') || '';
         const partKey = this._get(attributes, 'part.part') || '';
-        const yearPromise = vehicles.elsPageYears();
 
         const relatedDataParams = {
             make: encodeURIComponent(attributes.make.make_name),
@@ -298,7 +291,7 @@ export default class MakePartController extends BaseController {
         const contentPromise = content.getArticles(query.uri, pageType, attributes)
             .catch(error => content._emptyArticle(contentParams, error));
         const relatedPartsPromise = blog
-            ? productSearchPromise.then((productList:{productIds:[],items?}) => {
+            ? productSearchPromise.then((productList: { productIds: [], items?}) => {
                 const { items } = productList;
                 if (!productList || (Array.isArray(items) && items.length < 1)) {
                     return null;
@@ -318,7 +311,7 @@ export default class MakePartController extends BaseController {
             : undefined;
 
         const customerQuestions = blog ? productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
                     return null;
@@ -335,8 +328,6 @@ export default class MakePartController extends BaseController {
             meta.getByPage(
                 Metas.MAKE_PART, requestAttr, pimcoreData,
             ).catch(compositeErrorHandler),
-            widgets.getByPage(Widgets.SEO_MAKE_PART),
-            yearPromise.catch(compositeErrorHandler),
             breadcrumb.getByPage(Breadcrumbs.MAKE_PART, requestAttr).catch(compositeErrorHandler),
             productSearchPromise.catch(compositeErrorHandler),
             rtpiPromise.catch(compositeErrorHandler),
@@ -356,7 +347,7 @@ export default class MakePartController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -364,7 +355,7 @@ export default class MakePartController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

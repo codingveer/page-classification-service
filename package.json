@@ -5,7 +5,7 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc -p tsconfig.json && mkdir -p dist && cp -r ./src/* ./dist/",
-    "dev": "concurrently tsc -w & nodemon dist/server.js",
+    "dev": "tsc -w & nodemon dist/server.js",
     "test": "tap src/test/index.test.ts --timeout 120000",
     "prepare": "husky install",
     "lint": "npx eslint . --fix"
