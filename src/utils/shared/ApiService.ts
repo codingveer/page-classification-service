@@ -37,9 +37,9 @@ export default class ApiService {
         this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
         this.securedUrl = `${SECURE_URL_GATEWAY}`;
         this.headers = { apiKey: API_GATEWAY_KEY };
-        this.elasticUrl = `${SECURE_URL_GATEWAY}`;
+        this.elasticUrl = `${UNSECURE_URL_GATEWAY}`;
         this.isBot = IS_BOT === '1';
-        this.categoryApiUrl = `${SECURE_URL_GATEWAY}`;
+        this.categoryApiUrl = `${UNSECURE_URL_GATEWAY}`;
     }
 
 
