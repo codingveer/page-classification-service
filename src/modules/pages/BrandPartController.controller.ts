@@ -6,7 +6,6 @@ import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
 import Vehicle from '../../utils/shared/Vehicle';
-import Widgets from '../../utils/shared/StrapiWidget';
 import SeoFormatter from '../../utils/shared/core/library/seo/url/formatter';
 import Products from '../../utils/shared/Products';
 import Videos from '../../utils/shared/Videos';
@@ -17,7 +16,6 @@ import Content from '../../utils/shared/Content';
 import VideosConfig from '../../utils/shared/configs/services/videos';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import MetasConfig from '../../utils/shared/configs/services/metas';
-import WidgetsConfig from '../../utils/shared/configs/services/widgets';
 import VLPTransformer from '../../utils/shared/transformers/VLPTransformer';
 import Logger from '../../utils/shared/core/Logger';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
@@ -27,7 +25,6 @@ export default class BrandPartController extends BaseController {
     seo: Seo;
     vehicles: Vehicle;
     meta: Meta;
-    widgets: Widgets;
     blogs: Blogs;
     breadcrumbs: Breadcrumb;
     seoFormatter: SeoFormatter;
@@ -36,7 +33,6 @@ export default class BrandPartController extends BaseController {
     videos: Videos;
     breadcrumbConfig: object;
     metasConfig: object;
-    widgetsConfig: object;
     pageType: string;
     prefix: string;
     structuredData: StructuredData;
@@ -52,7 +48,6 @@ export default class BrandPartController extends BaseController {
         this.vehicles = new Vehicle();
         this.seo = new Seo();
         this.meta = new Meta();
-        this.widgets = new Widgets();
         this.blogs = new Blogs();
         this.breadcrumbs = new Breadcrumb();
         this.seoFormatter = new SeoFormatter();
@@ -61,7 +56,6 @@ export default class BrandPartController extends BaseController {
         this.headings = new Headings();
         this.breadcrumbConfig = BreadcrumbConfig || {};
         this.metasConfig = MetasConfig || {};
-        this.widgetsConfig = WidgetsConfig || {};
         this.pageType = 'BRAND_PART';
         this.prefix = 'SEO_';
         this.structuredData = new StructuredData();
@@ -86,14 +80,12 @@ export default class BrandPartController extends BaseController {
         const vehicle = this._get(query, 'vehicle', []);
         const blog = this._get(query, 'blog', '1') === '1';
 
-        const result = await Promise.all(this._aggregatedCall(domain, query, page, blog))
+        const result = await Promise.all(this._aggregatedCall(domain, query, page, blog, request))
             .then(([
-                widgets,
                 breadcrumbs,
                 relatedData,
                 products,
                 realtimePrice,
-                yearsReponse,
                 meta,
                 videos,
                 headers,
@@ -139,8 +131,6 @@ export default class BrandPartController extends BaseController {
                     products,
                     shopByBrands: fetchedShopByBrands,
                     videos,
-                    widgets,
-                    years: yearsReponse,
                     ratings,
                     reviews: this.customerReview.postFormatter(reviews, vehicle),
                     blogs,
@@ -152,7 +142,7 @@ export default class BrandPartController extends BaseController {
             result["redirectUri"] = this.vlpTransformer.convertToVLPFormat(query.vehicle);
         }
 
-        result['attributes']=this._get(page, 'attributes');
+        result['attributes'] = this._get(page, 'attributes');
 
         const structuredData = this.structuredData.generate({
             BreadcrumbList: result.breadcrumbs,
@@ -184,21 +174,18 @@ export default class BrandPartController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, query, page, blog) {
+    _aggregatedCall(domain, query, page, blog, request) {
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
         const breadCrumb = this.breadcrumbs.setDomain(domain);
         const meta = this.meta.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
-        const vehicles = this.vehicles.setDomain(domain);
         const products = this.products.setDomain(domain);
         const headings = this.headings.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
         const content = this.content.setDomain(domain);
 
         const { videos } = this;
-        const widgetsKey = `${this.prefix}${this.pageType}`;
 
         const part = this._get(attributes, 'part.part_name') || '';
         const brand = this._get(attributes, 'brand.brand_name') || '';
@@ -206,7 +193,10 @@ export default class BrandPartController extends BaseController {
 
         const unbxdParams = convertToUNBXDFormat(attributes, query);
         unbxdParams.seo = true;
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        const additionalFilters = {
+            brand
+        }
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', additionalFilters })
         const questions = this.questions.setDomain(domain);
 
         const rtpiPromise = productSearchPromise
@@ -242,7 +232,6 @@ export default class BrandPartController extends BaseController {
 
         const brandKey = this._get(attributes, 'brand.brand') || '';
         const partKey = this._get(attributes, 'part.part') || '';
-        const yearPromise = vehicles.elsPageYears();
 
         const relatedDataParams = {
             brand: encodeURIComponent(attributes.brand.brand_name),
@@ -273,12 +262,10 @@ export default class BrandPartController extends BaseController {
             }) : undefined;
 
         return [
-            widgets.getByPage(this._get(this.widgetsConfig, widgetsKey, '')),
             breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), params).catch(compositeErrorHandler),
             relatedDataPromise,
             productSearchPromise.catch(compositeErrorHandler),
             rtpiPromise.catch(compositeErrorHandler),
-            yearPromise,
             meta.getByPage(this._get(this.metasConfig, this.pageType, ''), params, pimcoreData).catch(compositeErrorHandler),
             videos.getCommon().catch(compositeErrorHandler),
             headings.getPageHeader(pageType, params).catch(compositeErrorHandler),
@@ -293,7 +280,7 @@ export default class BrandPartController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -301,7 +288,7 @@ export default class BrandPartController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

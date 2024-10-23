@@ -19,7 +19,7 @@ export default class ApiService {
     elasticUrl: string;
     isBot: boolean
     baseUrl: string;
-    categoryApiUrl:string;
+    categoryApiUrl: string;
 
     /**
    * Create ApiService instance.
@@ -29,19 +29,17 @@ export default class ApiService {
             UNSECURE_URL_GATEWAY,
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
-            ELASTIC_GATEWAY,
-            IS_BOT,
-            CATEGORY_API_URL,
+            IS_BOT
         } = process.env;
-       
+
         this.domain = null;
         this.http = this._getClient();
         this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
         this.securedUrl = `${SECURE_URL_GATEWAY}`;
         this.headers = { apiKey: API_GATEWAY_KEY };
-        this.elasticUrl = `${ELASTIC_GATEWAY}`;
+        this.elasticUrl = `${SECURE_URL_GATEWAY}`;
         this.isBot = IS_BOT === '1';
-        this.categoryApiUrl= `${CATEGORY_API_URL}`;
+        this.categoryApiUrl = `${SECURE_URL_GATEWAY}`;
     }
 
 
@@ -86,7 +84,7 @@ export default class ApiService {
    *
    * @returns {axios}
    */
-    _getClient(timeout:number|string = process.env.HTTP_CLIENT_TIMEOUT) {
+    _getClient(timeout: number | string = process.env.HTTP_CLIENT_TIMEOUT) {
         const client = axios.create({
             timeout: parseInt(timeout as string, 10),
         });
@@ -159,7 +157,7 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-    _get(url, query, operation, transform, timeout = 0) {
+    _get(url, query, operation, transform = null, timeout = 0) {
         const requestUrl = isUrl(url) ? url : this.baseUrl + url;
         const opts: Opts = { headers: this.headers };
 

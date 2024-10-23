@@ -6,7 +6,6 @@ import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
 import Vehicle from '../../utils/shared/Vehicle';
-import Widgets from '../../utils/shared/StrapiWidget';
 import SeoFormatter from '../../utils/shared/core/library/seo/url/formatter';
 import Products from '../../utils/shared/Products';
 import Videos from '../../utils/shared/Videos';
@@ -17,16 +16,13 @@ import Content from '../../utils/shared/Content';
 import VideosConfig from '../../utils/shared/configs/services/videos';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import MetasConfig from '../../utils/shared/configs/services/metas';
-import WidgetsConfig from '../../utils/shared/configs/services/widgets';
 import VLPTransformer from '../../utils/shared/transformers/VLPTransformer';
 import Logger from '../../utils/shared/core/Logger';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
-import { getUserParameters } from '../../utils/helpers';
 export default class BrandController extends BaseController {
-  
+
     vehicles: Vehicle;
-    widgets: Widgets;
     blogs: Blogs;
     breadCrumb: Breadcrumb;
     seoFormatter: SeoFormatter;
@@ -35,9 +31,8 @@ export default class BrandController extends BaseController {
     meta: Meta;
     videos: Videos;
     headings: Headings;
-    breadcrumbConfig:object;
+    breadcrumbConfig: object;
     metasConfig: object;
-    widgetsConfig:object;
     pageType: string;
     prefix: string;
     structuredData: StructuredData;
@@ -50,7 +45,6 @@ export default class BrandController extends BaseController {
     constructor() {
         super();
         this.vehicles = new Vehicle();
-        this.widgets = new Widgets();
         this.blogs = new Blogs();
         this.breadCrumb = new Breadcrumb();
         this.seoFormatter = new SeoFormatter();
@@ -62,7 +56,6 @@ export default class BrandController extends BaseController {
         this.headings = new Headings();
         this.breadcrumbConfig = BreadcrumbConfig || {};
         this.metasConfig = MetasConfig || {};
-        this.widgetsConfig = WidgetsConfig || {};
         this.pageType = 'BRAND';
         this.prefix = 'SEO_';
         this.structuredData = new StructuredData();
@@ -99,11 +92,9 @@ export default class BrandController extends BaseController {
 
         const result = await Promise.all(this._aggregatedCall(domain, query, page, blog, request))
             .then(([
-                widgets,
                 breadcrumbs,
                 products,
                 realtimePrice,
-                years,
                 meta,
                 relatedData,
                 videos,
@@ -154,8 +145,6 @@ export default class BrandController extends BaseController {
                     isBrandStore,
                     shopByParts: fetchedShopByParts,
                     videos,
-                    widgets,
-                    years,
                     ratings,
                     reviews: this.customerReview.postFormatter(reviews, vehicle),
                     blogs,
@@ -173,7 +162,7 @@ export default class BrandController extends BaseController {
             result.headings.products = headingsProduct;
         }
 
-        result['attributes']= this._get(page, 'attributes');
+        result['attributes'] = this._get(page, 'attributes');
 
         const structuredData = this.structuredData.generate({
             BreadcrumbList: result.breadcrumbs,
@@ -199,14 +188,11 @@ export default class BrandController extends BaseController {
    * @return {Array}
    */
     _aggregatedCall(domain, query, page, blog, request) {
-        const userParameters = getUserParameters(request)
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
         const breadCrumb = this.breadCrumb.setDomain(domain);
         const meta = this.meta.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
-        const vehicles = this.vehicles.setDomain(domain);
         const products = this.products.setDomain(domain);
         const headings = this.headings.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
@@ -214,7 +200,6 @@ export default class BrandController extends BaseController {
 
         const { blogs } = this;
         const { videos } = this;
-        const widgetsKey = `${this.prefix}${this.pageType}`;
         const brand = this._get(attributes, 'brand.brand_name') || '';
         const options = { brand };
         const seoBlogLimit = 3;
@@ -223,7 +208,7 @@ export default class BrandController extends BaseController {
         const unbxdParams = convertToUNBXDFormat(attributes, query);
         unbxdParams.seo = true;
 
-        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: brand, unbxdParams, userParameters, request, filterName: 'brand' })
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: brand, unbxdParams, request, filterName: 'brand' })
 
 
         const rtpiPromise = productSearchPromise
@@ -257,7 +242,6 @@ export default class BrandController extends BaseController {
 
 
         const brandKey = this._get(attributes, 'brand.brand') || '';
-        const yearPromise = vehicles.elsPageYears();
         const popularProducts = blog ? productSearchPromise
             .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
                 pageType)).catch(compositeErrorHandler) : undefined;
@@ -292,11 +276,9 @@ export default class BrandController extends BaseController {
             }) : undefined;
 
         return [
-            widgets.getByPage(this._get(this.widgetsConfig, widgetsKey, '')),
             breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
             productSearchPromise.catch(compositeErrorHandler),
             rtpiPromise.catch(compositeErrorHandler),
-            yearPromise.catch(compositeErrorHandler),
             meta.getByPage(
                 this._get(this.metasConfig, this.pageType),
                 options,
@@ -317,7 +299,7 @@ export default class BrandController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -325,7 +307,7 @@ export default class BrandController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

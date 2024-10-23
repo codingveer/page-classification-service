@@ -26,9 +26,9 @@ export default class NonStandardController extends BaseController {
     category: Category;
     metasConfig: object;
     widgetsConfig: object;
- 
-  
-  
+
+
+
     /** @inheritdoc */
     constructor() {
         super();
@@ -94,7 +94,6 @@ export default class NonStandardController extends BaseController {
         const meta = this.meta.setDomain(domain);
         const widgets = this.widgets.setDomain(domain);
         const vehicles = this.vehicles.setDomain(domain);
-        const category= this.category.setDomain(domain);
         const content = this.content.setDomain(domain);
         const brand = this._get(page, 'attributes.brand.brand_name', '');
         const widgetsKey = `${this.prefix}${this.pageType}`;
@@ -107,7 +106,6 @@ export default class NonStandardController extends BaseController {
             breadCrumb.getByPage(this._get(this.breadcrumbConfig, this.pageType, ''), options).catch(compositeErrorHandler),
             vehicles.elsPageYears().catch(compositeErrorHandler),
             meta.getByPage(this._get(this.metasConfig, this.pageType, ''), options).catch(compositeErrorHandler),
-            category.get().catch(compositeErrorHandler),
             content.getArticles(uri, pageType, attributes).catch(compositeErrorHandler),
         ];
     }
@@ -115,7 +113,7 @@ export default class NonStandardController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -123,7 +121,7 @@ export default class NonStandardController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }
