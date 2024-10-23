@@ -136,7 +136,9 @@ export const Product = {
         productIds: {
             type: 'array',
             items: { type: 'string' }
-        }
+        },
+        isNlpSearch: { type: 'boolean' },
+        retryWithNLP: { type: 'boolean' },
     }
 
 };

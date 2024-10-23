@@ -64,6 +64,9 @@ const compositeSearchSchema = {
                             ]
                         },
                         pageType: { type: 'string' },
+                        redirectUri: { type: 'string' },
+                        requestUri: { type: 'string' },
+                        statusCode: { type: 'string' },
                         preload: {
                             type: 'array',
                             items: {}

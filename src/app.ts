@@ -17,10 +17,12 @@ import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 import { configDotenv } from 'dotenv'
 import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
-import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+// import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import pagesRoute from './modules/pages/pages.route'
 import fastifyCompress from '@fastify/compress'
 import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
+import newrelic from 'newrelic'
+import { getXCtrValues } from './utils/helpers'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -39,9 +41,16 @@ async function buildApp(): Promise<FastifyInstance> {
     configDotenv({ path: envFile })
 
     const app: FastifyInstance = fastify({
+        /* DIRECTLY USING THE ENV VALUE CAUSING AN ERROR */
+        trustProxy: process.env.TRUST_PROXY && process.env.TRUST_PROXY === 'true' ? true : false,
         logger: {
             transport: {
                 target: 'pino-pretty',
+                options: {
+                    singleLine: true,  // Ensures logs are output in a single line
+                    translateTime: 'SYS:standard', // Optionally format time
+                    ignore: 'pid,hostname', // Ignore unwanted fields like pid and hostname to keep logs simple
+                },
             },
             level: 'trace',
             serializers: {
@@ -51,20 +60,33 @@ async function buildApp(): Promise<FastifyInstance> {
                         headers: typeof reply.getHeaders === 'function'
                             ? reply.getHeaders()
                             : {},
-                    }
+                    };
                 },
-
                 err(error) {
                     return {
                         message: error.message,
                         type: error.code,
-                        stack: error.stack || ''
+                        stack: error.stack || '',
                     };
                 },
-            }
+            },
         },
         querystringParser: str => qs.parse(str)
-    })
+    });
+
+    app.addHook('onRequest', (request, reply, done) => {
+        if (newrelic && newrelic.addCustomAttribute && request.headers['x-ctr-value']) {
+            // Safely add custom attribute if the agent is initialized
+            const { ctr } = getXCtrValues(request)
+            newrelic.addCustomAttribute('requestURL', request.url);
+            newrelic.addCustomAttribute('ctr', ctr);
+            newrelic.addCustomAttribute('user_ip', request.ip);
+        } else {
+            // Optionally log or handle the case where New Relic is not available
+            // console.warn('New Relic agent is not available.');
+        }
+        done();
+    });
 
     //ADDING LOCALS OBJECT TO ALL THE INCOMING REQUESTS
     app.addHook('preHandler', (request: FastifyRequest, reply: FastifyReply, done) => {
@@ -75,10 +97,10 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     // CHECKING IF RESPONSE DATA IS IN REDIS
-    app.addHook('preHandler', redisGetCacheMiddleware)
+    // app.addHook('preHandler', redisGetCacheMiddleware)
 
     // SAVING THE RESPONSE IN REDIS IF ENABLED
-    app.addHook('onSend', redisSetCacheMiddleware)
+    // app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
     const swaggerOptions = {
@@ -119,7 +141,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fastifyCookie)
 
     // Register routes
-    app.get('/', (req, reply) => {
+    app.get('/', { logLevel: 'silent', }, (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
     })
 

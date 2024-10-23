@@ -24,9 +24,8 @@ import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
 
 export interface ProductsInterface extends ApiService {
-
-    productDiscoverySearch(request: FastifyRequest): Promise<Product>;
-    getLowestPrice(products: ItemResponse[]): number;
+    productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
+    getLowestPrice(products: ItemResponse[], key: string): number;
     getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
 

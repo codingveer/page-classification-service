@@ -5,6 +5,7 @@ import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
 import decode from "../../utils/shared/decode";
 
+
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
     const searchKeyWord = decode(decodeURIComponent(req.query.q)).replace(/%20/g, " ");
@@ -47,7 +48,9 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     },
     userParameters
     );
-
+    if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+        console.log(`-- payload : { searchKeyword:${searchKeyWord} resultsPerPage:${resultsPerPage} filters:${filters} page:${page} sortBy:${sortBy} sortOrder:${sortOrder} } -- user parameters : ${JSON.stringify(userParameters)}`);
+    }
     // If the item returned are 0 then we make an NLP call
     if (response?.response?.results?.length === 0) {
         const finalResponse = await getNLPSearchResponse(
@@ -63,7 +66,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         return finalResponse
     }
 
-    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters)
+
     return finalResponse
 }
 

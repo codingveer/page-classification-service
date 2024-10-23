@@ -4,6 +4,7 @@ import { AutoSuggestRequest } from "../autoSuggest.type";
 import { constructorInstance } from "../../../utils/helpers/constructorInstance";
 import { Section } from "@constructor-io/constructorio-node/src/types";
 import { getUserParameters } from "../../../utils/helpers";
+// import { addCustomAttribute } from "newrelic";
 
 const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestRequest }>, reply: FastifyReply): Promise<void> => {
     if (req?.query?.q === "") {
@@ -18,6 +19,9 @@ const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestR
             },
             userParameters
             );
+            if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+                console.log(`-- payload: {numResults : ${size} section : Search Suggestions } -- user parameters : ${JSON.stringify(userParameters)}`);
+            }
             const formattedResponse = autoSuggestDataMapper(response.response.results as Section);
             return reply.code(200).send({ suggestion: formattedResponse });
         } catch (error) {
