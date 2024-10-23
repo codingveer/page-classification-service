@@ -2,15 +2,19 @@ import _ from 'lodash';
 import { decodeHTML } from 'entities';
 import { stripTags } from '../core/helpers';
 
+type ContentData = {
+    featuredBrands: object,
+    featuredMakes: object,
+    featuredParts: object
+}
 export default class BrandTransformer {
     /**
    * Transform contents response for home page.
    *
-   * @param {Object} contents
    *
    * @returns {Object}
    */
-    forHome(contents) {
+    forHome(contents: ContentData) {
         if (!_.isObject(contents)) {
             return {};
         }
@@ -128,7 +132,7 @@ export default class BrandTransformer {
             if (title === 'title') {
                 const articleId = _.get(_.split(_.get(item, 'name'), 'titlearticle_block'), '[1]', 0);
                 tmpResult[group].title = decodeHTML(item.value.text);
-                tmpResult[group].position = _.indexOf(indices, _.parseInt(articleId));
+                tmpResult[group].position = _.indexOf(indices, _.parseInt(articleId || ''));
             } else if (title === 'body') {
                 tmpResult[group].text = decodeHTML(item.value.text);
             }
@@ -179,13 +183,13 @@ export default class BrandTransformer {
             'brandlist_content', 'brandlist_style',
             'sellingpoints_content', 'sellingpoints_style'];
 
-        const story:{style?,content?}={} ;
-        const heroshot :{style?,content?}={};
-        const banner :{style?,content?}={};
-        const valueprops :{style?,content?}={};
-        const sellpoint :{style?,content?}={};
-        const brands :{style?,content?}={};
-        const socialmedia :{style?,content?}={};
+        const story: { style?, content?} = {};
+        const heroshot: { style?, content?} = {};
+        const banner: { style?, content?} = {};
+        const valueprops: { style?, content?} = {};
+        const sellpoint: { style?, content?} = {};
+        const brands: { style?, content?} = {};
+        const socialmedia: { style?, content?} = {};
 
         _.each(elements, (item) => {
             const itemName = _.get(item, 'name');
