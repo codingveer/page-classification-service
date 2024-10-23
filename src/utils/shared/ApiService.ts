@@ -26,7 +26,6 @@ export default class ApiService {
    */
     constructor() {
         const {
-            UNSECURE_URL_GATEWAY,
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
             IS_BOT
@@ -34,12 +33,12 @@ export default class ApiService {
 
         this.domain = null;
         this.http = this._getClient();
-        this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
+        this.baseUrl = `${SECURE_URL_GATEWAY}`;
         this.securedUrl = `${SECURE_URL_GATEWAY}`;
         this.headers = { apiKey: API_GATEWAY_KEY };
-        this.elasticUrl = `${UNSECURE_URL_GATEWAY}`;
+        this.elasticUrl = `${SECURE_URL_GATEWAY}`;
         this.isBot = IS_BOT === '1';
-        this.categoryApiUrl = `${UNSECURE_URL_GATEWAY}`;
+        this.categoryApiUrl = `${SECURE_URL_GATEWAY}`;
     }
 
 
