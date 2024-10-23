@@ -1,4 +1,4 @@
-import { _ } from 'lodash';
+import _ from 'lodash';
 import SeoApiService from './SeoApiService';
 import TIMEOUTS from '../shared/configs/timeouts';
 import CatalogTransformer from '../shared/transformers/CatalogTransformer';
@@ -41,7 +41,7 @@ export default class Catalog extends SeoApiService {
 
 
 
-            this._getELS("http://localhost:8005", urls.ELS_LISTING, query, transform)
+            this._getELS(process.env.SECURE_URL_GATEWAY, urls.ELS_LISTING, query, transform)
 
                 .then(result => resolve(result))
 
