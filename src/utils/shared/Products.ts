@@ -235,7 +235,7 @@ export default class Products extends ApiService implements ProductsInterface {
    */
     _elsSearchRequest(queryParams, opt: { timeout?} = {}) {
         return new Promise((resolve, reject) => {
-            const url = `https://api-cp-uat4.carparts-stag.io${urls.ELS_ESEARCH}`;
+            const url = `${process.env.SECURE_URL_GATEWAY}${urls.ELS_ESEARCH}`;
             const query = this._getElsSearchQuery(queryParams);
             const options = {
                 headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
