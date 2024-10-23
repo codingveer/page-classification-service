@@ -1,10 +1,7 @@
-import queryString from 'qs';
 import BaseController from '../../utils/shared/BaseController';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import CategoryService from '../../utils/shared/Category';
 import Meta from '../../utils/shared/Meta';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
-import WidgetsConfig from '../../utils/shared/configs/services/widgets';
 import Vehicle from '../../utils/shared/Vehicle';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Videos from '../../utils/shared/Videos';
@@ -19,7 +16,6 @@ import CustomerReviewConfig from '../../utils/shared/configs/services/turnto';
 
 export default class CategoryController extends BaseController {
     metas: Meta;
-    widgets: StrapiWidget;
     breadcrumb: Breadcrumb;
     categories: CategoryService;
     vehicles: Vehicle;
@@ -34,7 +30,6 @@ export default class CategoryController extends BaseController {
     constructor() {
         super();
         this.metas = new Meta();
-        this.widgets = new StrapiWidget();
         this.breadcrumb = new Breadcrumb();
         this.categories = new CategoryService();
         this.vehicles = new Vehicle();
@@ -108,8 +103,6 @@ export default class CategoryController extends BaseController {
                 }
             });
         }
-        let levelParam = {};
-        let elsPartcategoriesParam = '';
         if (topTier !== undefined) {
             // Check if Second Tier is available as well.
             if (secondTier !== undefined) {
@@ -118,12 +111,8 @@ export default class CategoryController extends BaseController {
                     value: secondTier,
                     nodeName: 'categoryParts',
                 };
-                levelParam = { topLevel: topTierName, secondLevel: secondTier };
-                elsPartcategoriesParam = queryString.stringify(
-                    { vehicle: vehicleObj, ...levelParam }, { encodeValuesOnly: true },
-                );
-                categoryData = this.categories.setDomain(domain)
-                    .getElsCategory(elsPartcategoriesParam, 'elsCategoryParts').catch(compositeErrorHandler);
+                request.query = { ...(request.query ?? {}), topLevel: topTier, secondLevel: secondTier }
+                categoryData = this.categories.setDomain(domain).getCIOCategories(request)
                 videoParam = secondTier;
                 breadcrumbParams = {
                     first_level_category: topTierName,
@@ -131,11 +120,8 @@ export default class CategoryController extends BaseController {
                 };
                 catHeader = 'Select Your Part';
             } else {
-                elsPartcategoriesParam = queryString.stringify(
-                    { vehicle: vehicleObj, topLevel: topTierName }, { encodeValuesOnly: true },
-                );
-                categoryData = this.categories.setDomain(domain)
-                    .getElsCategory(elsPartcategoriesParam, 'elsCategories').catch(compositeErrorHandler);
+                request.query = { ...(request.query ?? {}), topLevel: topTier }
+                categoryData = this.categories.setDomain(domain).getCIOCategories(request)
             }
         }
 
@@ -153,12 +139,10 @@ export default class CategoryController extends BaseController {
                 blog,
             )).then(([
                 metas,
-                widgets,
                 categoryResult,
                 blogs,
                 breadcrumbs,
                 videos,
-                years,
                 headers,
                 reviews,
                 contents,
@@ -170,10 +154,8 @@ export default class CategoryController extends BaseController {
                     passedValue,
                     this._get(contents, 'metaDesc') || metas.description || '',
                 ),
-                widgets,
                 breadcrumbs,
-                [passedValue.nodeName]: categoryResult,
-                years,
+                [passedValue.nodeName]: categoryResult[passedValue.nodeName],
                 videos,
                 blogs,
                 header: this._get(headers, 'page', null),
@@ -198,12 +180,10 @@ export default class CategoryController extends BaseController {
             blog,
         )).then(([
             metas,
-            widgets,
             categoryResult,
             blogs,
             breadcrumbs,
             videos,
-            years,
             headers,
             reviews,
             contents,
@@ -211,11 +191,9 @@ export default class CategoryController extends BaseController {
             articles: this._get(contents, 'articles'),
             summary: this._get(contents, 'summary'),
             meta: this._getMetas(metas, passedValue, this._get(otherData, 'contents.pimcore_data.description', '')),
-            widgets,
             breadcrumbs,
             vehicle,
-            [passedValue.nodeName]: categoryResult,
-            years,
+            [passedValue.nodeName]: categoryResult[passedValue.nodeName],
             videos,
             blogs,
             header: this._get(headers, 'page', null),
@@ -315,21 +293,13 @@ export default class CategoryController extends BaseController {
         vehicle,
         blog) {
         const metas = this.metas.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const breadcrumbs = this.breadcrumb.setDomain(domain);
         const videos = this.videos.setDomain(domain);
-        const vehicles = this.vehicles.setDomain(domain);
         const headings = this.headings.setDomain(domain);
         const products = this.products.setDomain(domain);
         const content = this.content.setDomain(domain);
         const attributes = this._parseCategory(otherData);
         const pageType = this._get(otherData, 'page_type');
-
-        // Determine Category Level
-        let categoryLevel = WidgetsConfig.LEVEL1_CATEGORY_PAGE;
-        if (passedData.key === 'second_level_category') {
-            categoryLevel = WidgetsConfig.LEVEL2_CATEGORY_PAGE;
-        }
 
         const params = { ...query, vehicle };
         params.filters = { ...query.filters, universal: false };
@@ -366,12 +336,10 @@ export default class CategoryController extends BaseController {
             metas.getByPage(passedData.key, {
                 [passedData.key]: passedData.value,
             }).catch(compositeErrorHandler),
-            widgets.getByPage(categoryLevel),
             categories.catch(compositeErrorHandler),
             blogPosts,
             breadcrumbs.getByPage(passedData.key, breadcrumbParams).catch(compositeErrorHandler),
             videos.getCategoryVideo(videoParam).catch(compositeErrorHandler),
-            vehicles.elsPageYears().catch(compositeErrorHandler),
             headings.getPageHeader('category', otherData).catch(compositeErrorHandler),
             reviewPromise.catch(compositeErrorHandler),
             contentPromise,

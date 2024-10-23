@@ -3,11 +3,13 @@ import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { getUserParameters } from "../../utils/helpers";
+import { createFitmentFilter } from "../search/search.helpers";
 
 const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>) => {
     const userParameters = getUserParameters(req)
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
+    const fitmentFilter = req?.query?.vehicle ? createFitmentFilter(req.query.vehicle) : {}
     if (!req.query.vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
@@ -27,11 +29,10 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         }
         return subCategoryDataMapper(req, constructorData);
     } else {
-        const filterValue = makeVehicleFilter(req.query);
         const constructorData = await constructorIO.browse.getBrowseResults('group_id', '1',
             {
                 resultsPerPage: 200,
-                filters: { fitment: [filterValue, 'universal'], wholesale: req.query.wos == 'true' ? 1 : 0 },
+                filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
                     groups_max_depth: 100
                 }
@@ -45,15 +46,5 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         return subCategoryDataMapper(req, constructorData);
     }
 }
-const makeVehicleFilter = (queryString: IQuerystring) => {
-    const {
-        vehicle: { year = '', make = '', model = '' } = {},
-    } = queryString;
-    if (year && make && model) {
-        return formatFilterValue(`${year}_${make}_${model}`)
-    }
-}
 
-//Replace spaces with underscores "_"
-const formatFilterValue = (filterValue: string) => filterValue.replace(/ /g, "_");
 export default browsGroupsHandler

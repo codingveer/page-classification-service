@@ -22,6 +22,10 @@ import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
+import { constructorInstance } from '../helpers/constructorInstance';
+import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
+import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
+import { getUserParameters } from '../helpers';
 
 export interface ProductsInterface extends ApiService {
     productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
@@ -66,6 +70,42 @@ export default class Products extends ApiService implements ProductsInterface {
 
                     return resolve(this.transformers.transformElsProductResults(result, sortOrder));
                 }).catch(error => reject(error));
+        });
+    }
+
+    CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, additionalFilters = {} }) {
+        return new Promise((resolve, reject) => {
+            const userParameters = getUserParameters(request)
+            const { itemperpage: resultsPerPage, sort, currentpage } = unbxdParams
+            const fitmentFilter = query.vehicle ? createFitmentFilter(query.vehicle) : {};
+            const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
+            const filters = { ...refinements, ...fitmentFilter, ...additionalFilters }
+            const { sortBy, sortOrder } = getSortingDetails(sort);
+
+            const force_index = query?.force_index
+            const constructorIO = constructorInstance(force_index);
+            constructorIO.browse.getBrowseResults(filterName, filterValue, {
+                resultsPerPage,
+                filters,
+                page: currentpage,
+                sortBy,
+                sortOrder
+            },
+            userParameters
+            ).then(response => {
+                const filters = response?.request?.filters;
+                if (filters?.year && filters?.make && filters?.model) {
+                    request.query.vehicle = {
+                        year: filters.year[0],
+                        make: filters.make[0],
+                        model: filters.model[0],
+                        ...(filters?.submodel && { submodel: filters.submodel[0] }),
+                        ...(filters?.cylinders && { cylinders: filters.cylinders[0] }),
+                        ...(filters?.liter && { liter: filters.liter[0] }),
+                    }
+                }
+                return resolve(getFinalSearchResponse(request, response as SearchResponse, filterValue))
+            }).catch(error => reject(error));
         });
     }
 
