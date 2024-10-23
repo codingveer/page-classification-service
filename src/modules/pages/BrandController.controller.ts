@@ -197,6 +197,7 @@ export default class BrandController extends BaseController {
         const headings = this.headings.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
         const content = this.content.setDomain(domain);
+        const seo = this.seo.setDomain(domain);
 
         const { blogs } = this;
         const { videos } = this;
@@ -248,7 +249,7 @@ export default class BrandController extends BaseController {
         const relatedDataParams = {
             brand: encodeURIComponent(attributes.brand.brand_name),
         };
-        const relatedDataPromise = this.seo.getRelatedData(pageType, relatedDataParams)
+        const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
             .catch(compositeErrorHandler);
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
         const blogPosts = blog

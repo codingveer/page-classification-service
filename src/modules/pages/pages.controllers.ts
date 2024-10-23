@@ -19,6 +19,7 @@ import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
+import { capitalizeFirstLetter } from "../../utils/helpers";
 
 const category = new CategoryController();
 const Makescontroller = new MakeController();
@@ -87,15 +88,18 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
             }
         }
     } else if (source_mfe === 'brand_mfe') {
+        const [,brand] = uri.split('/')
+        if(!brand)return reply.code(500).send("Error fetching page data, brand value not found");
+
         pageType = 'brand'
         pages = {
-            "status_code": 200,
-            "page_type": "brand",
-            "attributes": {
-                "brand": {
-                    "brand_id": "204",
-                    "brand_name": "Denso",
-                    "brand": "denso"
+            status_code: 200,
+            page_type: "brand",
+            attributes: {
+                brand: {
+                    brand_id: "204",
+                    brand_name: capitalizeFirstLetter(brand),
+                    brand
                 }
             },
         }
