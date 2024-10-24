@@ -30,10 +30,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             userParameters,
             doesQueryHaveYMM
         )
-        /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        finalResponse["userIp"] = req.ip
-        finalResponse['userParameters'] = userParameters
-        /* FOR DEBUGGING, SHOULD BE REMOVED END */
         return finalResponse
     }
 
@@ -52,7 +48,9 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     },
     userParameters
     );
-
+    if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+        console.log(`-- payload : { searchKeyword:${searchKeyWord} resultsPerPage:${resultsPerPage} filters:${filters} page:${page} sortBy:${sortBy} sortOrder:${sortOrder} } -- user parameters : ${JSON.stringify(userParameters)}`);
+    }
     // If the item returned are 0 then we make an NLP call
     if (response?.response?.results?.length === 0) {
         const finalResponse = await getNLPSearchResponse(
@@ -68,12 +66,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         return finalResponse
     }
 
-    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord)
-
-    /* FOR DEBUGGING, SHOULD BE REMOVED START */
-    finalResponse["userIp"] = req.ip
-    finalResponse['userParameters'] = userParameters
-    /* FOR DEBUGGING, SHOULD BE REMOVED END */
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters)
 
     return finalResponse
 }

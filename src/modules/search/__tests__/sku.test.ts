@@ -8,14 +8,14 @@ const skuSearch = async (app: FastifyInstance, baseUrl: string) => {
         t.test('searched sku should on top in items array if SKU/part fit the vehicle', async (t: Test) => {
             const response = await app.inject({
                 method: 'GET',
-                url: `${baseUrl}?q=H220151&vehicle[year]=2011&vehicle[make]=Honda&vehicle[model]=Civic`
+                url: `${baseUrl}?q=REPH282134&vehicle[year]=2011&vehicle[make]=Honda&vehicle[model]=Civic`
             })
             const res = JSON.parse(response.payload);
             t.equal(response.statusCode, 200, 'should return status 200');
             t.ok(res.data, 'Response res should have a "data" property');
             t.ok(res.data.products, 'Response data should have a "products" property');
             t.ok(Array.isArray(res.data.products.items), 'res.data.products.items should be an array');
-            t.equal(res.data.products.items[0].sku, "H220151", "Searched sku should match with the first product's sku")
+            t.equal(res.data.products.items[0].sku, "REPH282134", "Searched sku should match with the first product's sku")
         });
 
         t.test('searched sku should on top in items array', async (t: Test) => {

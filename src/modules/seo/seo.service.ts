@@ -28,6 +28,9 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
     let constructorData
     if (req.query.op !== AllowedSeoOpTypes.Make) {
         constructorData = await CIO.browse.getBrowseFacetOptions(req.query.op, filters, userParameters);
+        if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+            console.log(`-- payload : { op:${req.query.op} filters :${req.query.wos == 'true' ? { filters: { wholesale: 1 } } : {}} } -- user parameters : ${JSON.stringify(userParameters)}`);
+        }
     } else {
         constructorData = await CIO.browse.getBrowseResults(
             'fitment',
@@ -35,6 +38,8 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
             { section: 'Makes', resultsPerPage: 200 },
             userParameters
         );
+        const sectionData={ section: 'Makes', resultsPerPage: 200 }
+        console.log(`-- payload : { fitment, all, sections:${JSON.stringify(sectionData)}} } -- user parameters : ${userParameters}`);
     }
 
     return formatSeoResponse(req, constructorData);

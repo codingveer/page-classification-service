@@ -6,7 +6,6 @@ import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
 import Vehicle from '../../utils/shared/Vehicle';
-import Widgets from '../../utils/shared/StrapiWidget';
 import Category from '../../utils/shared/Category';
 import Products from '../../utils/shared/Products';
 import Videos from '../../utils/shared/Videos';
@@ -15,7 +14,6 @@ import StructuredData from '../../utils/shared/StructuredData';
 import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import WidgetsConfig from '../../utils/shared/configs/services/widgets';
 import VLPTransformer from '../../utils/shared/transformers/VLPTransformer';
 import Logger from '../../utils/shared/core/Logger';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
@@ -25,7 +23,6 @@ import queryString from 'qs';
 import Breadcrumbs from '../../utils/shared/configs/services/breadcrumbs';
 export default class PartController extends BaseController {
     vehicles: Vehicle;
-    widgets: Widgets;
     blogs: Blogs;
     breadcrumbs: Breadcrumb;
     meta: Meta;
@@ -44,7 +41,6 @@ export default class PartController extends BaseController {
     constructor() {
         super();
         this.vehicles = new Vehicle();
-        this.widgets = new Widgets();
         this.blogs = new Blogs();
         this.breadcrumbs = new Breadcrumb();
         this.meta = new Meta();
@@ -76,18 +72,17 @@ export default class PartController extends BaseController {
         const blog = this._getData(query, 'blog', '1') === '1';
 
         const result = await Promise.all(this._aggregatedCall(
+            request,
             domain,
             query,
             page,
             blog,
         ))
             .then(([
-                years,
                 products,
                 realtimePrice,
                 relatedData,
                 relatedParts,
-                widgets,
                 meta,
                 breadcrumbs,
                 videos,
@@ -100,24 +95,24 @@ export default class PartController extends BaseController {
                 popularProducts,
             ]) => {
 
-      
+
 
                 const fetchedShopByMakes = relatedData.shopByMakes;
                 const fetchedShopByBrands = relatedData.shopByBrands;
 
 
                 if (products && products.items && realtimePrice) {
-                    products.items.forEach( (product, idx) => {
+                    products.items.forEach((product, idx) => {
                         const id = this._getData(product, 'id');
                         const pricing = this._getData(product, 'pricing');
                         const newPricing = this._getData(realtimePrice, id, {});
                         const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-                        products.items[idx].pricing= updatedPricing;
+                        products.items[idx].pricing = updatedPricing;
                     });
 
                     const updatedLowestPrice = this.products.getLowestPrice(this._getData(products, 'items'));
-                    products['lowestPrice']= updatedLowestPrice;
+                    products['lowestPrice'] = updatedLowestPrice;
                 }
 
                 return Promise.resolve({
@@ -147,8 +142,6 @@ export default class PartController extends BaseController {
                     shopByBrands: fetchedShopByBrands,
                     shopByMakes: fetchedShopByMakes,
                     videos,
-                    widgets,
-                    years,
                     ratings,
                     reviews: this.customerReview.postFormatter(reviews, vehicle),
                     blogs,
@@ -175,7 +168,7 @@ export default class PartController extends BaseController {
             const lowestPrice = this._getData(result, 'products.lowestPrice', 0);
             result.meta.title = this.meta.transformTitle(metaTitle, page, lowestPrice);
         }
-        result['attributes']= this._getData(page, 'attributes');
+        result['attributes'] = this._getData(page, 'attributes');
 
         delete result.ratings;
         result["structuredData"] = structuredData;
@@ -193,12 +186,10 @@ export default class PartController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, query, page, blog) {
+    _aggregatedCall(request, domain, query, page, blog) {
         const attributes = this._getData(page, 'attributes');
         const pageType = this._getData(page, 'page_type');
 
-        const vehicles = this.vehicles.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const breadcrumbs = this.breadcrumbs.setDomain(domain);
         const meta = this.meta.setDomain(domain);
         const category = this.category.setDomain(domain);
@@ -210,7 +201,7 @@ export default class PartController extends BaseController {
         const questions = this.questions.setDomain(domain);
 
         const { videos } = this;
-        const pageAttributes = {...{}, ...JSON.parse(JSON.stringify(attributes))};
+        const pageAttributes = { ...{}, ...JSON.parse(JSON.stringify(attributes)) };
         pageAttributes.part.part_name = encodeURIComponent(pageAttributes.part.part_name);
 
         const params = {
@@ -219,10 +210,10 @@ export default class PartController extends BaseController {
 
         const unbxdParams = convertToUNBXDFormat(attributes, query);
         unbxdParams.seo = true;
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part' })
 
         const rtpiPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => products.getUpdatedPrices(productList.productIds, domain))
+            .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))
             .catch((error) => {
                 Logger.error(error);
 
@@ -230,8 +221,8 @@ export default class PartController extends BaseController {
             });
 
         const ratingPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
-                if (!( 'productIds' in productList)) {
+            .then((productList: { productIds: [] }) => {
+                if (!('productIds' in productList)) {
                     return null;
                 }
                 const productIds = [...[], ...productList.productIds];
@@ -240,7 +231,7 @@ export default class PartController extends BaseController {
             });
 
         const reviewPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
                     return null;
@@ -251,7 +242,6 @@ export default class PartController extends BaseController {
 
         const partKey = this._getData(attributes, 'part.part') || '';
 
-        const yearPromise = vehicles.elsPageYears();
 
         const relatedDataParams = {
             part: encodeURIComponent(attributes.part.part_name),
@@ -268,7 +258,7 @@ export default class PartController extends BaseController {
             .catch(error => content._emptyArticle(contentParams, error))
             .catch(compositeErrorHandler);
         const relatedPartsPromise = blog
-            ? productSearchPromise.then((productList:{productIds:[],items?}) => {
+            ? productSearchPromise.then((productList: { productIds: [], items?}) => {
                 const { items } = productList;
                 if (!productList || (Array.isArray(items) && items.length < 1)) {
                     return null;
@@ -281,7 +271,7 @@ export default class PartController extends BaseController {
                     { vehicle: {}, ...levelParam }, { encodeValuesOnly: true },
                 );
 
-                const relatedParts =  category.getElsRelatedParts(elsPartcategoriesParam,
+                const relatedParts = category.getElsRelatedParts(elsPartcategoriesParam,
                     { part: params.part })
 
                 return relatedParts;
@@ -289,7 +279,7 @@ export default class PartController extends BaseController {
             : undefined;
 
         const customerQuestions = blog ? productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
                     return null;
@@ -303,12 +293,10 @@ export default class PartController extends BaseController {
                 unbxdParams, 6, 'Brand', pageType)).catch(compositeErrorHandler) : undefined;
 
         return [
-            yearPromise.catch(compositeErrorHandler),
             productSearchPromise.catch(compositeErrorHandler),
             rtpiPromise.catch(compositeErrorHandler),
             relatedDataPromise,
             relatedPartsPromise,
-            widgets.getByPage(WidgetsConfig.SEO_PART),
             meta.getByPage(Metas.PART, params, pimcoreData).catch(compositeErrorHandler),
             breadcrumbs.getByPage(Breadcrumbs.PART, params).catch(compositeErrorHandler),
             videos.getCommon().catch(compositeErrorHandler),
@@ -325,7 +313,7 @@ export default class PartController extends BaseController {
     _getData(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -333,7 +321,7 @@ export default class PartController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

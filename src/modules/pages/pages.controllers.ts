@@ -18,7 +18,8 @@ import Config from "../../utils/shared/configs/pages";
 import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
-import { FastifyReply,FastifyRequest } from "fastify";
+import { FastifyReply, FastifyRequest } from "fastify";
+import { capitalizeFirstLetter } from "../../utils/helpers";
 
 const category = new CategoryController();
 const Makescontroller = new MakeController();
@@ -43,7 +44,7 @@ const PdpController = new PdpControllerV2();
  *
  * @return {Array<Object>}
  */
-const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest}>, reply: FastifyReply) => {
+const PagesController = async (request: FastifyRequest<{ Querystring: PagesRequest }>, reply: FastifyReply) => {
     const baseController = new BaseController();
     const domain = baseController.getDomain(request);
 
@@ -56,23 +57,49 @@ const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest
     }
 
     if (uri === "") {
-        return reply.code(400).send({message:"Missing URI parameter"});
+        return reply.code(400).send({ message: "Missing URI parameter" });
     }
 
     let pageType;
     let result;
     let pages: { status?; status_code?; attributes?; page_type?};
 
-    if (source_mfe === 'brand_mfe'){
+    if (source_mfe === 'vehicle_mfe') {
+        const uriValues = uri.split('/')
+        const make = uriValues?.length > 1 && uriValues[1] ? uriValues[1] : null
+        const model = uriValues?.length > 2 && uriValues[2] ? uriValues[2] : null
+        pageType = make && model ? 'make_model' : 'make'
+
+        pages = {
+            page_type: pageType,
+            attributes: {
+                ...(make ? {
+                    make: {
+                        make_name: make,
+                        make: make?.toLowerCase(),
+                    }
+                } : {}),
+                ...(model ? {
+                    model: {
+                        model_name: model,
+                        model: model?.toLowerCase()
+                    }
+                } : {})
+            }
+        }
+    } else if (source_mfe === 'brand_mfe') {
+        const [,brand] = uri.split('/')
+        if(!brand)return reply.code(500).send("Error fetching page data, brand value not found");
+
         pageType = 'brand'
         pages = {
-            "status_code": 200,
-            "page_type": "brand",
-            "attributes": {
-                "brand": {
-                    "brand_id": "204",
-                    "brand_name": "Denso",
-                    "brand": "denso"
+            status_code: 200,
+            page_type: "brand",
+            attributes: {
+                brand: {
+                    brand_id: "204",
+                    brand_name: capitalizeFirstLetter(brand),
+                    brand
                 }
             },
         }
@@ -81,7 +108,7 @@ const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest
             pages = await _getPageTypeData(domain, uri, tid);
         } catch (error) {
             return reply.code(500).send("Error fetching page data");
-        }        
+        }
         const responseCode = pages.status_code || pages.status || 404;
 
         switch (responseCode) {
@@ -97,7 +124,7 @@ const PagesController = async (request:FastifyRequest<{Querystring: PagesRequest
             default:
         }
         pageType = _get(pages, "page_type", "");
-    
+
     }
     pageType = _get(pages, "page_type", "");
     
@@ -209,7 +236,7 @@ const _getPageTypeData = async (domain, uri, tid) => {
 };
 
 const _getSelectedAttributes = async (attributes, queryParams) => {
-    const selectedAttributes: { make?; model?; brand?; year?; sku? } = {};
+    const selectedAttributes: { make?; model?; brand?; year?; sku?} = {};
     const vehicleParams = { ...{}, ...queryParams.vehicle };
 
     if ("make" in attributes || "make" in vehicleParams) {
@@ -258,10 +285,10 @@ const _addCanonicalUri = async (result, query, tid) => {
 
     return (
         canonicalUri === undefined &&
-    (!isPdp ||
-      (isPdp &&
-        (vehicle !== undefined || uri.split("/").length < 5) &&
-        tid === undefined))
+        (!isPdp ||
+            (isPdp &&
+                (vehicle !== undefined || uri.split("/").length < 5) &&
+                tid === undefined))
     );
 };
 

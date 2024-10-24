@@ -2,8 +2,6 @@ import queryString from 'qs';
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
 import Vehicle from '../../utils/shared/Vehicle';
-import Widgets from '../../utils/shared/StrapiWidget';
-import WidgetsConfig from '../../utils/shared/configs/services/widgets'
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -25,7 +23,6 @@ import Logger from '../../utils/shared/core/Logger';
 import topModels from '../../utils/shared/configs/static/top/makemodel.json';
 import _ from 'lodash'
 export default class YearMakeModelPartController extends BaseController {
-    widgets: Widgets;
     vehicles: Vehicle;
     blogs: Blogs;
     breadCrumb: Breadcrumb;
@@ -44,7 +41,6 @@ export default class YearMakeModelPartController extends BaseController {
     /** @inheritdoc */
     constructor() {
         super();
-        this.widgets = new Widgets();
         this.vehicles = new Vehicle();
         this.blogs = new Blogs();
         this.breadCrumb = new Breadcrumb();
@@ -84,10 +80,9 @@ export default class YearMakeModelPartController extends BaseController {
             query,
             page,
             blog,
+            request
         ))
             .then(([
-                widgets,
-                years,
                 breadcrumbs,
                 products,
                 realtimePrice,
@@ -141,8 +136,6 @@ export default class YearMakeModelPartController extends BaseController {
                     meta: { ...meta, title: contents['metaTitle'] || meta['title'] || '' },
                     products,
                     relatedParts,
-                    widgets,
-                    years,
                     videos,
                     headings: {
                         summary: this.headings.products(page.attributes),
@@ -182,7 +175,9 @@ export default class YearMakeModelPartController extends BaseController {
 
         if (minYear || minProduct || result.products.allUniversal || !(PrunedMakes.includes(make))) {
             result['canonicalUri'] = '';
-            result.meta.tags.push(this.meta.noIndexNoFollow());
+            if (result?.meta?.tags) {
+                result.meta.tags.push(this.meta.noIndexNoFollow());
+            }
         }
 
         return result;
@@ -198,13 +193,11 @@ export default class YearMakeModelPartController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, query, page, blog) {
+    _aggregatedCall(domain, query, page, blog, request) {
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
-        const vehicles = this.vehicles.setDomain(domain);
         const pageAttributes = { ...{}, ...attributes };
-        const widgets = this.widgets.setDomain(domain);
         const breadCrumb = this.breadCrumb.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
         const meta = this.meta.setDomain(domain);
@@ -238,7 +231,13 @@ export default class YearMakeModelPartController extends BaseController {
         paramQuery.filters = { universal: false, ...paramQuery.filters };
         const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
         unbxdParams.seo = true;
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        const additionalFilters = {
+            make: attributes.make.make_name,
+            model: pageAttributes.model.model_name,
+            year: pageAttributes.year.year,
+        }
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', additionalFilters })
+
         let pids = [];
 
         const featuredBrandsPromise = productSearchPromise
@@ -297,7 +296,6 @@ export default class YearMakeModelPartController extends BaseController {
         const partKey = this._get(pageAttributes, 'part.part') || '';
         const yearKey = this._get(pageAttributes, 'year.year') || '';
 
-        const yearPromise = vehicles.elsPageYears();
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
         const blogPosts = blog
             ? this.blogs.getPostViaTags({
@@ -347,8 +345,6 @@ export default class YearMakeModelPartController extends BaseController {
             }) : undefined;
 
         return [
-            widgets.getByPage(WidgetsConfig.SEO_YMMP),
-            yearPromise.catch(compositeErrorHandler),
             breadCrumb.getByPage(
                 BreadcrumbConfig.YEAR_MAKE_MODEL_PART, params,
             ).catch(compositeErrorHandler),

@@ -26,7 +26,6 @@ import MetasConfig from "../../utils/shared/configs/services/metas";
 import WidgetsConfig from "../../utils/shared/configs/services/widgets";
 import CustomerQuestions from "../../utils/shared/CustomerQuestions";
 import Blogs from "../../utils/shared/Blog";
-import { getUserParameters } from "../../utils/helpers";
 
 interface ParsedURI {
     year?: number;
@@ -299,13 +298,11 @@ export default class VehiclesController extends BaseController {
             ).then(
                 ([
                     metas,
-                    widgets,
                     seo,
                     breadcrumb,
                     categoryPart,
                     videos,
                     blogs,
-                    years,
                     products,
                     submodels,
                     vehicleSpecifications,
@@ -315,12 +312,10 @@ export default class VehiclesController extends BaseController {
                         articles: seo.articles,
                         summary: seo.summary,
                         meta: metas,
-                        widgets,
                         vehicle: vehicleNode,
                         categoryPart,
                         videos,
                         blogs,
-                        years,
                         breadcrumb,
                         pageType: constant.PAGETYPE.vlp,
                         products,
@@ -536,7 +531,6 @@ export default class VehiclesController extends BaseController {
     }
 
     _products(request, vehicle): Promise<object | object[]> {
-        const userParameters = getUserParameters(request);
         const domain = this.getDomain(request);
         const products = this.products.setDomain(domain);
         const paramQuery = _.clone(request.query);
@@ -556,7 +550,6 @@ export default class VehiclesController extends BaseController {
             query: request.query,
             filterValue: make,
             unbxdParams,
-            userParameters,
             request,
             filterName: "make",
             vehiclePageFilters,
@@ -603,7 +596,6 @@ export default class VehiclesController extends BaseController {
         const blog = _.get(request, "query.blog", "1") === "1";
         const domain = this.getDomain(request);
         const metas = this.metas.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const seo = this.seo.setDomain(domain);
         const vehicles = this.vehicles.setDomain(domain);
         const questions = this.questions.setDomain(domain);
@@ -651,13 +643,11 @@ export default class VehiclesController extends BaseController {
             metas
                 .getByPage(MetasConfig.YEAR_MAKE_MODEL, vehicleNode)
                 .catch(compositeErrorHandler),
-            widgets.getByPage(WidgetsConfig.SEO_YMM),
             seo.getStaticDocumentContent(path).catch(compositeErrorHandler),
             this._breadcrumb(domain, vehicleNode).catch(compositeErrorHandler),
             this._categoryPart(domain, vehicleNode).catch(compositeErrorHandler),
             this.videos.getCommon().catch(compositeErrorHandler),
             this._blogs(request, vehicleNode).catch(compositeErrorHandler),
-            vehicles.elsYears().catch(compositeErrorHandler),
             productLists,
             vehicles
                 .getElasticSubmodels(subModelsParams)

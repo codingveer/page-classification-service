@@ -25,11 +25,11 @@ import { encode, decode } from '../shared/core/helpers'
 import { constructorInstance } from '../helpers/constructorInstance';
 import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
+import { getUserParameters } from '../helpers';
 
 export interface ProductsInterface extends ApiService {
-
-    productDiscoverySearch(request: FastifyRequest): Promise<Product>;
-    getLowestPrice(products: ItemResponse[]): number;
+    productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
+    getLowestPrice(products: ItemResponse[], key: string): number;
     getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
 }
 
@@ -73,14 +73,15 @@ export default class Products extends ApiService implements ProductsInterface {
         });
     }
 
-    CIOBrowseSearch({query, filterValue, unbxdParams, userParameters, request, filterName, vehiclePageFilters=null}) {
+    CIOBrowseSearch({query, filterValue, unbxdParams, request, filterName, vehiclePageFilters=null, additionalFilters = {}}) {
         return new Promise((resolve, reject) => {
-            const {itemperpage: resultsPerPage, sort, currentpage} = unbxdParams
+            const userParameters = getUserParameters(request)
+            const { itemperpage: resultsPerPage, sort, currentpage } = unbxdParams
             const fitmentFilter = query.vehicle ? createFitmentFilter(query.vehicle) : {};
             const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
             let filters
             if(vehiclePageFilters) filters = vehiclePageFilters
-            else filters =  { ...refinements, ...fitmentFilter }
+            else filters =  { ...refinements, ...fitmentFilter, ...additionalFilters }
             const { sortBy, sortOrder } = getSortingDetails(sort);
 
             const force_index = query?.force_index
@@ -88,12 +89,23 @@ export default class Products extends ApiService implements ProductsInterface {
             constructorIO.browse.getBrowseResults(filterName, filterValue, {
                 resultsPerPage,
                 filters,
-                page:currentpage,
+                page: currentpage,
                 sortBy,
                 sortOrder
             },
             userParameters
             ).then(response => {
+                const filters = response?.request?.filters;
+                if (filters?.year && filters?.make && filters?.model) {
+                    request.query.vehicle = {
+                        year: filters.year[0],
+                        make: filters.make[0],
+                        model: filters.model[0],
+                        ...(filters?.submodel && { submodel: filters.submodel[0] }),
+                        ...(filters?.cylinders && { cylinders: filters.cylinders[0] }),
+                        ...(filters?.liter && { liter: filters.liter[0] }),
+                    }
+                }
                 return resolve(getFinalSearchResponse(request, response as SearchResponse, filterValue))
             }).catch(error => reject(error));
         });
@@ -225,7 +237,7 @@ export default class Products extends ApiService implements ProductsInterface {
    */
     _elsSearchRequest(queryParams, opt: { timeout?} = {}) {
         return new Promise((resolve, reject) => {
-            const url = `https://api-cp-uat4.carparts-stag.io${urls.ELS_ESEARCH}`;
+            const url = `${process.env.SECURE_URL_GATEWAY}${urls.ELS_ESEARCH}`;
             const query = this._getElsSearchQuery(queryParams);
             const options = {
                 headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
