@@ -98,7 +98,7 @@ export default class Category extends ApiService {
         }, { encode: true });
     }
 
-    getCIOCategories(request) {
-        return browsGroupsHandler(request)
+    getCIOCategories(request, vehicleNode) {
+        return browsGroupsHandler(request, vehicleNode)
     }
 }

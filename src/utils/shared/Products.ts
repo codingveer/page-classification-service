@@ -73,13 +73,15 @@ export default class Products extends ApiService implements ProductsInterface {
         });
     }
 
-    CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, additionalFilters = {} }) {
+    CIOBrowseSearch({query, filterValue, unbxdParams, request, filterName, vehiclePageFilters=null, additionalFilters = {}}) {
         return new Promise((resolve, reject) => {
             const userParameters = getUserParameters(request)
             const { itemperpage: resultsPerPage, sort, currentpage } = unbxdParams
             const fitmentFilter = query.vehicle ? createFitmentFilter(query.vehicle) : {};
             const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
-            const filters = { ...refinements, ...fitmentFilter, ...additionalFilters }
+            let filters
+            if(vehiclePageFilters) filters = vehiclePageFilters
+            else filters =  { ...refinements, ...fitmentFilter, ...additionalFilters }
             const { sortBy, sortOrder } = getSortingDetails(sort);
 
             const force_index = query?.force_index

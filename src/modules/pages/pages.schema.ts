@@ -130,6 +130,7 @@ const PagesSchema = {
                         widgets: { type: 'array' },
                         categories: { type: 'array' },
                         categoryParts: { type: 'array' },
+                        categoryPart: { type: 'array' },
                         structuredData: { type: 'array' },
                         reviews: { type: 'array' },
                         blogs: { type: 'array' },
