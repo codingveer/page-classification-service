@@ -434,7 +434,7 @@ const createNLPFitmentFilter = (fitments) => {
             if (fitmentDetails[4] !== '*') {
                 const engine = replaceSpaceByDoubleUnderscore(fitmentDetails[4]);
                 cylinders = engine.split('__Cyl__')[0];
-                liter = engine.split('__Cyl__')[1].slice(0, -1);
+                liter = engine.split('__Cyl__')[1]?.slice(0, -1);
             }
             fitmentFilter = {
                 year: fitmentDetails[0],
