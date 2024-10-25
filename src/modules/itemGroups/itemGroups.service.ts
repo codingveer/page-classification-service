@@ -4,13 +4,16 @@ import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { getUserParameters } from "../../utils/helpers";
 import { createFitmentFilter } from "../search/search.helpers";
+import { VehicleFilter } from "../recommendation/recommendation.type";
 
-const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>) => {
+const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>, vehicleNode?: VehicleFilter) => {
     const userParameters = getUserParameters(req)
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
-    const fitmentFilter = req?.query?.vehicle ? createFitmentFilter(req.query.vehicle) : {}
-    if (!req.query.vehicle) {
+    const vehicle = req?.query?.vehicle ?? vehicleNode;
+    const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {}
+
+    if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
                 group_id: req.query.topLevel,
