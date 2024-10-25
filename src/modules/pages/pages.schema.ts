@@ -58,7 +58,7 @@ const PagesSchema = {
                             }
                         },
 
-                        brandWidgets: { type: 'array' },
+                        brandWidgets: { oneOf: [{ type: 'null' }, {}] },
                         summary: {
                             type: 'object',
                             properties: {
