@@ -126,7 +126,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
         pageType = _get(pages, "page_type", "");
 
     }
-    pageType = _get(pages, "page_type", "");
     
     let transaction = pageType;
 
