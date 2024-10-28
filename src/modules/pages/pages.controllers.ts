@@ -19,7 +19,6 @@ import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
-import { capitalizeFirstLetter } from "../../utils/helpers";
 
 const category = new CategoryController();
 const Makescontroller = new MakeController();
@@ -87,23 +86,26 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                 } : {})
             }
         }
-    } else if (source_mfe === 'brand_mfe') {
-        const [,brand] = uri.split('/')
-        if(!brand)return reply.code(500).send("Error fetching page data, brand value not found");
+    }
+    //TODO: Find a better way to handle for certain brands like K&N
+    // else if (source_mfe === 'brand_mfe') {
+    //     const [,brand] = uri.split('/')
+    //     if(!brand)return reply.code(500).send("Error fetching page data, brand value not found");
 
-        pageType = 'brand'
-        pages = {
-            status_code: 200,
-            page_type: "brand",
-            attributes: {
-                brand: {
-                    brand_id: "204",
-                    brand_name: capitalizeFirstLetter(brand),
-                    brand
-                }
-            },
-        }
-    } else {
+    //     pageType = 'brand'
+    //     pages = {
+    //         status_code: 200,
+    //         page_type: "brand",
+    //         attributes: {
+    //             brand: {
+    //                 brand_id: "204",
+    //                 brand_name: capitalizeFirstLetter(brand),
+    //                 brand
+    //             }
+    //         },
+    //     }
+    // } 
+    else {
         try {
             pages = await _getPageTypeData(domain, uri, tid);
         } catch (error) {
@@ -126,7 +128,7 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
         pageType = _get(pages, "page_type", "");
 
     }
-    
+
     let transaction = pageType;
 
     try {
