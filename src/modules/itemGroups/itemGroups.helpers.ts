@@ -13,14 +13,14 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
             if (vehicle) {
                 res.children?.forEach(category => {
                     category.children?.forEach(subcategory => {
-                        if (subcategory.display_name == secondLevel) {
+                        if (subcategory.display_name == secondLevel && subcategory?.group_id?.includes(topLevel)) {
                             partcategories = getData(subcategory, partcategories)
                         }
                     })
                 });
             } else {
                 res.children?.forEach(category => {
-                    if (category.display_name == secondLevel) {
+                    if (category.display_name == secondLevel && category?.group_id?.includes(topLevel)) {
                         partcategories = getData(category, partcategories)
                     }
                 });
