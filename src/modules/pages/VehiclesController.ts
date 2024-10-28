@@ -2,7 +2,7 @@ import queryString from "qs";
 import _ from "lodash";
 import Promise from "bluebird";
 import Breadcrumbs from "../../utils/shared/configs/services/breadcrumbs";
-import constant from "../../utils/shared/configs/services/constant.js";
+import constant from "../../utils/shared/configs/services/constant";
 import Category from "../../utils/shared/Category";
 import Widgets from "../../utils/shared/StrapiWidget";
 import operationKeys from "../../utils/shared/configs/services/operation-keys";
@@ -314,7 +314,7 @@ export default class VehiclesController extends BaseController {
                         summary: seo.summary,
                         meta: metas,
                         vehicle: vehicleNode,
-                        categoryPart:categoryPart.navigationCategories,
+                        categoryPart: categoryPart.navigationCategories,
                         videos,
                         blogs,
                         breadcrumb,
@@ -348,10 +348,10 @@ export default class VehiclesController extends BaseController {
 
             if (
                 result &&
-        result.categoryPart &&
-        result.categoryPart.error &&
-        result.categoryPart.error.code &&
-        result.categoryPart.error.code === 400
+                result.categoryPart &&
+                result.categoryPart.error &&
+                result.categoryPart.error.code &&
+                result.categoryPart.error.code === 400
             ) {
                 throw new Error("Invalid YMM");
             }
@@ -382,10 +382,10 @@ export default class VehiclesController extends BaseController {
 
         if (
             ymmseResult &&
-      ymmseResult.categoryPart &&
-      ymmseResult.categoryPart.error &&
-      ymmseResult.categoryPart.error.code &&
-      ymmseResult.categoryPart.error.code === 400
+            ymmseResult.categoryPart &&
+            ymmseResult.categoryPart.error &&
+            ymmseResult.categoryPart.error.code &&
+            ymmseResult.categoryPart.error.code === 400
         ) {
             throw new Error("Invalid YMM");
         }
@@ -459,7 +459,7 @@ export default class VehiclesController extends BaseController {
 
         _.each(uriArr, (item, index) => {
             const segment =
-        index === 3 && item.length < 4 ? _.upperCase(item) : _.upperFirst(item);
+                index === 3 && item.length < 4 ? _.upperCase(item) : _.upperFirst(item);
             urlSegments.push(segment);
         });
 
@@ -632,7 +632,7 @@ export default class VehiclesController extends BaseController {
                 const { productIds } = productList;
                 if (
                     !productList ||
-            (Array.isArray(productIds) && productIds.length < 1)
+                    (Array.isArray(productIds) && productIds.length < 1)
                 ) {
                     return null;
                 }

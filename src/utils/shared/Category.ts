@@ -7,6 +7,7 @@ import operationKeys from './configs/services/operation-keys';
 import CategoryTransformer from './transformers/CategoryTransformer';
 import Seo from './Seo';
 import browsGroupsHandler from '../../modules/itemGroups/itemGroups.service';
+import { VehicleFilter } from '../../modules/recommendation/recommendation.type';
 
 export default class Category extends ApiService {
     transformer: CategoryTransformer;
@@ -98,7 +99,7 @@ export default class Category extends ApiService {
         }, { encode: true });
     }
 
-    getCIOCategories(request, vehicleNode) {
+    getCIOCategories(request, vehicleNode?: VehicleFilter) {
         return browsGroupsHandler(request, vehicleNode)
     }
 }
