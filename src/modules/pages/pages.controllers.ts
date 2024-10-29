@@ -203,7 +203,7 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
         }
 
         if (isNewrelicEnabled() && transaction) {
-            nr.setTransactionName(`/v1/pages/${transaction}`);
+            nr.setTransactionName(`/v2/pages/${transaction}`);
         }
 
         result["selectedAttributes"] = await _getSelectedAttributes(

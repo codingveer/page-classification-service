@@ -165,13 +165,13 @@ export default class MakeModelController extends BaseController {
         result['attributes'] = this._get(page, 'attributes');
 
         // remove canonical and add meta robot if products are less than 3
-        if (this._get(result, 'products.resultCount', 0) < 3 || result.products.allUniversal) {
+        if (result?.meta?.tags && (this._get(result, 'products.resultCount', 0) < 3 || result.products.allUniversal)) {
             result.shopByYears.length = 0;
             result['canonicalUri'] = '';
             result.meta.tags.push(this.meta.noIndexNoFollow());
         }
 
-        if (!(PrunedMakes.includes(make))) {
+        if (result?.meta?.tags && !(PrunedMakes.includes(make))) {
             result['canonicalUri'] = '';
             result.meta.tags.push(this.meta.noIndexNoFollow());
         }

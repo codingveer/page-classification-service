@@ -16,7 +16,7 @@ import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
 import Widgets from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
-import { convertToUNBXDFormat} from '../../utils/shared/core/helpers';
+import { convertToUNBXDFormat } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
 import ArticleTransformer from '../../utils/shared/transformers/ArticleTransformer';
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
@@ -38,7 +38,7 @@ export default class MakeController extends BaseController {
     articleTransformer: ArticleTransformer;
     questions: CustomerQuestions;
     seoTransformer: SeoTransformer;
-  
+
     /** @inheritdoc */
     constructor() {
         super();
@@ -77,10 +77,10 @@ export default class MakeController extends BaseController {
         const makeModels = topModels.filter(model => model.make.toLowerCase() === make.toLowerCase()) || [];
         const featuredModels = topModels.filter(model => model.make.toLowerCase() === make.toLowerCase());
         let featuredModelsData = this.seoTransformer._getFeaturedModels('make', featuredModels);
-        featuredModelsData =featuredModelsData.sort((a, b) => {
+        featuredModelsData = featuredModelsData.sort((a, b) => {
             const titleA = a.title.toLowerCase();
             const titleB = b.title.toLowerCase();
-      
+
             if (titleA < titleB) return -1;
             if (titleA > titleB) return 1;
             return 0;
@@ -145,11 +145,11 @@ export default class MakeController extends BaseController {
             });
         });
 
-        if (!(PrunedMakes.includes(make))) {
-            result['canonicalUri']= '';
+        if (result?.meta?.tags && !(PrunedMakes.includes(make))) {
+            result['canonicalUri'] = '';
             result.meta.tags.push(this.meta.noIndexNoFollow());
         }
-        result['attributes']= this._get(page, 'attributes');
+        result['attributes'] = this._get(page, 'attributes');
 
         return result;
     }
@@ -195,7 +195,7 @@ export default class MakeController extends BaseController {
         const productSearchPromise = products.elsSearch(unbxdParams);
 
         const reviewPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
 
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
@@ -228,7 +228,7 @@ export default class MakeController extends BaseController {
             .catch(compositeErrorHandler);
 
         const customerQuestions = blog ? productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
                     return null;
@@ -261,7 +261,7 @@ export default class MakeController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -269,7 +269,7 @@ export default class MakeController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

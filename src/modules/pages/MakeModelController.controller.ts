@@ -39,7 +39,7 @@ export default class MakeModelController extends BaseController {
     content: Content;
     articleTransformer: ArticleTransformer;
     widgets: Widgets;
-  
+
     /** @inheritdoc */
     constructor() {
         super();
@@ -96,22 +96,22 @@ export default class MakeModelController extends BaseController {
                 questions,
                 popularProducts,
             ]) => {
-  
+
                 const fetchedTopParts = relatedData.topParts;
 
 
                 if (products && products.items && realtimePrice) {
-                    products.items.forEach( (product, idx) => {
+                    products.items.forEach((product, idx) => {
                         const id = this._get(product, 'id');
                         const pricing = this._get(product, 'pricing');
                         const newPricing = this._get(realtimePrice, id, {});
                         const updatedPricing = getUpdatedPricing(pricing, newPricing);
 
-                        products.items[idx].pricing= updatedPricing;
+                        products.items[idx].pricing = updatedPricing;
                     });
 
                     const updatedLowestPrice = this.products.getLowestPrice(this._get(products, 'items'));
-                    products['lowestPrice']= updatedLowestPrice;
+                    products['lowestPrice'] = updatedLowestPrice;
                 }
 
                 return Promise.resolve({
@@ -157,8 +157,8 @@ export default class MakeModelController extends BaseController {
         delete result.ratings;
         result["structuredData"] = structuredData;
 
-        if (!(PrunedMakes.includes(make))) {
-            result['canonicalUri']= '';
+        if (result?.meta?.tags && !(PrunedMakes.includes(make))) {
+            result['canonicalUri'] = '';
             result.meta.tags.push(this.meta.noIndexNoFollow());
         }
         result['attributes'] = this._get(page, 'attributes');
@@ -213,7 +213,7 @@ export default class MakeModelController extends BaseController {
         const questions = this.questions.setDomain(domain);
 
         const rtpiPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => products.getUpdatedPrices(productList.productIds, domain))
+            .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))
             .catch((error) => {
                 Logger.error(error);
 
@@ -221,8 +221,8 @@ export default class MakeModelController extends BaseController {
             });
 
         const ratingPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
-                if (!( 'productIds' in productList)) {
+            .then((productList: { productIds: [] }) => {
+                if (!('productIds' in productList)) {
                     return null;
                 }
 
@@ -232,7 +232,7 @@ export default class MakeModelController extends BaseController {
             });
 
         const reviewPromise = productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
 
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
@@ -272,7 +272,7 @@ export default class MakeModelController extends BaseController {
             .catch(error => content._emptyArticle(contentParams, error));
 
         const customerQuestions = blog ? productSearchPromise
-            .then((productList:{productIds:[]}) => {
+            .then((productList: { productIds: [] }) => {
                 const { productIds } = productList;
                 if (!productList || (Array.isArray(productIds) && productIds.length < 1)) {
                     return null;
@@ -310,7 +310,7 @@ export default class MakeModelController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -318,7 +318,7 @@ export default class MakeModelController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }
