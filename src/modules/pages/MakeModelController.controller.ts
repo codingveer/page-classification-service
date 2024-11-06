@@ -3,7 +3,6 @@ import BaseController from '../../utils/shared/BaseController';
 import Seo from '../../utils/shared/configs/services/Seo';
 import Vehicle from '../../utils/shared/Vehicle';
 import Widgets from '../../utils/shared/StrapiWidget';
-import WidgetConfig from '../../utils/shared/configs/services/widgets';
 import Blogs from '../../utils/shared/Blog';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
@@ -77,10 +76,8 @@ export default class MakeModelController extends BaseController {
         const model = this._get(page, 'attributes.model.model_name', '');
         const makeModels = topModels.filter(model => model.make === make) || [];
 
-        const result = await Promise.all(this._aggregatedCall(domain, query, page, blog))
+        const result = await Promise.all(this._aggregatedCall(domain, query, page, blog, request))
             .then(([
-                widgets,
-                years,
                 relatedData,
                 breadcrumbs,
                 products,
@@ -133,8 +130,6 @@ export default class MakeModelController extends BaseController {
                     meta: { ...meta, title: contents.metaTitle || meta.title || '' },
                     products,
                     topParts: fetchedTopParts,
-                    widgets,
-                    years,
                     videos,
                     ratings,
                     reviews: this.customerReview.postFormatter(reviews, vehicle),
@@ -176,13 +171,12 @@ export default class MakeModelController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, query, page, blog) {
+    _aggregatedCall(domain, query, page, blog, request) {
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
         const breadCrumb = this.breadCrumb.setDomain(domain);
         const vehicles = this.vehicles.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const meta = this.meta.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
         const products = this.products.setDomain(domain);
@@ -209,7 +203,7 @@ export default class MakeModelController extends BaseController {
         paramQuery.filters = { universal: false, ...paramQuery.filters };
         const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
         unbxdParams.seo = true;
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: pageAttributes.make.make_name, unbxdParams, request, filterName: 'make' })
         const questions = this.questions.setDomain(domain);
 
         const rtpiPromise = productSearchPromise
@@ -244,7 +238,6 @@ export default class MakeModelController extends BaseController {
 
         const makeKey = this._get(attributes, 'make.make') || '';
         const modelKey = this._get(attributes, 'model.model') || '';
-        const yearsPromise = vehicles.elsPageYears();
 
         const relatedDataParams = {
             make: encodeURIComponent(attributes.make.make_name),
@@ -286,8 +279,6 @@ export default class MakeModelController extends BaseController {
                 pageType)).catch(compositeErrorHandler) : undefined;
 
         return [
-            widgets.getByPage(WidgetConfig.SEO_MAKE_MODEL),
-            yearsPromise.catch(compositeErrorHandler),
             relatedDataPromise,
             breadCrumb.getByPage(BreadcrumbConfig.MAKE_MODEL, params).catch(compositeErrorHandler),
             productSearchPromise.catch(compositeErrorHandler),

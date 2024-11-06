@@ -14,7 +14,6 @@ import CustomerReview from '../../utils/shared/CustomerReview';
 import Content from '../../utils/shared/Content';
 import BreadcrumbConfig from '../../utils/shared/configs/services/breadcrumbs';
 import Metas from '../../utils/shared/configs/services/metas';
-import Widgets from '../../utils/shared/configs/services/widgets';
 import VideosConfig from '../../utils/shared/configs/services/videos';
 import { convertToUNBXDFormat } from '../../utils/shared/core/helpers';
 import { makes as PrunedMakes } from '../../utils/shared/configs/pruned';
@@ -94,10 +93,9 @@ export default class MakeController extends BaseController {
             page,
             request.query,
             blog,
+            request
         )).then(([
-            years,
             relatedData,
-            widgets,
             breadcrumbs,
             products,
             meta,
@@ -133,8 +131,6 @@ export default class MakeController extends BaseController {
                 topParts: fetchedTopParts,
                 shopByModels: this.seo.transformShopByModels(fetchedShopByModels, featuredModelsData),
                 videos,
-                widgets,
-                years,
                 structuredData: this.structuredData.setDomain(domain).generate({
                     BreadcrumbList: breadcrumbs,
                 }),
@@ -164,12 +160,10 @@ export default class MakeController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, page, query, blog) {
+    _aggregatedCall(domain, page, query, blog, request) {
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
-        const vehicles = this.vehicles.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
         const breadCrumb = this.breadCrumb.setDomain(domain);
         const meta = this.meta.setDomain(domain);
         const seo = this.seo.setDomain(domain);
@@ -192,7 +186,7 @@ export default class MakeController extends BaseController {
         unbxdParams.seo = true;
 
         const questions = this.questions.setDomain(domain);
-        const productSearchPromise = products.elsSearch(unbxdParams);
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: pageAttributes.make.make_name, unbxdParams, request, filterName: 'make' })
 
         const reviewPromise = productSearchPromise
             .then((productList: { productIds: [] }) => {
@@ -206,7 +200,6 @@ export default class MakeController extends BaseController {
             });
 
         const makeKey = this._get(attributes, 'make.make') || '';
-        const yearsPromise = vehicles.elsPageYears();
 
         const popularProducts = blog ? productSearchPromise
             .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
@@ -238,9 +231,7 @@ export default class MakeController extends BaseController {
             }) : undefined;
 
         return [
-            yearsPromise.catch(compositeErrorHandler),
             relatedDataPromise,
-            widgets.getByPage(Widgets.SEO_MAKE),
             breadCrumb.getByPage(
                 BreadcrumbConfig.MAKE, requestDataAttribute,
             ).catch(compositeErrorHandler),

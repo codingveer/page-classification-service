@@ -366,15 +366,13 @@ export default class VehiclesController extends BaseController {
 
         const ymmseResult = await Promise.all(
             this._aggregatedVehicleInfo(request, vehicleNode, vehicleData)
-        ).then(([metas, widgets, breadcrumb, categoryPart, videos, blogs, years]) =>
+        ).then(([metas, breadcrumb, categoryPart, videos, blogs]) =>
             Promise.resolve({
                 meta: metas,
-                widgets,
                 vehicle: vehicleNode,
-                categoryPart,
+                categoryPart: categoryPart.navigationCategories,
                 videos,
                 blogs,
-                years,
                 breadcrumb,
                 pageType: constant.PAGETYPE.vlp,
             })
@@ -570,19 +568,15 @@ export default class VehiclesController extends BaseController {
     _aggregatedVehicleInfo(request, vehicleNode, vehicleData) {
         const domain = this.getDomain(request);
         const metas = this.metas.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
-        const vehicles = this.vehicles.setDomain(domain);
 
         return [
             metas
                 .getByPage(MetasConfig.VEHICLE_LANDING_PAGE, vehicleNode)
                 .catch(compositeErrorHandler),
-            widgets.getByPage(WidgetsConfig.VEHICLE_LANDING_PAGE),
             this._breadcrumb(domain, vehicleData).catch(compositeErrorHandler),
-            this._categoryPart(domain, vehicleData).catch(compositeErrorHandler),
+            this.category.setDomain(domain).getCIOCategories(request, vehicleNode).catch(compositeErrorHandler),
             this.videos.getCommon().catch(compositeErrorHandler),
             this._blogs(request, vehicleData).catch(compositeErrorHandler),
-            vehicles.elsYears().catch(compositeErrorHandler),
         ];
     }
 
