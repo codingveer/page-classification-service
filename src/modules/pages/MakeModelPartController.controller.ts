@@ -235,8 +235,8 @@ export default class MakeModelController extends BaseController {
         const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
         unbxdParams.seo = true;
         const additionalFilters = {
-            make: attributes.make.make_name,
-            model: pageAttributes.model.model_name,
+            make: decodeURIComponent(attributes.make.make_name),
+            model: decodeURIComponent(pageAttributes.model.model_name),
         }
         const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', additionalFilters })
 

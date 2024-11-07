@@ -237,7 +237,7 @@ export default class BrandPartController extends BaseController {
             brand: encodeURIComponent(attributes.brand.brand_name),
             part: encodeURIComponent(attributes.part.part_name),
         };
-        const relatedDataPromise = this.seo.getRelatedData(pageType, relatedDataParams)
+        const relatedDataPromise = this.seo.setDomain(domain).getRelatedData(pageType, relatedDataParams)
             .catch(compositeErrorHandler);
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
         const blogPosts = blog
