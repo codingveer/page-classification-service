@@ -13,7 +13,7 @@ const podNameValidator = (
     reply: FastifyReply,
     done: DoneFuncWithErrOrRes
 ) => {
-    if (req?.params?.podName == null || req?.params?.podName === "") {
+    if (req?.params?.podName == null || req?.params?.podName === "" || req?.params?.podName === "null") {
         reply.code(400).send({ message: "Pod name is missing." });
     }
     done()
