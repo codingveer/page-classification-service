@@ -131,6 +131,7 @@ const PagesSchema = {
                         categories: { type: 'array' },
                         categoryParts: { type: 'array' },
                         categoryPart: { type: 'array' },
+                        breadcrumb: { type: 'array' },
                         structuredData: { type: 'array' },
                         reviews: { type: 'array' },
                         blogs: { type: 'array' },
