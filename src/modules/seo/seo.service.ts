@@ -264,20 +264,6 @@ const formStructuredResp = (
               : keys;
     }
 
-    console.log("====================================");
-    console.log(
-        JSON.stringify({
-            keys,
-            pageTypeValue,
-            pageType,
-            responseKey,
-            addImageLink,
-            skuCount,
-            pruned,
-        })
-    );
-    console.log("====================================");
-
     return _.reduce(
         keys,
         (result, key) => {
