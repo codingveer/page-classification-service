@@ -148,7 +148,6 @@ export const formatSeoRefinementsResp = (pageType, data) => {
                     pageType,
                     "shopByBrands",
                     true,
-                    [],
                     pruned
                 ),
                 shopByMakes: formStructuredResp(
@@ -157,7 +156,6 @@ export const formatSeoRefinementsResp = (pageType, data) => {
                     pageType,
                     "shopByMakes",
                     true,
-                    [],
                     pruned
                 ),
             };
@@ -214,7 +212,6 @@ export const formatSeoRefinementsResp = (pageType, data) => {
                     pageType,
                     "shopByBrands",
                     true,
-                    [],
                     pruned
                 ),
             };
@@ -252,7 +249,6 @@ const formStructuredResp = (
     pageType,
     responseKey,
     addImageLink = true,
-    skuCount = [],
     pruned = "true"
 ) => {
     if (pruned === "false") {
