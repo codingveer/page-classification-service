@@ -1,3 +1,4 @@
+import _ from "lodash"
 import { FastifyRequest } from "fastify";
 import { ISeoRequest, AllowedSeoOpTypes, ISeoDataFormat } from "./seo.type";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
@@ -7,8 +8,11 @@ import {
     GetBrowseResultsResponse,
     GetBrowseResultsResponseData
 } from "@constructor-io/constructorio-node/src/types";
-import { getUserParameters } from "../../utils/helpers";
+import { defaults, getUserParameters } from "../../utils/helpers";
+import { encodeImage, seoEncode } from "../itemGroups/itemGroups.helpers";
 
+
+const { cpVLPURL, imageUrl, jpgImageFileExtension } = defaults;
 /**
  * 
  * @param req 
@@ -116,5 +120,329 @@ const formatSeoResponse = (
         }
     }
 }
+
+const orderTypes = {
+    ascending: "asc",
+    descending: "desc",
+};
+
+export const formatSeoRefinementsResp = (pageType, data) => {
+    // sort alphabetically
+    data = _.mapValues(data, (value, key) =>
+        _.isArray(value)
+            ? _.orderBy(
+                value,
+                null,
+                key === "years" ? orderTypes.descending : orderTypes.ascending
+            )
+            : value
+    );
+
+    switch (pageType) {
+        case "part": {
+            const { part = "", brands = [], makes = [], pruned = "" } = data;
+            return {
+                shopByBrands: formStructuredResp(
+                    brands,
+                    part,
+                    pageType,
+                    "shopByBrands",
+                    true,
+                    [],
+                    pruned
+                ),
+                shopByMakes: formStructuredResp(
+                    makes,
+                    part,
+                    pageType,
+                    "shopByMakes",
+                    true,
+                    [],
+                    pruned
+                ),
+            };
+        }
+        case "make": {
+            const { model = [], part = [], make = "" } = data;
+            return {
+                shopByModels: formStructuredResp(
+                    model,
+                    make,
+                    pageType,
+                    "shopByModels",
+                    false
+                ),
+                topParts: formStructuredResp(part, make, pageType, "topParts", true),
+            };
+        }
+        case "brand": {
+            const { part = [], brand = "" } = data;
+            return {
+                shopByParts: formStructuredResp(part, brand, pageType, "shopByParts"),
+            };
+        }
+        case "make_part": {
+            const { model = [], part = "", make = "" } = data;
+            return {
+                shopByModels: formStructuredResp(
+                    model,
+                    { make, part },
+                    pageType,
+                    "shopByModels",
+                    false
+                ),
+            };
+        }
+        case "make_model": {
+            const { part = [], make = "", model = "" } = data;
+            return {
+                topParts: formStructuredResp(
+                    part,
+                    { make, model },
+                    pageType,
+                    "topParts",
+                    true
+                ),
+            };
+        }
+        case "brand_part": {
+            const { brands = [], part = "", pruned = "" } = data;
+            return {
+                shopByBrands: formStructuredResp(
+                    brands,
+                    part,
+                    pageType,
+                    "shopByBrands",
+                    true,
+                    [],
+                    pruned
+                ),
+            };
+        }
+        case "make_model_part": {
+            const { part = "", make = "", model = "", years = [] } = data;
+            return {
+                shopByYears: formStructuredResp(
+                    years,
+                    { make, model, part },
+                    pageType,
+                    "shopByYears",
+                    false
+                ),
+            };
+        }
+        case "year_make_model": {
+            const { parts = [], make = "", model = "", year = "" } = data;
+            return {
+                shopByParts: formStructuredResp(
+                    parts,
+                    { make, model, year },
+                    pageType,
+                    "shopByParts",
+                    false
+                ),
+            };
+        }
+    }
+};
+
+const formStructuredResp = (
+    keys,
+    pageTypeValue,
+    pageType,
+    responseKey,
+    addImageLink = true,
+    skuCount = [],
+    pruned = "true"
+) => {
+    if (pruned === "false") {
+        keys =
+      responseKey === "shopByMakes"
+          ? _.difference(keys, global.__DEAD_MAKES__)
+          : responseKey === "shopByBrands"
+              ? _.difference(keys, global.__DEAD_BRANDS__)
+              : keys;
+    }
+
+    console.log("====================================");
+    console.log(
+        JSON.stringify({
+            keys,
+            pageTypeValue,
+            pageType,
+            responseKey,
+            addImageLink,
+            skuCount,
+            pruned,
+        })
+    );
+    console.log("====================================");
+
+    return _.reduce(
+        keys,
+        (result, key) => {
+            const addNode =
+        (_.toLower(pageType) === "brand" && {
+            isNew: false,
+            description: "",
+        }) ||
+        {};
+
+            return [
+                ...result,
+                {
+                    image: addImageLink ? formImageLink(key) : undefined,
+                    link: `${constructSEOLink(
+                        key,
+                        pageTypeValue,
+                        pageType,
+                        responseKey
+                    )}`,
+                    text: formText(key, pageTypeValue, pageType, responseKey),
+                    pruned:
+            responseKey === "shopByMakes"
+                ? _.includes(global.__DEAD_MAKES__, key)
+                : responseKey === "shopByBrands"
+                    ? _.includes(global.__DEAD_BRANDS__, key)
+                    : undefined,
+                    ...addNode,
+                },
+            ];
+        },
+        []
+    );
+};
+
+const formText = (key, pageTypeValue, pageType, responseKey) => {
+    switch (pageType) {
+        case "part":
+            {
+                //shopByBrands ===> brand + part
+                //shopByMakes ===> make + part
+                if (responseKey === "shopByBrands" || responseKey === "shopByMakes")
+                    return `${key} ${pageTypeValue}`;
+            }
+            break;
+        case "make":
+            {
+                //shopByModels ===> make + model parts
+                //topParts ==> make + partname
+                if (responseKey === "shopByModels")
+                    return `${pageTypeValue} ${key} Parts`;
+                if (responseKey === "topParts") return `${pageTypeValue} ${key}`;
+            }
+            break;
+        case "brand":
+            //shopByParts ===> part
+            if (responseKey === "shopByParts") return `${key}`;
+            break;
+        case "make_part":
+            {
+                //shopByModels ===> make + model + part
+                const { make, part } = pageTypeValue;
+                if (responseKey === "shopByModels") return `${make} ${key} ${part}`;
+            }
+            break;
+        case "make_model":
+            {
+                const { make, model } = pageTypeValue;
+                if (responseKey === "topParts") return `${make} ${model} ${key}`;
+                if (responseKey === "yearMakeModel") return `${key}`;
+            }
+            break;
+        case "brand_part":
+            //shopByBrands ===> brand + part
+            if (responseKey === "shopByBrands") return `${key} ${pageTypeValue}`;
+            break;
+        case "make_model_part":
+            if (responseKey === "shopByYears") return `${key}`;
+            break;
+        case "year_make_model":
+            {
+                //shpByParts ===> year + make + model + part
+                const { make, model, year } = pageTypeValue;
+                if (responseKey === "shopByParts")
+                    return `${year} ${make} ${model} ${key}`;
+            }
+            break;
+    }
+};
+
+const constructSEOLink = (key, pageTypeValue, pageType, responseKey) => {
+    key = seoEncode(key);
+    if (typeof pageTypeValue !== "object") {
+        pageTypeValue = seoEncode(pageTypeValue);
+    }
+
+    switch (pageType) {
+        case "part":
+            {
+                //shopByBrands ===> /brand/part
+                //shopByMakes ===> /part/make
+                if (responseKey === "shopByBrands") return `/${key}/${pageTypeValue}`;
+                if (responseKey === "shopByMakes") return `/${pageTypeValue}/${key}`;
+            }
+            break;
+        case "make":
+            {
+                //shopByModels ===> /make/model
+                //topParts ==> /part/make
+                if (responseKey === "shopByModels") return `/${pageTypeValue}/${key}`;
+                if (responseKey === "topParts") return `/${key}/${pageTypeValue}`;
+            }
+            break;
+        case "brand":
+            //shopByParts ===> /brand/part
+            if (responseKey === "shopByParts") return `/${pageTypeValue}/${key}`;
+            break;
+        case "make_part":
+            {
+                //shopByModels ===> /part/make/model
+                const { make, part } = pageTypeValue;
+                if (responseKey === "shopByModels")
+                    return `/${seoEncode(part)}/${seoEncode(make)}/${key}`;
+            }
+            break;
+        case "make_model":
+            {
+                let { make, model } = pageTypeValue;
+                if (responseKey === "yearMakeModel") {
+                    const updatedMakeWithUnderscore = _.split(make, " ").join("_");
+                    const updatedModelWithUnderscore = _.split(model, " ").join("_");
+                    return `${cpVLPURL}${key}/${updatedMakeWithUnderscore}/${updatedModelWithUnderscore}`;
+                }
+                make = seoEncode(make);
+                model = seoEncode(model);
+                if (responseKey === "topParts") return `/${key}/${make}/${model}`;
+            }
+            break;
+        case "brand_part":
+            //shopByBrands ===> /brand/part
+            if (responseKey === "shopByBrands") return `/${key}/${pageTypeValue}`;
+            break;
+        case "make_model_part":
+            {
+                let { make, model, part } = pageTypeValue;
+                make = seoEncode(make);
+                model = seoEncode(model);
+                part = seoEncode(part);
+                if (responseKey === "shopByYears")
+                    return `/${part}/${make}/${model}/${key}`;
+            }
+            break;
+        case "year_make_model":
+            {
+                const { make, model, year } = pageTypeValue;
+                if (responseKey === "shopByParts")
+                    return `/${key}/${seoEncode(make)}/${seoEncode(model)}/${year}`;
+            }
+            break;
+    }
+};
+
+const formImageLink = (key) => {
+    const image = encodeImage(_.toLower(key));
+    return `${imageUrl}${_.toLower(image)}${jpgImageFileExtension}`;
+};
 
 export default seoHandler;

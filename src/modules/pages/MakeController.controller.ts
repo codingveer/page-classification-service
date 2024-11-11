@@ -21,6 +21,7 @@ import ArticleTransformer from '../../utils/shared/transformers/ArticleTransform
 import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import topModels from '../../utils/shared/configs/static/top/makemodel.json';
+import { formatSeoRefinementsResp } from '../seo/seo.service';
 export default class MakeController extends BaseController {
     vehicles: Vehicle;
     widgets: StrapiWidget;
@@ -93,7 +94,8 @@ export default class MakeController extends BaseController {
             page,
             request.query,
             blog,
-            request
+            request,
+            featuredModels
         )).then(([
             relatedData,
             breadcrumbs,
@@ -160,13 +162,12 @@ export default class MakeController extends BaseController {
    *
    * @return {Array}
    */
-    _aggregatedCall(domain, page, query, blog, request) {
+    _aggregatedCall(domain, page, query, blog, request, featuredModels) {
         const attributes = this._get(page, 'attributes');
         const pageType = this._get(page, 'page_type');
 
         const breadCrumb = this.breadCrumb.setDomain(domain);
         const meta = this.meta.setDomain(domain);
-        const seo = this.seo.setDomain(domain);
         const headings = this.headings.setDomain(domain);
         const products = this.products.setDomain(domain);
         const content = this.content.setDomain(domain);
@@ -186,7 +187,7 @@ export default class MakeController extends BaseController {
         unbxdParams.seo = true;
 
         const questions = this.questions.setDomain(domain);
-        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: pageAttributes.make.make_name, unbxdParams, request, filterName: 'make' })
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: pageAttributes.make.make_name, unbxdParams, request, filterName: 'make', hiddenFacets: ['model'] })
 
         const reviewPromise = productSearchPromise
             .then((productList: { productIds: [] }) => {
@@ -208,8 +209,8 @@ export default class MakeController extends BaseController {
         const relatedDataParams = {
             make: encodeURIComponent(attributes.make.make_name),
         };
-        const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
-            .catch(compositeErrorHandler);
+        // const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
+        //     .catch(compositeErrorHandler);
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
         const blogPosts = blog
             ? this.blogs.getPostViaTags({ make: makeKey }, pageType).catch(compositeErrorHandler)
@@ -230,8 +231,11 @@ export default class MakeController extends BaseController {
                 return questions.getAggregatedQuestions(productList, pageType);
             }) : undefined;
 
+        const relatedData = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({make:relatedDataParams.make,pageType:'make', availableRefinements: available, featuredModels}))
+
+
         return [
-            relatedDataPromise,
+            relatedData,
             breadCrumb.getByPage(
                 BreadcrumbConfig.MAKE, requestDataAttribute,
             ).catch(compositeErrorHandler),
@@ -262,5 +266,52 @@ export default class MakeController extends BaseController {
         }
 
         return result !== undefined ? result : defaultValue;
+    }
+
+    getCIORelatedData({
+        pageType,
+        availableRefinements,
+        make = "",
+        featuredModels,
+    }: {
+        make: string;
+        model?: string;
+        pageType: string;
+        availableRefinements: Array<{
+            facetName: string;
+            values: Array<{ text: string; numRec: number }>;
+        }>;
+        featuredModels: Array<{ model: string }>;
+    }) {
+        const partRefinement = availableRefinements.find(
+            (refinement) => refinement.facetName === "part"
+        );
+        const modelRefinement = availableRefinements.find(
+            (refinement) => refinement.facetName === "model"
+        );
+    
+        const allParts = partRefinement?.values || [];
+        const allModel = modelRefinement?.values || [];
+    
+        const partKeys = (allParts.map((part) => part.text) || []).slice(0, 48);
+        const featuredModelSet = new Set(
+            featuredModels.map((modelData) => modelData.model)
+        );
+    
+        const modelKeys = [];
+        for (const part of allModel) {
+            if (part.text && !featuredModelSet.has(part.text)) {
+                modelKeys.push(part.text);
+                if (modelKeys.length === 18) break;
+            }
+        }
+    
+        const { topParts, shopByModels } = formatSeoRefinementsResp(pageType, {
+            part: partKeys,
+            model: modelKeys,
+            make,
+        });
+    
+        return { topParts, shopByModels };
     }
 }

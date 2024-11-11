@@ -22,6 +22,7 @@ import SeoTransformer from '../../utils/shared/transformers/SeoTransformer';
 import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import Logger from '../../utils/shared/core/Logger';
 import topModels from '../../utils/shared/configs/static/top/makemodel.json';
+import { formatSeoRefinementsResp } from '../seo/seo.service';
 export default class MakeModelController extends BaseController {
     vehicles: Vehicle;
     blogs: Blogs;
@@ -78,7 +79,7 @@ export default class MakeModelController extends BaseController {
 
         const result = await Promise.all(this._aggregatedCall(domain, query, page, blog, request))
             .then(([
-                relatedData,
+                topParts,
                 breadcrumbs,
                 products,
                 realtimePrice,
@@ -88,15 +89,10 @@ export default class MakeModelController extends BaseController {
                 ratings,
                 reviews,
                 blogs,
-                shopByYears,
                 contents,
                 questions,
                 popularProducts,
             ]) => {
-
-                const fetchedTopParts = relatedData.topParts;
-
-
                 if (products && products.items && realtimePrice) {
                     products.items.forEach((product, idx) => {
                         const id = this._get(product, 'id');
@@ -129,14 +125,14 @@ export default class MakeModelController extends BaseController {
                     },
                     meta: { ...meta, title: contents.metaTitle || meta.title || '' },
                     products,
-                    topParts: fetchedTopParts,
+                    topParts,
                     videos,
                     ratings,
                     reviews: this.customerReview.postFormatter(reviews, vehicle),
                     blogs,
-                    shopByYears: this.seo.transformShopByYears(shopByYears, make, model).filter(
-                        item => parseInt(item.text) > 1984,
-                    ),
+                    // shopByYears: this.seo.transformShopByYears(shopByYears, make, model).filter(
+                    //     item => parseInt(item.text) > 1984,
+                    // ),
                     questions,
                     popularProducts,
                 });
@@ -176,11 +172,10 @@ export default class MakeModelController extends BaseController {
         const pageType = this._get(page, 'page_type');
 
         const breadCrumb = this.breadCrumb.setDomain(domain);
-        const vehicles = this.vehicles.setDomain(domain);
+        // const vehicles = this.vehicles.setDomain(domain);
         const meta = this.meta.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
         const products = this.products.setDomain(domain);
-        const seo = this.seo.setDomain(domain);
         const headings = this.headings.setDomain(domain);
         const content = this.content.setDomain(domain);
 
@@ -203,7 +198,7 @@ export default class MakeModelController extends BaseController {
         paramQuery.filters = { universal: false, ...paramQuery.filters };
         const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
         unbxdParams.seo = true;
-        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: pageAttributes.make.make_name, unbxdParams, request, filterName: 'make' })
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: params.make, unbxdParams, request, filterName: 'make', additionalFilters : {model : params.model} })
         const questions = this.questions.setDomain(domain);
 
         const rtpiPromise = productSearchPromise
@@ -244,15 +239,6 @@ export default class MakeModelController extends BaseController {
             model: encodeURIComponent(attributes.model.model_name),
         };
 
-        const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
-            .catch(compositeErrorHandler);
-
-        const shopByYears = vehicles.getElasticShopByPageType({
-            make: encodeURIComponent(attributes.make.make_name),
-            model: encodeURIComponent(attributes.model.model_name),
-        }).then(result => result)
-            .catch(compositeErrorHandler);
-
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
         const blogPosts = blog
             ? this.blogs.getPostViaTags(
@@ -278,8 +264,10 @@ export default class MakeModelController extends BaseController {
             .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
                 pageType)).catch(compositeErrorHandler) : undefined;
 
+        const topParts = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({make:relatedDataParams.make,model:relatedDataParams.model,pageType:'make_model', availableRefinements: available}))
+
         return [
-            relatedDataPromise,
+            topParts,
             breadCrumb.getByPage(BreadcrumbConfig.MAKE_MODEL, params).catch(compositeErrorHandler),
             productSearchPromise.catch(compositeErrorHandler),
             rtpiPromise.catch(compositeErrorHandler),
@@ -291,7 +279,6 @@ export default class MakeModelController extends BaseController {
             ratingPromise.catch(compositeErrorHandler),
             reviewPromise.catch(compositeErrorHandler),
             blogPosts,
-            shopByYears,
             contentPromise,
             customerQuestions,
             popularProducts,
@@ -311,5 +298,35 @@ export default class MakeModelController extends BaseController {
         }
 
         return result !== undefined ? result : defaultValue;
+    }
+
+    getCIORelatedData({
+        pageType,
+        availableRefinements,
+        make = "",
+        model = "",
+    }: {
+        make: string;
+        model?: string;
+        pageType: string;
+        availableRefinements: Array<{
+            facetName: string;
+            values: Array<{ text: string; numRec: number }>;
+        }>;
+    }) {
+        const partRefinement = availableRefinements.find(
+            (refinement) => refinement.facetName === "part"
+        );
+        const allParts = partRefinement?.values || [];
+    
+        const partKeys = (allParts.map((part) => part.text) || []).slice(0, 48);
+    
+        const { topParts } = formatSeoRefinementsResp(pageType, {
+            part: partKeys,
+            make,
+            model,
+        });
+    
+        return topParts;
     }
 }

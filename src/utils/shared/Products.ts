@@ -73,7 +73,7 @@ export default class Products extends ApiService implements ProductsInterface {
         });
     }
 
-    CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, vehiclePageFilters = null, additionalFilters = {} }) {
+    CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, vehiclePageFilters = null, additionalFilters = {}, hiddenFacets = [] }) {
         return new Promise((resolve, reject) => {
             const userParameters = getUserParameters(request)
             const { itemperpage: resultsPerPage, sort, currentpage, vehicle } = unbxdParams
@@ -94,7 +94,8 @@ export default class Products extends ApiService implements ProductsInterface {
                 filters,
                 page: currentpage,
                 sortBy,
-                sortOrder
+                sortOrder,
+                hiddenFacets
             },
             userParameters
             ).then(response => {
@@ -109,7 +110,7 @@ export default class Products extends ApiService implements ProductsInterface {
                         ...(filters?.liter && { liter: filters.liter[0] }),
                     }
                 }
-                return resolve(getFinalSearchResponse(request, response as SearchResponse, filterValue))
+                return resolve(getFinalSearchResponse(request, response as SearchResponse, filterValue, null, null, userParameters))
             }).catch(error => reject(error));
         });
     }
