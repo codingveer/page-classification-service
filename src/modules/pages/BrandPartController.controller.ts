@@ -196,7 +196,7 @@ export default class BrandPartController extends BaseController {
         const additionalFilters = {
             brand
         }
-        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', additionalFilters })
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', additionalFilters, isBrowseCall: true })
         const questions = this.questions.setDomain(domain);
 
         const rtpiPromise = productSearchPromise

@@ -64,7 +64,8 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
-    isNLPSearchCall?: boolean
+    isNLPSearchCall?: boolean,
+    isBrowseCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -96,7 +97,7 @@ const refinementMapping = (
                 })
             })
 
-            if (isSelected && req.query.refinements) {
+            if (isSelected && (req.query.refinements || isBrowseCall)) {
                 let link = currentUrl + '&isNERDisabled=true'
                 let treat = 'append'
                 let value = facetDetails.values[0].value
@@ -187,7 +188,8 @@ const getFinalSearchResponse = (
     searchKeyWord: string,
     isNLPSearchCall: boolean = false,
     isPostNullSearchNLPCall: boolean = false,
-    userParameters: object = {}
+    userParameters: object = {},
+    isBrowseCall?: boolean
 ) => {
     const redirectDetails = response?.response?.redirect
     if (redirectDetails) {
@@ -205,7 +207,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall, isBrowseCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -241,8 +243,8 @@ const getFinalSearchResponse = (
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         userParameters,
-        "x-ctr-value" : getXCtrValues(req),
-        'req.ip' : req.ip
+        "x-ctr-value": getXCtrValues(req),
+        'req.ip': req.ip
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
     }
 
