@@ -79,6 +79,7 @@ const refinementMapping = (
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
+            let selectedOptionValue = ''
             const facetDetails: { name: string, facetName: string, values: AvailableRefinement[] } = {
                 name: facet.display_name,
                 facetName: facet.name,
@@ -88,6 +89,7 @@ const refinementMapping = (
             facet.options.forEach((option) => {
                 if (option.status === 'selected') {
                     isSelected = true
+                    selectedOptionValue = option.value
                 }
                 facetDetails.values.push({
                     text: option.display_name,
@@ -100,7 +102,7 @@ const refinementMapping = (
             if (isSelected && (req.query.refinements || isBrowseCall)) {
                 let link = currentUrl + '&isNERDisabled=true'
                 let treat = 'append'
-                let value = facetDetails.values[0].value
+                let value = selectedOptionValue
 
                 if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
