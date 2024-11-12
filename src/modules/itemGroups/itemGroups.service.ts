@@ -30,7 +30,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             groups_max_depth:5
         }} -- user parameters : ${JSON.stringify(userParameters)}`);
         }
-        return subCategoryDataMapper(req, constructorData);
+
+        const categoryPart = subCategoryDataMapper(req, constructorData);
+        return {...categoryPart, userParameters}
     } else {
         const constructorData = await constructorIO.browse.getBrowseResults('group_id', '1',
             {
@@ -46,7 +48,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         if (process.env.ENABLE_CONSOLE_LOG === 'true') {
             console.log(`-- payload:{ resultsPerPage:200 fmtOptions:{groups_max_depth: 100}  -- user parameters : ${JSON.stringify(userParameters)}`);
         }
-        return subCategoryDataMapper(req, constructorData);
+
+        const categoryPart = subCategoryDataMapper(req, constructorData);
+        return {...categoryPart, userParameters}
     }
 }
 

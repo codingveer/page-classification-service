@@ -165,6 +165,7 @@ export default class CategoryController extends BaseController {
                     articles: this.headings.get('ARTICLES'),
                 },
                 reviews,
+                categoryUserParameters: categoryResult.userParameters
             }));
         }
 
