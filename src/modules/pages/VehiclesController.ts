@@ -329,6 +329,7 @@ export default class VehiclesController extends BaseController {
                         },
                         vehicleSpecifications,
                         questions,
+                        categoryUserParameters: categoryPart.userParameters
                     });
                 }
             );
@@ -375,6 +376,7 @@ export default class VehiclesController extends BaseController {
                 blogs,
                 breadcrumb,
                 pageType: constant.PAGETYPE.vlp,
+                categoryUserParameters: categoryPart.userParameters
             })
         );
 
