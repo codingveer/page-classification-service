@@ -1,9 +1,8 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { AllFilters, IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing } from "./recommendation.type"
+import { AllFilters, IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
 import Inventory from "../../utils/shared/Inventory"
-import { createFitmentFilter } from "../search/search.helpers"
 
 export const formatResponse = async (
     constructorData: RecommendationsResponse,
@@ -158,5 +157,49 @@ export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
         shipping,
         specialPrice,
     };
+};
+
+const replaceSpaceByDoubleUnderscore = (value: string) => {
+    if (!value) {
+        return '';
+    }
+
+    return value.replace(/ /g, '__');
+};
+
+const createFitmentFilter = (vehicle: VehicleFilter) => {
+    const fitmentDetails = { fitment: [] };
+
+    if (vehicle?.year && vehicle?.make && vehicle?.model) {
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}`;
+
+        const subModelFitmentValue = vehicle.submodel
+            ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}`
+            : '_*';
+
+        if (vehicle.engine) {
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue +
+                `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}`;
+        } else if (vehicle.submodel) {
+            // ymm + all submodel but some engine match case
+            const allSubModelFitment = fitmentValue + "_all_*";
+            fitmentDetails.fitment.push(allSubModelFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue + '_*';
+        } else {
+            fitmentValue = fitmentValue + '_*_*';
+        }
+
+        fitmentDetails.fitment.push(fitmentValue, 'universal');
+    }
+
+    return fitmentDetails;
 };
 
