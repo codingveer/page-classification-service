@@ -1,8 +1,9 @@
 import { RecommendationsResponse, RecommendationsResultType } from "@constructor-io/constructorio-node/src/types"
-import { AllFilters, IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing, VehicleFilter } from "./recommendation.type"
+import { AllFilters, IRecommendationRequestQS, InventoryResponse, RecommendationResponse, UpdatePriceObject, UpdatedPricing } from "./recommendation.type"
 import InvalidParameterError from "../../utils/errors/InvalidParameter"
 import Rtpi from "../../utils/shared/Rtpi"
 import Inventory from "../../utils/shared/Inventory"
+import { createFitmentFilter } from "../search/search.helpers"
 
 export const formatResponse = async (
     constructorData: RecommendationsResponse,
@@ -159,16 +160,3 @@ export const getPricingDetails = (pricingDetails: UpdatedPricing) => {
     };
 };
 
-const replaceSpaceByDoubleUnderscore = (value: string) => {
-    if (!value) {
-        return '';
-    }
-
-    return value.replace(/ /g, '__');
-};
-
-const createFitmentFilter = (vehicle: VehicleFilter) => {
-    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.engine && vehicle.engine ? `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}` : '_*'}`;
-
-    return { fitment: [fitment, 'universal'] };
-};
