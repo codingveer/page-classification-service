@@ -46,7 +46,7 @@ export default class SearchController extends BaseController {
             products,
             breadcrumbs,
         ]): Promise<Response | RedirectResponse> => {
-            const { redirect } = products;
+            const { redirect } = products ?? {};
 
             if (redirect) {
                 return Promise.resolve({
@@ -84,8 +84,17 @@ export default class SearchController extends BaseController {
             Promise<Partial<Product>>,
             Promise<object>,
         ] {
-        const { query } = request;
         const metas = this.metas.setDomain(domain);
+        const { query } = request;
+
+        if (!request.query?.q || request?.query?.q?.trim() === "") {
+            return [
+                metas.getByPage(Metas.SEARCH, query),
+                null,
+                null
+            ]
+        }
+
         const products = this.products.setDomain(domain);
         const breadcrumb = this.breadcrumb.setDomain(domain);
         const productPromise = products.productDiscoverySearch(request);
