@@ -168,7 +168,38 @@ const replaceSpaceByDoubleUnderscore = (value: string) => {
 };
 
 const createFitmentFilter = (vehicle: VehicleFilter) => {
-    const fitment = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}${vehicle.submodel ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}` : '_*'}${vehicle.engine && vehicle.engine ? `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}` : '_*'}`;
+    const fitmentDetails = { fitment: [] };
 
-    return { fitment: [fitment, 'universal'] };
+    if (vehicle?.year && vehicle?.make && vehicle?.model) {
+        let fitmentValue = `${vehicle.year}_${replaceSpaceByDoubleUnderscore(vehicle.make)}_${replaceSpaceByDoubleUnderscore(vehicle.model)}`;
+
+        const subModelFitmentValue = vehicle.submodel
+            ? `_${replaceSpaceByDoubleUnderscore(vehicle.submodel)}`
+            : '_*';
+
+        if (vehicle.engine) {
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue +
+                `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}`;
+        } else if (vehicle.submodel) {
+            // ymm + all submodel but some engine match case
+            const allSubModelFitment = fitmentValue + "_all_*";
+            fitmentDetails.fitment.push(allSubModelFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue + '_*';
+        } else {
+            fitmentValue = fitmentValue + '_*_*';
+        }
+
+        fitmentDetails.fitment.push(fitmentValue, 'universal');
+    }
+
+    return fitmentDetails;
 };
+
