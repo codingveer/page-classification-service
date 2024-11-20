@@ -24,7 +24,7 @@ export default class Breadcrumb extends ApiService {
    *
    * @returns {Object<Promise>}
    */
-    getByPage(page: string, params: object) {
+    getByPage(page: string, params?: object) {
         const fn = (): Promise<Result[] | undefined[]> | Promise<object> => new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.BREAD_CRUMBS}${page}`;
             const body = { site: this.getDomain(), data: params };

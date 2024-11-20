@@ -13,31 +13,32 @@ interface Opts {
 export default class ApiService {
     domain: string | null;
     http: AxiosInstance;
-    baseUrl: string;
+
     securedUrl: string;
     headers: object;
     elasticUrl: string;
     isBot: boolean
+    baseUrl: string;
+    categoryApiUrl: string;
 
     /**
    * Create ApiService instance.
    */
     constructor() {
         const {
-            UNSECURE_URL_GATEWAY,
             SECURE_URL_GATEWAY,
             API_GATEWAY_KEY,
-            ELASTIC_GATEWAY,
-            IS_BOT,
+            IS_BOT
         } = process.env;
 
         this.domain = null;
         this.http = this._getClient();
-        this.baseUrl = `${UNSECURE_URL_GATEWAY}`;
+        this.baseUrl = `${SECURE_URL_GATEWAY}`;
         this.securedUrl = `${SECURE_URL_GATEWAY}`;
         this.headers = { apiKey: API_GATEWAY_KEY };
-        this.elasticUrl = `${ELASTIC_GATEWAY}`;
+        this.elasticUrl = `${SECURE_URL_GATEWAY}`;
         this.isBot = IS_BOT === '1';
+        this.categoryApiUrl = `${SECURE_URL_GATEWAY}`;
     }
 
 
@@ -56,7 +57,6 @@ export default class ApiService {
    */
     getDomain(operation?: string) {
         const { domain } = this;
-
         if (!domain) {
             throw new Error(
                 '"domain" needs to be set to execute this service.',
@@ -83,7 +83,7 @@ export default class ApiService {
    *
    * @returns {axios}
    */
-    _getClient(timeout = process.env.HTTP_CLIENT_TIMEOUT) {
+    _getClient(timeout: number | string = process.env.HTTP_CLIENT_TIMEOUT) {
         const client = axios.create({
             timeout: parseInt(timeout as string, 10),
         });
@@ -156,7 +156,7 @@ export default class ApiService {
    *
    * @returns {Promise<Object>}
    */
-    _get(url, query, operation, transform, timeout = 0) {
+    _get(url, query, operation, transform = null, timeout = 0) {
         const requestUrl = isUrl(url) ? url : this.baseUrl + url;
         const opts: Opts = { headers: this.headers };
 

@@ -26,7 +26,6 @@ export interface InventoryBody {
         items: number[];
     };
 }
-
 export interface InventoryRes {
     data: {
         data: InventoryDetails[]
