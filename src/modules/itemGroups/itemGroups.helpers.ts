@@ -13,14 +13,14 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
             if (vehicle) {
                 res.children?.forEach(category => {
                     category.children?.forEach(subcategory => {
-                        if (subcategory.display_name == secondLevel) {
+                        if (subcategory.display_name == secondLevel && subcategory?.group_id?.includes(topLevel)) {
                             partcategories = getData(subcategory, partcategories)
                         }
                     })
                 });
             } else {
                 res.children?.forEach(category => {
-                    if (category.display_name == secondLevel) {
+                    if (category.display_name == secondLevel && category?.group_id?.includes(topLevel)) {
                         partcategories = getData(category, partcategories)
                     }
                 });
@@ -67,7 +67,8 @@ const getData = (subcategory: Partial<Group>, partcategories: Categoires[]) => {
     })
     return partcategories;
 }
-const seoEncode = (content = "") => {
+
+export const seoEncode = (content = "") => {
     let str = content.toString().trim().toLowerCase();
 
     str = str.replace(/l-r/g, "l-and-r");
@@ -106,7 +107,7 @@ const seoEncode = (content = "") => {
     return str;
 };
 
-const encodeImage = (text = "", imageUrl = "") => {
+export const encodeImage = (text = "", imageUrl = "") => {
     let src = text.toString().trim().toLowerCase();
     src = src.replace(/&/g, "-and-");
     src = src.replace(/,/g, "-comma-");

@@ -17,6 +17,6 @@ export default class NavigationController extends BaseController {
             return response.withError('Resource not found', StatusCodes.NOT_FOUND);
         }
 
-        return response.withData(result);
+        return response.withData({...result, categoryUserParameters : categories.userParameters});
     }
 }

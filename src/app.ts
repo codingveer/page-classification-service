@@ -17,10 +17,13 @@ import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 import { configDotenv } from 'dotenv'
 import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
+// import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+import pagesRoute from './modules/pages/pages.route'
 import fastifyCompress from '@fastify/compress'
 import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
 import newrelic from 'newrelic'
 import { getXCtrValues } from './utils/helpers'
+import vehiclesRoute from './modules/pages/vehicles.routes'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -155,6 +158,8 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(InventoryRoute)
     app.register(navigationCatgoryRoute)
     app.register(shippingOptionsRoute);
+    app.register(pagesRoute)
+    app.register(vehiclesRoute)
 
     return app
 }

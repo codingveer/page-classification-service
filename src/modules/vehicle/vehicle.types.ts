@@ -88,7 +88,7 @@ export interface YearsQuery {
         pipeDelimited?: number,
         userId?: string
     },
-    method: 'GET'
-    sortBy: string;
-    sortOrder: string;
+    method?: 'GET'
+    sortBy?: string;
+    sortOrder?: string;
 }

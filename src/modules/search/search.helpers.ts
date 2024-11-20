@@ -64,7 +64,8 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
 const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
-    isNLPSearchCall?: boolean
+    isNLPSearchCall?: boolean,
+    isBrowseCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -78,6 +79,7 @@ const refinementMapping = (
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
+            let selectedOptionValue = ''
             const facetDetails: { name: string, facetName: string, values: AvailableRefinement[] } = {
                 name: facet.display_name,
                 facetName: facet.name,
@@ -87,6 +89,7 @@ const refinementMapping = (
             facet.options.forEach((option) => {
                 if (option.status === 'selected') {
                     isSelected = true
+                    selectedOptionValue = option.value
                 }
                 facetDetails.values.push({
                     text: option.display_name,
@@ -96,10 +99,10 @@ const refinementMapping = (
                 })
             })
 
-            if (isSelected && req.query.refinements) {
+            if (isSelected && (req.query.refinements || isBrowseCall)) {
                 let link = currentUrl + '&isNERDisabled=true'
                 let treat = 'append'
-                let value = facetDetails.values[0].value
+                let value = selectedOptionValue
 
                 if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                     const refinementsCopy = { ...req.query.refinements }
@@ -187,7 +190,8 @@ const getFinalSearchResponse = (
     searchKeyWord: string,
     isNLPSearchCall: boolean = false,
     isPostNullSearchNLPCall: boolean = false,
-    userParameters: object = {}
+    userParameters: object = {},
+    isBrowseCall?: boolean
 ) => {
     const redirectDetails = response?.response?.redirect
     if (redirectDetails) {
@@ -205,7 +209,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall, isBrowseCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -241,8 +245,8 @@ const getFinalSearchResponse = (
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         userParameters,
-        "x-ctr-value" : getXCtrValues(req),
-        'req.ip' : req.ip
+        "x-ctr-value": getXCtrValues(req),
+        'req.ip': req.ip
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
     }
 

@@ -3,12 +3,17 @@ import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { getUserParameters } from "../../utils/helpers";
+import { createFitmentFilter } from "../search/search.helpers";
+import { VehicleFilter } from "../recommendation/recommendation.type";
 
-const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>) => {
+const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>, vehicleNode?: VehicleFilter) => {
     const userParameters = getUserParameters(req)
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
-    if (!req.query.vehicle) {
+    const vehicle = req?.query?.vehicle ?? vehicleNode;
+    const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {}
+
+    if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
                 group_id: req.query.topLevel,
@@ -25,13 +30,14 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             groups_max_depth:5
         }} -- user parameters : ${JSON.stringify(userParameters)}`);
         }
-        return subCategoryDataMapper(req, constructorData);
+
+        const categoryPart = subCategoryDataMapper(req, constructorData);
+        return {...categoryPart, userParameters}
     } else {
-        const filterValue = makeVehicleFilter(req.query);
         const constructorData = await constructorIO.browse.getBrowseResults('group_id', '1',
             {
                 resultsPerPage: 200,
-                filters: { fitment: [filterValue, 'universal'], wholesale: req.query.wos == 'true' ? 1 : 0 },
+                filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
                     groups_max_depth: 100
                 }
@@ -42,18 +48,10 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         if (process.env.ENABLE_CONSOLE_LOG === 'true') {
             console.log(`-- payload:{ resultsPerPage:200 fmtOptions:{groups_max_depth: 100}  -- user parameters : ${JSON.stringify(userParameters)}`);
         }
-        return subCategoryDataMapper(req, constructorData);
-    }
-}
-const makeVehicleFilter = (queryString: IQuerystring) => {
-    const {
-        vehicle: { year = '', make = '', model = '' } = {},
-    } = queryString;
-    if (year && make && model) {
-        return formatFilterValue(`${year}_${make}_${model}`)
+
+        const categoryPart = subCategoryDataMapper(req, constructorData);
+        return {...categoryPart, userParameters}
     }
 }
 
-//Replace spaces with underscores "_"
-const formatFilterValue = (filterValue: string) => filterValue.replace(/ /g, "_");
 export default browsGroupsHandler

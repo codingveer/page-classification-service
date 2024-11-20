@@ -21,6 +21,7 @@ export default {
     BREAD_CRUMBS: '/Seo/v1/breadcrumbs/byPageType/',
     METAS: '/Seo/v1/meta/byPageType/',
     SEO_CONTENTS: '/Contents/v1.0/getcontents',
+    STRAPI: '/page-config-cms/chaukidar',
     MYACCOUNT_PROXY: '/proxy-myaccount/Account/v1.0/index',
     EMAIL: '/v4.0/Email/',
     EMAIL_2: '/v5.0/Email/',
@@ -30,11 +31,11 @@ export default {
     AUTHENTICATION: '/authentication/Auth/v1.0',
     ELS_PART_CATEGORIES: '/v2/partcategories',
     ELS_VEHICLE: '/vehicle',
-    ELS_ESEARCH: '/esearch',
+    ELS_ESEARCH: '/v1/search',
     ELS_EPRODUCT: '/eproduct',
     ELS_VEHICLE_FITMENTS: '/fitment',
     ELS_LISTING: '/eseo',
-    YEARS:'/v2/years/',
+    YEARS: '/v2/years/',
     ELS_SEO_REFINEMENTS: '/eseorefinements',
     REPAIR_TOOLS: '/product-tools/v1/products',
     MAINTENANCE: '/personalization/v1/maintenance/',
@@ -49,4 +50,3 @@ export default {
     STOCK_NOTIFICATION: '/stock-notification/v1/notify',
     PIMCORE: '/webservice/rest',
 };
-  

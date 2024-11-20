@@ -8,7 +8,7 @@ import operationKeys from './operation-keys';
 // import pages from './pages';
 import urls from './urls';
 // import widgets from './widgets';
-// import turnto from './turnto';
+import turnto from './turnto';
 // import staticListing from './static-listing';
 // import recaptcha from './recaptcha';
 import inventory from './inventory';
@@ -26,7 +26,7 @@ export {
     //   pages,
     urls,
     //   widgets,
-    //   turnto,
+    turnto,
     //   staticListing,
     //   recaptcha,
     inventory,
