@@ -303,11 +303,11 @@ export default class VehiclesController extends BaseController {
                     categoryPart,
                     videos,
                     blogs,
-                    // products,
+                    products,
                     shopByParts,
                     submodels,
                     vehicleSpecifications,
-                    // questions,
+                    questions,
                 ]) => {
                     return Promise.resolve({
                         articles: seo.articles,
@@ -319,7 +319,7 @@ export default class VehiclesController extends BaseController {
                         blogs,
                         breadcrumb,
                         pageType: constant.PAGETYPE.vlp,
-                        // products,
+                        products,
                         shopByParts,
                         submodels,
                         headings: {
@@ -328,7 +328,7 @@ export default class VehiclesController extends BaseController {
                             shopByParts: "Featured Parts",
                         },
                         vehicleSpecifications,
-                        // questions,
+                        questions,
                         categoryUserParameters: categoryPart.userParameters
                     });
                 }
@@ -591,12 +591,12 @@ export default class VehiclesController extends BaseController {
    * @private
    */
     _aggregatedYmmInfo(request, vehicleNode) {
-        // const blog = _.get(request, "query.blog", "1") === "1";
+        const blog = _.get(request, "query.blog", "1") === "1";
         const domain = this.getDomain(request);
         const metas = this.metas.setDomain(domain);
         const seo = this.seo.setDomain(domain);
         const vehicles = this.vehicles.setDomain(domain);
-        // const questions = this.questions.setDomain(domain);
+        const questions = this.questions.setDomain(domain);
 
         const { make, model, year } = vehicleNode;
         const subModelsParams = {
@@ -611,9 +611,9 @@ export default class VehiclesController extends BaseController {
             uri: `${seoEncode(make)}/${seoEncode(model)}/${seoEncode(year)}`,
         };
 
-        // const productLists = this._products(request, vehicleNode).catch(
-        //     compositeErrorHandler
-        // );
+        const productLists = this._products(request, vehicleNode).catch(
+            compositeErrorHandler
+        );
 
         const unbxdParams = convertToUNBXDFormat(
             { year, make, model },
@@ -623,19 +623,19 @@ export default class VehiclesController extends BaseController {
         unbxdParams.seo = true;
         unbxdParams.vehicle = { year, make, model };
 
-        // const customerQuestions = blog
-        //     ? productLists.then((productList) => {
-        //         const { productIds } = productList;
-        //         if (
-        //             !productList ||
-        //             (Array.isArray(productIds) && productIds.length < 1)
-        //         ) {
-        //             return null;
-        //         }
+        const customerQuestions = blog
+            ? productLists.then((productList) => {
+                const { productIds } = productList;
+                if (
+                    !productList ||
+                    (Array.isArray(productIds) && productIds.length < 1)
+                ) {
+                    return null;
+                }
 
-        //         return questions.getAggregatedQuestions(productList, path.pageType);
-        //     })
-        //     : undefined;
+                return questions.getAggregatedQuestions(productList, path.pageType);
+            })
+            : undefined;
 
         return [
             metas
@@ -646,13 +646,13 @@ export default class VehiclesController extends BaseController {
             this.category.setDomain(domain).getCIOCategories(request, vehicleNode).catch(compositeErrorHandler),
             this.videos.getCommon().catch(compositeErrorHandler),
             this._blogs(request, vehicleNode).catch(compositeErrorHandler),
-            // productLists,
+            productLists,
             vehicles.getElasticShopByPageType({ year, make, model }).catch(compositeErrorHandler),
             vehicles
                 .getElasticSubmodels(subModelsParams)
                 .catch(compositeErrorHandler),
             this._vehicleSpecs(request, vehicleNode),
-            // customerQuestions,
+            customerQuestions,
         ];
     }
 
