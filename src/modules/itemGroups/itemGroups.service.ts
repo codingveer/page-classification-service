@@ -20,7 +20,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 wholesale: req.query.wos == 'true' ? 1 : 0
             },
             fmtOptions: {
-                groups_max_depth: 5
+                groups_max_depth: 2
             }
         },
         userParameters
@@ -36,10 +36,10 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     } else {
         const constructorData = await constructorIO.browse.getBrowseResults('group_id', '1',
             {
-                resultsPerPage: 200,
+                resultsPerPage: 1,
                 filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
-                    groups_max_depth: 100
+                    groups_max_depth: 2
                 }
 
             },
