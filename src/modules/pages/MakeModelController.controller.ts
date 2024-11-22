@@ -198,6 +198,7 @@ export default class MakeModelController extends BaseController {
         paramQuery.filters = { universal: false, ...paramQuery.filters };
         const unbxdParams = convertToUNBXDFormat(attributes, paramQuery);
         unbxdParams.seo = true;
+        unbxdParams.itemperpage = 1;
         const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: params.make, unbxdParams, request, filterName: 'make', additionalFilters : {model : params.model} })
         const questions = this.questions.setDomain(domain);
 
