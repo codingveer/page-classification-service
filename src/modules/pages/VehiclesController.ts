@@ -546,6 +546,7 @@ export default class VehiclesController extends BaseController {
             model,
             year,
         };
+        unbxdParams.itemperpage = 1;
         const vehiclePageFilters = { year, model };
 
         return products.CIOBrowseSearch({

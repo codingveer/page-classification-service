@@ -14,7 +14,7 @@ const SearchRequestSchema = {
         currentpage: { type: 'string' },
         sort: { type: 'string' }
     },
-    required: ['q', 'domain']
+    required: ['domain']
 }
 
 const metaSchema = {

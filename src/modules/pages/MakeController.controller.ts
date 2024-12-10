@@ -185,7 +185,7 @@ export default class MakeController extends BaseController {
 
         const unbxdParams = convertToUNBXDFormat(attributes, params);
         unbxdParams.seo = true;
-
+        unbxdParams.itemperpage = 1;
         const questions = this.questions.setDomain(domain);
         const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: pageAttributes.make.make_name, unbxdParams, request, filterName: 'make', hiddenFacets: ['model'] })
 
