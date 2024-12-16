@@ -12,11 +12,13 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     const constructorIO = constructorInstance(force_index);
     const vehicle = req?.query?.vehicle ?? vehicleNode;
     const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {}
+    const topLevelCategory = req?.query?.topLevel ?? ''
+    const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}`
 
     if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
-                group_id: req.query.topLevel,
+                ...(topLevelCategory ? { group_id: topLevelCategory } : {}),
                 wholesale: req.query.wos == 'true' ? 1 : 0
             },
             fmtOptions: {
@@ -32,9 +34,9 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         }
 
         const categoryPart = subCategoryDataMapper(req, constructorData);
-        return {...categoryPart, userParameters}
+        return { ...categoryPart, userParameters }
     } else {
-        const constructorData = await constructorIO.browse.getBrowseResults('group_id', '1',
+        const constructorData = await constructorIO.browse.getBrowseResults('group_id', categoryLevel,
             {
                 resultsPerPage: 1,
                 filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
@@ -50,7 +52,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         }
 
         const categoryPart = subCategoryDataMapper(req, constructorData);
-        return {...categoryPart, userParameters}
+        return { ...categoryPart, userParameters }
     }
 }
 

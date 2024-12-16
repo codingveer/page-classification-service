@@ -11,32 +11,14 @@ const subCategoryDataMapper = (req: FastifyRequest<{ Querystring: IQuerystring }
             let partcategories: Categoires[] = []
 
             if (vehicle) {
-                res.children?.forEach(category => {
-                    category.children?.forEach(subcategory => {
-                        if (subcategory.display_name == secondLevel && subcategory?.group_id?.includes(topLevel)) {
-                            partcategories = getData(subcategory, partcategories)
-                        }
-                    })
-                });
+                partcategories = getData(res, partcategories)
             } else {
-                res.children?.forEach(category => {
-                    if (category.display_name == secondLevel && category?.group_id?.includes(topLevel)) {
-                        partcategories = getData(category, partcategories)
-                    }
-                });
+                partcategories = getData(res, partcategories)
             }
             return { [AllowedCategoryKeys.categoryParts]: partcategories, [AllowedCategoryKeys.header]: secondLevel };
         } else if (topLevel) {
             let categories: Categoires[] = []
-            if (vehicle) {
-                res.children?.forEach(category => {
-                    if (category.display_name == topLevel) {
-                        categories = getData(category, categories)
-                    }
-                })
-            } else {
-                categories = getData(res, categories)
-            }
+            categories = getData(res, categories)
             return { [AllowedCategoryKeys.categories]: categories, [AllowedCategoryKeys.header]: topLevel };
         } else {
             const Topcategories: TopLevelCategoires[] = []
