@@ -218,6 +218,7 @@ const getFinalSearchResponse = (
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
     // IF FITMENT MATCH IS FOUND AND THERE IS NO TERM, THAT PROVES THE SEARCH TERM ONLY CONTAINS YMMSE QUERY, SO IT WILL BE A VEHICLE KEYWORD
     const vehicleKeyword = fitment && fitment[0] && !term ? true : false
+    const matchedTerm = response?.response?.results?.[0]?.matched_terms[0] ?? ''
 
     const finalResponse = {
         items: formattedResponse,
@@ -242,6 +243,7 @@ const getFinalSearchResponse = (
         resultId,
         isNlpSearch: Boolean(isNLPSearchCall),
         retryWithNLP: isPostNullSearchNLPCall,
+        matchedTerm,
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         userParameters,
