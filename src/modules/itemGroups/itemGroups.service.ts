@@ -13,7 +13,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     const vehicle = req?.query?.vehicle ?? vehicleNode;
     const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {}
     const topLevelCategory = req?.query?.topLevel ?? ''
-    const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}`
+    const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}` || '1'
 
     if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
