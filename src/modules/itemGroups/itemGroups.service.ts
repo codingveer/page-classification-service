@@ -13,6 +13,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     const vehicle = req?.query?.vehicle ?? vehicleNode;
     const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {}
     const topLevelCategory = req?.query?.topLevel ?? ''
+    // categoryLevel VALUE WILL BE 1 IN CASE OF VEHICLE LANDING PAGE 
     const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}` || '1'
 
     if (!vehicle) {
@@ -41,7 +42,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 resultsPerPage: 1,
                 filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
-                    groups_max_depth: 2
+                    groups_max_depth: categoryLevel === '1' ? 2 : 1
                 }
 
             },
