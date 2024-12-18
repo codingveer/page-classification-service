@@ -19,7 +19,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
-                ...(topLevelCategory ? { group_id: topLevelCategory } : {}),
+                ...(categoryLevel ? { group_id: categoryLevel } : {}),
                 wholesale: req.query.wos == 'true' ? 1 : 0
             },
             fmtOptions: {
