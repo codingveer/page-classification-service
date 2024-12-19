@@ -174,7 +174,7 @@ export default class MakeController extends BaseController {
 
         const { videos } = this;
         const pageAttributes = { ...{}, ...attributes };
-        pageAttributes.make.make_name = encodeURIComponent(pageAttributes.make.make_name);
+        // pageAttributes.make.make_name = encodeURIComponent(pageAttributes.make.make_name);
 
         const requestDataAttribute = {
             make: attributes.make.make_name,
@@ -206,9 +206,9 @@ export default class MakeController extends BaseController {
             .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
                 pageType)).catch(compositeErrorHandler) : undefined;
 
-        const relatedDataParams = {
-            make: encodeURIComponent(attributes.make.make_name),
-        };
+        // const relatedDataParams = {
+        //     make: encodeURIComponent(attributes.make.make_name),
+        // };
         // const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
         //     .catch(compositeErrorHandler);
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
@@ -231,7 +231,7 @@ export default class MakeController extends BaseController {
                 return questions.getAggregatedQuestions(productList, pageType);
             }) : undefined;
 
-        const relatedData = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({make:relatedDataParams.make,pageType:'make', availableRefinements: available, featuredModels}))
+        const relatedData = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({make:attributes.make.make_name,pageType:'make', availableRefinements: available, featuredModels}))
 
 
         return [
