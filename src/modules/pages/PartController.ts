@@ -21,6 +21,7 @@ import CustomerQuestions from '../../utils/shared/CustomerQuestions';
 import Metas from '../../utils/shared/configs/services/metas';
 import queryString from 'qs';
 import Breadcrumbs from '../../utils/shared/configs/services/breadcrumbs';
+import { formatSeoRefinementsResp } from '../seo/seo.service';
 export default class PartController extends BaseController {
     vehicles: Vehicle;
     blogs: Blogs;
@@ -196,7 +197,6 @@ export default class PartController extends BaseController {
         const headings = this.headings.setDomain(domain);
         const structuredData = this.structuredData.setDomain(domain);
         const products = this.products.setDomain(domain);
-        const seo = this.seo.setDomain(domain);
         const content = this.content.setDomain(domain);
         const questions = this.questions.setDomain(domain);
 
@@ -210,7 +210,7 @@ export default class PartController extends BaseController {
 
         const unbxdParams = convertToUNBXDFormat(attributes, query);
         unbxdParams.seo = true;
-        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part' })
+        const productSearchPromise = products.CIOBrowseSearch({ query, filterValue: attributes.part.part_name, unbxdParams, request, filterName: 'part', hiddenFacets: ['make'] })
 
         const rtpiPromise = productSearchPromise
             .then((productList: { productIds: [] }) => products.getUpdatedPrices(productList.productIds, domain))
@@ -246,8 +246,7 @@ export default class PartController extends BaseController {
         const relatedDataParams = {
             part: encodeURIComponent(attributes.part.part_name),
         };
-        const relatedDataPromise = seo.getRelatedData(pageType, relatedDataParams)
-            .catch(compositeErrorHandler);
+        const relatedDataPromise = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({part:relatedDataParams.part,pageType:'part', availableRefinements: available}))
         const pimcoreData = this._getData(page, 'contents.pimcore_data', {});
         const blogPosts = blog
             ? this.blogs.getPostViaTags({ part: partKey }, pageType).catch(compositeErrorHandler)
@@ -323,5 +322,40 @@ export default class PartController extends BaseController {
         }
 
         return result !== undefined ? result : defaultValue;
+    }
+
+    getCIORelatedData({
+        pageType,
+        availableRefinements,
+        part = "",
+    }: {
+        part: string;
+        model?: string;
+        pageType: string;
+        availableRefinements: Array<{
+            facetName: string;
+            values: Array<{ text: string; numRec: number }>;
+        }>;
+    }) {
+        const brandRefinement = availableRefinements.find(
+            (refinement) => refinement.facetName === "brand"
+        );
+        const makeRefinement = availableRefinements.find(
+            (refinement) => refinement.facetName === "make"
+        );
+    
+        const allBrand = brandRefinement?.values || [];
+        const allMake = makeRefinement?.values || [];
+    
+        const brandKeys = (allBrand.map((make) => make.text) || [])
+        const makeKeys = (allMake.map((make) => make.text) || [])
+    
+        const { shopByMakes, shopByBrands } = formatSeoRefinementsResp(pageType, {
+            makes: makeKeys,
+            brands: brandKeys,
+            part,
+        });
+    
+        return { shopByMakes, shopByBrands };
     }
 }

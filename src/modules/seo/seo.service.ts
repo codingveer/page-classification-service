@@ -121,23 +121,8 @@ const formatSeoResponse = (
     }
 }
 
-const orderTypes = {
-    ascending: "asc",
-    descending: "desc",
-};
-
 export const formatSeoRefinementsResp = (pageType, data) => {
-    // sort alphabetically
-    data = _.mapValues(data, (value, key) =>
-        _.isArray(value)
-            ? _.orderBy(
-                value,
-                null,
-                key === "years" ? orderTypes.descending : orderTypes.ascending
-            )
-            : value
-    );
-
+    // CIO RESULTS ARE NOT SORDED LIKE ELASTIC RESULTS, AS CIO RESULTS MIGHT BE BASED ON POPULARITY
     switch (pageType) {
         case "part": {
             const { part = "", brands = [], makes = [], pruned = "" } = data;
