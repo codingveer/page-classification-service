@@ -122,7 +122,7 @@ const formatSeoResponse = (
 }
 
 export const formatSeoRefinementsResp = (pageType, data) => {
-    // CIO RESULTS ARE NOT SORDED LIKE ELASTIC RESULTS, AS CIO RESULTS MIGHT BE BASED ON POPULARITY
+    // CIO RESULTS ARE NOT ALPHABETICALLY SORTED LIKE ELASTIC RESULTS, AS CIO RESULTS MIGHT BE BASED ON POPULARITY
     switch (pageType) {
         case "part": {
             const { part = "", brands = [], makes = [], pruned = "" } = data;
