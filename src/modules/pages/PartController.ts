@@ -243,10 +243,10 @@ export default class PartController extends BaseController {
         const partKey = this._getData(attributes, 'part.part') || '';
 
 
-        const relatedDataParams = {
-            part: encodeURIComponent(attributes.part.part_name),
-        };
-        const relatedDataPromise = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({part:relatedDataParams.part,pageType:'part', availableRefinements: available}))
+        // const relatedDataParams = {
+        //     part: encodeURIComponent(attributes.part.part_name),
+        // };
+        const relatedDataPromise = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({part:attributes.part.part_name,pageType:'part', availableRefinements: available}))
         const pimcoreData = this._getData(page, 'contents.pimcore_data', {});
         const blogPosts = blog
             ? this.blogs.getPostViaTags({ part: partKey }, pageType).catch(compositeErrorHandler)
