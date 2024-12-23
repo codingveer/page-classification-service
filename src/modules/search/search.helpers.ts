@@ -218,7 +218,8 @@ const getFinalSearchResponse = (
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
     // IF FITMENT MATCH IS FOUND AND THERE IS NO TERM, THAT PROVES THE SEARCH TERM ONLY CONTAINS YMMSE QUERY, SO IT WILL BE A VEHICLE KEYWORD
     const vehicleKeyword = fitment && fitment[0] && !term ? true : false
-    const matchedTerm = response?.response?.results?.[0]?.matched_terms[0] ?? ''
+    const matchedTerm = getMatchedTerms(response?.response?.results?.[0]?.matched_terms)
+    const searchedKeyword = decode(req.query.q)
 
     const finalResponse = {
         items: formattedResponse,
@@ -232,11 +233,11 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: encode(req.query.q),
+        selectedKeyword: searchedKeyword,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
         vehicleKeyword,
-        searchKeyword: encode(req.query.q),
+        searchKeyword: searchedKeyword,
         isVehicleFit,
         productIds,
         request: response.request,
@@ -644,6 +645,15 @@ const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, 
     }
 
     return `${selectedVehicleQuery} ${searchKeyWord}`
+}
+
+function getMatchedTerms(matchedTerms: string[]) {
+    let entireMatchedTerm = ""
+    if (matchedTerms && matchedTerms?.length > 0) {
+        entireMatchedTerm = matchedTerms.join("");
+    }
+
+    return entireMatchedTerm
 }
 
 
