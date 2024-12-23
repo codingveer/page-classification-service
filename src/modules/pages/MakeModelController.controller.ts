@@ -235,10 +235,10 @@ export default class MakeModelController extends BaseController {
         const makeKey = this._get(attributes, 'make.make') || '';
         const modelKey = this._get(attributes, 'model.model') || '';
 
-        const relatedDataParams = {
-            make: encodeURIComponent(attributes.make.make_name),
-            model: encodeURIComponent(attributes.model.model_name),
-        };
+        // const relatedDataParams = {
+        //     make: encodeURIComponent(attributes.make.make_name),
+        //     model: encodeURIComponent(attributes.model.model_name),
+        // };
 
         const pimcoreData = this._get(page, 'contents.pimcore_data', {});
         const blogPosts = blog
@@ -265,7 +265,7 @@ export default class MakeModelController extends BaseController {
             .then((productList: { productIds: [] }) => products.getPopularProduct(productList, unbxdParams, 6, 'Part',
                 pageType)).catch(compositeErrorHandler) : undefined;
 
-        const topParts = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({make:relatedDataParams.make,model:relatedDataParams.model,pageType:'make_model', availableRefinements: available}))
+        const topParts = productSearchPromise.then(({refinements: { available }}) => this.getCIORelatedData({make:attributes.make.make_name,model:attributes.model.model_name,pageType:'make_model', availableRefinements: available}))
 
         return [
             topParts,
