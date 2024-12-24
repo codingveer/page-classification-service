@@ -42,7 +42,8 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 resultsPerPage: 1,
                 filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
-                    groups_max_depth: categoryLevel === '1' ? 2 : 1
+                    groups_max_depth: categoryLevel === '1' ? 2 : 1,
+                    facet_groups_limit: 0
                 }
 
             },
