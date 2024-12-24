@@ -7,9 +7,9 @@ const navigationController = async(req: FastifyRequest<{Querystring: SearchReque
         const controller = new NavigationController()
 
         const compositeController = await controller.navCategories(req, reply)
-        reply.code(200).send(compositeController);
+        return reply.code(200).send(compositeController);
     } catch(error) {
-        reply.code(500).send(error)
+        return reply.code(500).send(error)
     }
 
 }
