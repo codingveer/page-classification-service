@@ -13,8 +13,8 @@ interface CustomRedisClientOptions extends RedisClientOptions {
 const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD } = process.env;
 const redisConfig: CustomRedisClientOptions = {
     socket: {
-        host: REDIS_HOST || "127.0.0.1",
-        port: parseInt(REDIS_PORT || '6379', 10),
+        host: REDIS_HOST,
+        port: parseInt(REDIS_PORT, 10),
     },
     password : REDIS_PASSWORD || "",
     retry_strategy: function (options: RetryOptions) {
@@ -45,19 +45,20 @@ const redisConfig: CustomRedisClientOptions = {
 const redisClient = createClient(redisConfig);
 
 redisClient.connect().catch((err) => {
-    console.error("Redis connection error:", err);
+    console.error("Redis connection error:", err.message);
 });
+
+redisClient.on('connect', async () =>  console.info('redis client connected ', REDIS_HOST))
 
 export const setCache = async (key: string, value:string) => {
     try {
-        const ttl : number = parseInt(process.env.CACHE_TTL || "3600", 10); // DEFAULT TTL TO 1 HOUR IF NOT SPECIFIED
-        await redisClient.set(key, value /* ACCEPTS ONLY STRING OR BUFFER VALUE */, {
+        const ttl : number = parseInt(process.env.REDIS_CACHE_TTL || "86400", 10); // DEFAULT TTL TO 24 HOURSs IF NOT SPECIFIED
+        return await redisClient.set(key, value /* ACCEPTS ONLY STRING OR BUFFER VALUE */, {
             EX: ttl,
         });
-        return true;
     } catch (err) {
-        console.error("Error in setCache:", err);
-        return false;
+        console.error("Error in setCache:", err.message);
+        throw err
     }
 };
 
@@ -66,7 +67,7 @@ export const getCache = async (key:string) => {
         const data = await redisClient.get(key);
         return data ? JSON.parse(data) : null;
     } catch (err) {
-        console.error("Error in getCache:", err);
+        console.error("Error in getCache:", err.message);
         return null;
     }
 };

@@ -19,6 +19,7 @@ import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
+import { getCache, setCache } from "../../utils/helpers/redis/redis.service";
 
 const category = new CategoryController();
 const Makescontroller = new MakeController();
@@ -133,11 +134,25 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
 
     try {
         switch (pageType) {
-            case "category":
-                result = await category.index(request, domain, pages);
+            case "category": {
                 pageType = await _determineCategoryLevel(pages); // Override Page Type for Category only
+
+                if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
+                    const cachedResult = await getCache(request.url);
+                    
+                    if (cachedResult) {
+                        result = { ...cachedResult, isCachedResponse: true };
+                    } else {
+                        result = await category.index(request, domain, pages);
+                        await setCache(request.url, JSON.stringify(result));
+                    }
+                } else {
+                    result = await category.index(request, domain, pages);
+                }
+                
                 transaction = pageType;
                 break;
+            }
             case "make":
                 result = await Makescontroller.index(request, domain, pages);
                 break;
