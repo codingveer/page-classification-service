@@ -26,12 +26,10 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 groups_max_depth: 2
             }
         },
-        userParameters
+            userParameters
         );
         if (process.env.ENABLE_CONSOLE_LOG === 'true') {
-            console.log(`-- payload:{ filters:{group_id:${req.query.topLevel} wholesale:${req.query.wos == 'true' ? 1 : 0}} fmtOptions:{
-            groups_max_depth:5
-        }} -- user parameters : ${JSON.stringify(userParameters)}`);
+            console.log(`-- payload:{ filters:{group_id:${req.query.topLevel} wholesale:${req.query.wos == 'true' ? 1 : 0}} fmtOptions:{groups_max_depth:2}} -- user parameters : ${JSON.stringify(userParameters)}`);
         }
 
         const categoryPart = subCategoryDataMapper(req, constructorData);
