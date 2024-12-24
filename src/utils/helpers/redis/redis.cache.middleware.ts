@@ -38,15 +38,19 @@ export const redisSetCacheMiddleware = async (
         Params: IRecommendationRequestParams
     }>,
     reply: FastifyReply,
-    payload : unknown
+    payload: unknown
 ) => {
-    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req)
-    if(isRedisCachingEnabled){
-        const {redisCacheKey, cacheResponseSent} = reply.locals
+    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
+    if (isRedisCachingEnabled) {
+        const { redisCacheKey, cacheResponseSent } = reply.locals;
 
         if (reply.statusCode === 200 && !cacheResponseSent) {
             if (redisCacheKey) {
-                setCache(redisCacheKey as string, payload as string);
+                try {
+                    await setCache(redisCacheKey as string, payload as string);
+                } catch (err) {
+                    console.error('Failed to set cache:', err.message);
+                }
             }
         }
     }

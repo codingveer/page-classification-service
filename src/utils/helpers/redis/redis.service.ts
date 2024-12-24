@@ -10,7 +10,7 @@ interface CustomRedisClientOptions extends RedisClientOptions {
     retry_strategy?: (options: RetryOptions) => number | Error | undefined;
 }
 
-const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD } = process.env;
+const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
 const redisConfig: CustomRedisClientOptions = {
     socket: {
         host: REDIS_HOST,
@@ -50,14 +50,35 @@ redisClient.connect().catch((err) => {
 
 redisClient.on('connect', async () =>  console.info('redis client connected ', REDIS_HOST))
 
-export const setCache = async (key: string, value:string) => {
+export const setCache = async (key: string, value: string) => {
     try {
-        const ttl : number = parseInt(process.env.REDIS_CACHE_TTL || "86400", 10); // DEFAULT TTL TO 24 HOURSs IF NOT SPECIFIED
-        return await redisClient.set(key, value /* ACCEPTS ONLY STRING OR BUFFER VALUE */, {
+        if (typeof key !== 'string' || key.trim().length === 0) {
+            throw new Error('CACHE KEY MUST BE A NON-EMPTY STRING');
+        }
+
+        if (key.length > 300) {
+            throw new Error('CACHE KEY IS TOO LONG, MAXIMUM LENGTH IS 300 CHARACTERS');
+        }
+
+        if (typeof value !== 'string' && !Buffer.isBuffer(value)) {
+            throw new Error('CACHE VALUE MUST BE A STRING OR BUFFER');
+        }
+
+        if (typeof value === 'string' && value.length > 500 * 1024) {  // 500 KB LIMIT
+            throw new Error('CACHE VALUE IS TOO LARGE, MAXIMUM SIZE IS 500KB');
+        }
+
+        const ttl: number = parseInt(REDIS_CACHE_TTL || '86400', 10);
+        if (isNaN(ttl) || ttl <= 0) {
+            throw new Error('INVALID TTL VALUE');
+        }
+
+        return await redisClient.set(key, value, {
             EX: ttl,
         });
+
     } catch (err) {
-        console.error("Error in setCache:", err.message);
+        console.error("ERROR IN SETCACHE:", err.message);
         throw err
     }
 };

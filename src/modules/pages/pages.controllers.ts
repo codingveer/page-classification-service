@@ -144,7 +144,11 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                         result = { ...cachedResult, isCachedResponse: true };
                     } else {
                         result = await category.index(request, domain, pages);
-                        await setCache(request.url, JSON.stringify(result));
+                        try {
+                            await setCache(request.url, JSON.stringify(result));
+                        } catch (err) {
+                            console.error('Failed to set nav category cache:', err.message);
+                        }
                     }
                 } else {
                     result = await category.index(request, domain, pages);
