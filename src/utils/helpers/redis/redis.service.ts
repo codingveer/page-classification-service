@@ -42,7 +42,7 @@ const redisConfig: CustomRedisClientOptions = {
 
 
 // Create and connect a single Redis client
-const redisClient = createClient(redisConfig);
+export const redisClient = createClient(redisConfig);
 
 redisClient.connect().catch((err) => {
     console.error("Redis connection error:", err.message, REDIS_HOST);
