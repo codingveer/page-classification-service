@@ -23,7 +23,7 @@
     "@fastify/cors": "^9.0.0",
     "@fastify/swagger": "^8.14.0",
     "@fastify/swagger-ui": "^2.1.0",
-    "axios": "^1.6.7",
+    "axios": "^1.7.9",
     "bluebird": "^3.7.2",
     "cache-manager": "^5.4.0",
     "cache-manager-redis-store": "^3.0.1",

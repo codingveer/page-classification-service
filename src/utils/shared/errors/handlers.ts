@@ -1,5 +1,4 @@
 import Promise from 'bluebird';
-import Logger from '../core/Logger';
 import { makeServiceError, makesArrayJsonApiError } from './make';
 
 /**
@@ -10,7 +9,6 @@ import { makeServiceError, makesArrayJsonApiError } from './make';
  * @returns {Promise<Object>}
  */
 export function compositeErrorHandler(error) {
-    Logger.error(error);
 
     return Promise.resolve({ error: makeServiceError(error) });
 }
