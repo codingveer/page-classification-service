@@ -125,6 +125,7 @@ const PagesSchema = {
                         products: { oneOf: [Product, { type: 'null' }, {}] },
                         dualPartDisplay: { type: 'boolean' },
                         isBrandStore: { type: 'boolean' },
+                        isCachedResponse: { type: 'boolean' },
                         // relatedParts:{type:'array'},
                         videos: { oneOf: [{ type: 'array' }, { type: 'null' }, {}] },
                         widgets: { oneOf: [{ type: 'array' }, { type: 'null' }, {}] },

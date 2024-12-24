@@ -75,7 +75,7 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routerPath) : req.url
+    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routeOptions.url) : req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
