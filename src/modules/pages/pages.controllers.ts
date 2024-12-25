@@ -109,9 +109,9 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     else {
         if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true') {
             // IF THE URL'S CORESPONDING RESPONSE IS ALREADY CACHED, WE ARE USING THAT CACHE
-            console.time('page_service_redis_cache')
+            console.time('page_service_redis_get_cache')
             const cachedResult = await getCache(request.url);
-            console.timeEnd('page_service_redis_cache')
+            console.timeEnd('page_service_redis_get_cache')
             if (cachedResult) return reply.code(200).send({ data: { ...cachedResult, isCachedResponse: true } });
         }
 
