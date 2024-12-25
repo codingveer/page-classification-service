@@ -32,7 +32,6 @@ export const redisGetCacheMiddleware = async (
             }
         } catch (error) {
             console.error("Error in Redis Get Cache:", error.message);
-            return;
         }
     }
 };
