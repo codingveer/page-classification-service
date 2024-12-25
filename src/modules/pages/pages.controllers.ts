@@ -107,6 +107,14 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     //     }
     // } 
     else {
+        if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true') {
+            // IF THE URL'S CORESPONDING RESPONSE IS ALREADY CACHED, WE ARE USING THAT CACHE
+            console.time('page_service_redis_cache')
+            const cachedResult = await getCache(request.url);
+            console.timeEnd('page_service_redis_cache')
+            if (cachedResult) return reply.code(200).send({ data: { ...cachedResult, isCachedResponse: true } });
+        }
+
         try {
             pages = await _getPageTypeData(domain, uri, tid);
         } catch (error) {
@@ -135,27 +143,20 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     try {
         switch (pageType) {
             case "category": {
-                pageType = await _determineCategoryLevel(pages); // Override Page Type for Category only
+
+                [result, pageType] = await Promise.all([
+                    category.index(request, domain, pages),
+                    _determineCategoryLevel(
+                        pages
+                    ) /* Override Page Type for Category only */,
+                ]);
 
                 if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
-                    const cachedResult = await getCache(request.url);
-                    
-                    if (cachedResult) {
-                        result = { ...cachedResult, isCachedResponse: true };
-                    } else {
-                        result = await category.index(request, domain, pages);
-                        try {
-                            setCache(request.url, JSON.stringify(result)).catch((err) => {
-                                console.error('Failed to set nav category cache:', err.message);
-                            });
-                        } catch (err) {
-                            console.error('Failed to set nav category cache:', err.message);
-                        }
-                    }
-                } else {
-                    result = await category.index(request, domain, pages);
+                    setCache(request.url, JSON.stringify(result)).catch((err) => {
+                        console.error('Failed to set nav category cache:', err.message);
+                    });
                 }
-                
+
                 transaction = pageType;
                 break;
             }
