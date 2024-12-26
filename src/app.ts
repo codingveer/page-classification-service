@@ -17,7 +17,7 @@ import InventoryRoute from './modules/inventory/inventory.route'
 import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 import { configDotenv } from 'dotenv'
 import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
-import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+// import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import pagesRoute from './modules/pages/pages.route'
 import fastifyCompress from '@fastify/compress'
 import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
@@ -98,10 +98,10 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     // CHECKING IF RESPONSE DATA IS IN REDIS
-    app.addHook('preHandler', redisGetCacheMiddleware)
+    // app.addHook('preHandler', redisGetCacheMiddleware)
 
     // SAVING THE RESPONSE IN REDIS IF ENABLED
-    app.addHook('onSend', redisSetCacheMiddleware)
+    // app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
     const swaggerOptions = {
