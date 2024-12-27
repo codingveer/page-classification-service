@@ -3,7 +3,7 @@ import {
     type FastifyRequest,
 } from "fastify";
 import { IRecommendationRequestParams, IRecommendationRequestQS } from '../../../modules/recommendation/recommendation.type';
-import { getCache, redisClient, setCache } from "./redis.service";
+import { getCache, setCache } from "./redis.service";
 import { routeToRedisFlagMapping } from "./routeToRedisMapping";
 
 export const redisGetCacheMiddleware = async (
@@ -13,11 +13,6 @@ export const redisGetCacheMiddleware = async (
     }>,
     reply: FastifyReply,
 ) => {
-    if (!redisClient.isReady) {
-        console.warn("Redis is down, skipping cache retrieval.");
-        return;
-    }
-
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
 
     if(isRedisCachingEnabled){
@@ -44,11 +39,6 @@ export const redisSetCacheMiddleware = async (
     reply: FastifyReply,
     payload: unknown
 ) => {
-    if (!redisClient.isReady) {
-        console.error("Redis is down, skipping cache setting.");
-        return
-    }
-
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
     const { redisCacheKey, cacheResponseSent } = reply.locals;
 
