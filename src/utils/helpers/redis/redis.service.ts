@@ -52,6 +52,11 @@ redisClient.on('connect', async () =>  console.info('redis client connected ', R
 
 export const setCache = async (key: string, value: string) => {
     try {
+        if (!redisClient.isReady) {
+            console.warn("Redis is down, skipping setCache.");
+            return null;
+        }
+
         if (typeof key !== 'string' || key.trim().length === 0) {
             throw new Error('CACHE KEY MUST BE A NON-EMPTY STRING');
         }
@@ -85,6 +90,11 @@ export const setCache = async (key: string, value: string) => {
 
 export const getCache = async (key:string) => {
     try {
+        if (!redisClient.isReady) {
+            console.warn("Redis is down, skipping getCache.");
+            return null;
+        }
+
         const data = await redisClient.get(key);
         return data ? JSON.parse(data) : null;
     } catch (err) {
