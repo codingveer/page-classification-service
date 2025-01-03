@@ -151,12 +151,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                     ) /* Override Page Type for Category only */,
                 ]);
 
-                if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
-                    setCache(request.url, JSON.stringify(result)).catch((err) => {
-                        console.error('Failed to set nav category cache:', err.message);
-                    });
-                }
-
                 transaction = pageType;
                 break;
             }
@@ -239,6 +233,12 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
             result["canonicalUri"] = uri;
         }
 
+
+        if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
+            setCache(request.url, JSON.stringify(result)).catch((err) => {
+                console.error('Failed to set nav category cache:', err.message);
+            });
+        }
         return reply.code(200).send({ data: result });
     } catch (error) {
         return reply.code(500).send(error.message);
