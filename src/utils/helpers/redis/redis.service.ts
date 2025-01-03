@@ -1,38 +1,45 @@
 import Redis from 'ioredis';
 import crypto from "crypto";
 
-const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
+const { REDIS_HOSTS, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
 
-const redisConfig = {
-    host: REDIS_HOST,
-    port: parseInt(REDIS_PORT, 10),
-    password: REDIS_PASSWORD || "",
-    retryStrategy: (times: number) => {
-        // retryStrategy expects 'times' to be a number representing retry attempts
+// Parse Redis cluster nodes from environment variable
+if (!REDIS_HOSTS) {
+    throw new Error("REDIS_HOSTS environment variable is not defined");
+}
 
-        // Define the backoff strategy based on retry attempts
+const clusterNodes = REDIS_HOSTS.split(',').map(node => {
+    const [host, port] = node.split(':');
+    if (!host || !port) {
+        throw new Error(`Invalid Redis host definition: ${node}`);
+    }
+    return { host, port: parseInt(port, 10) };
+});
+
+// Create and connect a Redis Cluster client
+export const redisClient = new Redis.Cluster(clusterNodes, {
+    redisOptions: {
+        password: REDIS_PASSWORD || "",
+    },
+    clusterRetryStrategy: (times: number) => {
+        // End reconnecting after 10 attempts
         if (times >= 10) {
-            // End reconnecting after 10 attempts
             return undefined;
         }
-
         // Reconnect after a backoff time (exponentially growing)
         return Math.min(times * 100, 3000);
     },
-};
+});
 
-// Create and connect a single Redis client using ioredis
-export const redisClient = new Redis(redisConfig);
-
-redisClient.on('connect', () => console.info('Redis client connected', REDIS_HOST));
+redisClient.on('connect', () => console.info('Redis cluster client connected', REDIS_HOSTS));
 redisClient.on('error', (err) => {
-    console.error("Redis connection error:", err.message, REDIS_HOST);
+    console.error("Redis cluster connection error:", err.message);
 });
 
 export const setCache = async (key: string, value: string) => {
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
-            console.warn("Redis is down, skipping setCache.");
+            console.warn("Redis cluster is down, skipping setCache.");
             return null;
         }
 
@@ -48,7 +55,7 @@ export const setCache = async (key: string, value: string) => {
             throw new Error('CACHE VALUE MUST BE A STRING OR BUFFER');
         }
 
-        if (typeof value === 'string' && value.length > 500 * 1024) {  // 500 KB LIMIT
+        if (typeof value === 'string' && value.length > 500 * 1024) { // 500 KB LIMIT
             throw new Error('CACHE VALUE IS TOO LARGE, MAXIMUM SIZE IS 500KB');
         }
 
@@ -67,7 +74,7 @@ export const setCache = async (key: string, value: string) => {
 export const getCache = async (key: string) => {
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
-            console.warn("Redis is down, skipping getCache.");
+            console.warn("Redis cluster is down, skipping getCache.");
             return null;
         }
 
