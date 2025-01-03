@@ -82,7 +82,7 @@ export const setCache = async (key: string, value: string) => {
 
         return await redisClient.set(key, value, 'EX', ttl);
     } catch (err) {
-        console.error("ERROR IN SETCACHE:", err.message, {key, value: JSON.stringify(value)});
+        console.error("ERROR IN SETCACHE:", err.message, JSON.stringify({key, value}));
         throw err;
     }
 };
@@ -97,7 +97,7 @@ export const getCache = async (key: string) => {
         const data = await redisClient.get(key);
         return data ? JSON.parse(data) : null;
     } catch (err) {
-        console.error("Error in getCache:", err.message, {key});
+        console.error("Error in getCache:", err.message, JSON.stringify({key}));
         return null;
     }
 };
