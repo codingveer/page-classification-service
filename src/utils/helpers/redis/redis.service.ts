@@ -1,23 +1,39 @@
 import Redis from 'ioredis';
 import crypto from "crypto";
 
-const { REDIS_HOSTS, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
+const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
+
 
 // Parse Redis cluster nodes from environment variable
-if (!REDIS_HOSTS) {
-    throw new Error("REDIS_HOSTS environment variable is not defined");
+if (!REDIS_HOST) {
+    throw new Error("REDIS_HOST environment variable is not defined");
 }
 
-const clusterNodes = REDIS_HOSTS.split(',').map(node => {
-    const [host, port] = node.split(':');
-    if (!host || !port) {
-        throw new Error(`Invalid Redis host definition: ${node}`);
+// export const redisClient = new Redis({
+//     host: REDIS_HOST,
+//     port: parseInt(REDIS_PORT, 10),
+//     password: REDIS_PASSWORD || "",  // Optional if you use a password
+//     // Optionally, add other settings like `db` if needed:
+//     // db: 0,  // Specify the database number (default is 0)
+//     retryStrategy: (times: number) => {
+//         // End reconnecting after 10 attempts
+//         if (times >= 10) {
+//             return undefined;
+//         }
+//         // Reconnect after a backoff time (exponentially growing)
+//         return Math.min(times * 100, 3000);
+//     },
+// });
+
+const redisNodes = [
+    {
+        host: REDIS_HOST,
+        port: parseInt(REDIS_PORT, 10),
     }
-    return { host, port: parseInt(port, 10) };
-});
+];
 
 // Create and connect a Redis Cluster client
-export const redisClient = new Redis.Cluster(clusterNodes, {
+export const redisClient = new Redis.Cluster(redisNodes, {
     redisOptions: {
         password: REDIS_PASSWORD || "",
     },
@@ -31,7 +47,7 @@ export const redisClient = new Redis.Cluster(clusterNodes, {
     },
 });
 
-redisClient.on('connect', () => console.info('Redis cluster client connected', REDIS_HOSTS));
+redisClient.on('connect', () => console.info('Redis client connected', REDIS_HOST));
 redisClient.on('error', (err) => {
     console.error("Redis cluster connection error:", err.message);
 });
