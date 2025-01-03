@@ -1,58 +1,37 @@
-import {createClient, RedisClientOptions} from 'redis';
+import Redis from 'ioredis';
 import crypto from "crypto";
 
-type RetryOptions = {
-    error?: {code : string};
-    total_retry_time: number;
-    attempt: number;
-}
-interface CustomRedisClientOptions extends RedisClientOptions {
-    retry_strategy?: (options: RetryOptions) => number | Error | undefined;
-}
-
 const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
-const redisConfig: CustomRedisClientOptions = {
-    socket: {
-        host: REDIS_HOST,
-        port: parseInt(REDIS_PORT, 10),
-    },
-    password : REDIS_PASSWORD || "",
-    retry_strategy: function (options: RetryOptions) {
-        if (options.error && options.error.code === "ECONNREFUSED") {
-            // End reconnecting on a specific error and flush all commands with
-            // an individual error
-            return new Error("The server refused the connection");
-        }
 
-        if (options.total_retry_time > 1000 * 60 * 60) {
-            // End reconnecting after a specific timeout and flush all commands
-            // with a individual error
-            return new Error("Retry time exhausted");
-        }
+const redisConfig = {
+    host: REDIS_HOST,
+    port: parseInt(REDIS_PORT, 10),
+    password: REDIS_PASSWORD || "",
+    retryStrategy: (times: number) => {
+        // retryStrategy expects 'times' to be a number representing retry attempts
 
-        if (options.attempt > 10) {
-            // End reconnecting with built in error
+        // Define the backoff strategy based on retry attempts
+        if (times >= 10) {
+            // End reconnecting after 10 attempts
             return undefined;
         }
 
-        // Reconnect after this time
-        return Math.min(options.attempt * 100, 3000);
+        // Reconnect after a backoff time (exponentially growing)
+        return Math.min(times * 100, 3000);
     },
 };
 
+// Create and connect a single Redis client using ioredis
+export const redisClient = new Redis(redisConfig);
 
-// Create and connect a single Redis client
-export const redisClient = createClient(redisConfig);
-
-redisClient.connect().catch((err) => {
+redisClient.on('connect', () => console.info('Redis client connected', REDIS_HOST));
+redisClient.on('error', (err) => {
     console.error("Redis connection error:", err.message, REDIS_HOST);
 });
 
-redisClient.on('connect', async () =>  console.info('redis client connected ', REDIS_HOST))
-
 export const setCache = async (key: string, value: string) => {
     try {
-        if (!redisClient.isReady) {
+        if (!redisClient.status || redisClient.status !== 'ready') {
             console.warn("Redis is down, skipping setCache.");
             return null;
         }
@@ -78,19 +57,16 @@ export const setCache = async (key: string, value: string) => {
             throw new Error('INVALID TTL VALUE');
         }
 
-        return await redisClient.set(key, value, {
-            EX: ttl,
-        });
-
+        return await redisClient.set(key, value, 'EX', ttl);
     } catch (err) {
         console.error("ERROR IN SETCACHE:", err.message);
-        throw err
+        throw err;
     }
 };
 
-export const getCache = async (key:string) => {
+export const getCache = async (key: string) => {
     try {
-        if (!redisClient.isReady) {
+        if (!redisClient.status || redisClient.status !== 'ready') {
             console.warn("Redis is down, skipping getCache.");
             return null;
         }
@@ -105,8 +81,7 @@ export const getCache = async (key:string) => {
 
 const hashSecret = process.env.HASH_SECRET || "LOCAL_HASH_SECRET";
 
-export const getHashedKey = (str : string) => {
+export const getHashedKey = (str: string) => {
     const hmac = crypto.createHmac("sha256", hashSecret);
     return hmac.update(str).digest("hex");
 };
-
