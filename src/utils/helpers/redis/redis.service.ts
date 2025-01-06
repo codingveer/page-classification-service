@@ -101,7 +101,7 @@ export const getCache = async (key: string) => {
         const data = await redisClient.get(key);
         return data ? JSON.parse(data) : null;
     } catch (err) {
-        console.error("Error in getCache:", err.message, {key});
+        console.error("Error in getCache:", err.message);
         return null;
     }
 };
