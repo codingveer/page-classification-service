@@ -10,7 +10,7 @@ try {
     }
 } catch (err) {
     console.error("Error: ", err.message);
-    throw err;  // Re-throw the error if needed, or handle it differently
+    throw err;
 }
 
 // export const redisClient = new Redis({
@@ -86,7 +86,7 @@ export const setCache = async (key: string, value: string) => {
 
         return await redisClient.set(key, value, 'EX', ttl);
     } catch (err) {
-        console.error("ERROR IN SETCACHE:", err.message);
+        console.error("ERROR IN SETCACHE:", err.message, {key});
         throw err;
     }
 };
