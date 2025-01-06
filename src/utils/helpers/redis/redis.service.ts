@@ -4,9 +4,13 @@ import crypto from "crypto";
 const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
 
 
-// Parse Redis cluster nodes from environment variable
-if (!REDIS_HOST) {
-    throw new Error("REDIS_HOST environment variable is not defined");
+try {
+    if (!REDIS_HOST) {
+        throw new Error("REDIS_HOST environment variable is not defined");
+    }
+} catch (err) {
+    console.error("Error: ", err.message);
+    throw err;  // Re-throw the error if needed, or handle it differently
 }
 
 export const redisClient = new Redis({
