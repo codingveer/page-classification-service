@@ -1,6 +1,4 @@
 import overrides from './overrides';
-import nr from 'newrelic';
-import { isNewrelicEnabled } from './core/helpers';
 import StrapiWidget from './StrapiWidget';
 
 export default class BaseController {
@@ -235,17 +233,6 @@ export default class BaseController {
         });
 
         return result;
-    }
-
-    /**
-   * Set newrelic transaction name
-   *
-   * @param {String} name
-   */
-    setNrTransaction(name) {
-        if (isNewrelicEnabled()) {
-            nr.setTransactionName(name);
-        }
     }
 
     /**
