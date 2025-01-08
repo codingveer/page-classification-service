@@ -19,6 +19,7 @@ import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
+import { getCache, setCache } from "../../utils/helpers/redis/redis.service";
 
 const category = new CategoryController();
 const Makescontroller = new MakeController();
@@ -106,6 +107,14 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     //     }
     // } 
     else {
+        if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true') {
+            // IF THE URL'S CORESPONDING RESPONSE IS ALREADY CACHED, WE ARE USING THAT CACHE
+            /* RIGHT NOW WE ARE ONLY CACHING CATEGORY RESPONSES ONLY,
+            STILL WE CAN HAVE THE getCache ON TOP GIVEN THAT REDIS ONLY TAKES AROUND 2MS TO RESPOND */
+            const cachedResult = await getCache(request.url);
+            if (cachedResult) return reply.code(200).send({ data: { ...cachedResult, isCachedResponse: true } });
+        }
+
         try {
             pages = await _getPageTypeData(domain, uri, tid);
         } catch (error) {
@@ -133,11 +142,18 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
 
     try {
         switch (pageType) {
-            case "category":
-                result = await category.index(request, domain, pages);
-                pageType = await _determineCategoryLevel(pages); // Override Page Type for Category only
+            case "category": {
+
+                [result, pageType] = await Promise.all([
+                    category.index(request, domain, pages),
+                    _determineCategoryLevel(
+                        pages
+                    ) /* Override Page Type for Category only */,
+                ]);
+
                 transaction = pageType;
                 break;
+            }
             case "make":
                 result = await Makescontroller.index(request, domain, pages);
                 break;
@@ -217,6 +233,12 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
             result["canonicalUri"] = uri;
         }
 
+
+        if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
+            setCache(request.url, JSON.stringify(result)).catch((err) => {
+                console.error('Failed to set nav category cache:', err.message);
+            });
+        }
         return reply.code(200).send({ data: result });
     } catch (error) {
         return reply.code(500).send(error.message);

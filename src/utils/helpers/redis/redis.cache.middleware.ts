@@ -3,7 +3,7 @@ import {
     type FastifyRequest,
 } from "fastify";
 import { IRecommendationRequestParams, IRecommendationRequestQS } from '../../../modules/recommendation/recommendation.type';
-import { getCache, getHashedKey, setCache } from "./redis.service";
+import { getCache, setCache } from "./redis.service";
 import { routeToRedisFlagMapping } from "./routeToRedisMapping";
 
 export const redisGetCacheMiddleware = async (
@@ -13,22 +13,20 @@ export const redisGetCacheMiddleware = async (
     }>,
     reply: FastifyReply,
 ) => {
-    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req)
+    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
+
     if(isRedisCachingEnabled){
         try {
-            const keyString = JSON.stringify({...req.params, ...req.query});
-            const redisHashedKey = getHashedKey(keyString);
-            const cachedResponse = await getCache(redisHashedKey);
-            reply.locals.redisHashedKey = redisHashedKey
+            const redisCacheKey = req.url
+            const cachedResponse = await getCache(redisCacheKey);
+            reply.locals.redisCacheKey = redisCacheKey
 
             if (cachedResponse) {
                 reply.locals.cacheResponseSent = true
-                reply.code(200).send(cachedResponse);
+                reply.code(200).send({ ...cachedResponse, isCachedResponse: true });
             }
         } catch (error) {
-            reply.log.debug("Debug level of logging");
-            reply.log.debug(error);
-            reply.code(500).send(error);
+            console.error("Error in Redis Get Cache:", error.message);
         }
     }
 };
@@ -39,15 +37,17 @@ export const redisSetCacheMiddleware = async (
         Params: IRecommendationRequestParams
     }>,
     reply: FastifyReply,
-    payload : unknown
+    payload: unknown
 ) => {
-    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req)
-    if(isRedisCachingEnabled){
-        const {redisHashedKey, cacheResponseSent} = reply.locals
+    const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
+    const { redisCacheKey, cacheResponseSent } = reply.locals;
 
-        if (reply.statusCode === 200 && !cacheResponseSent) {
-            if (redisHashedKey) {
-                setCache(redisHashedKey as string, payload as string);
+    if (isRedisCachingEnabled && reply.statusCode === 200 && !cacheResponseSent) {
+        if (redisCacheKey) {
+            try {
+                await setCache(redisCacheKey as string, payload as string);
+            } catch (err) {
+                console.error("Failed to set cache:", err.message);
             }
         }
     }
@@ -56,9 +56,12 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
     try {
-        return req.method === 'GET' && process.env[routeToRedisFlagMapping[req.routerPath]] === 'true'
+        let path = req.routeOptions.url
+        if(path.startsWith('/v3/nav-categories'))  path = '/v3/nav-categories'
+
+        return req.method === 'GET' && process.env[routeToRedisFlagMapping[path]] === 'true'
     } catch (error) {
-        console.error('error in isCurrentRouteCachingEnabled', error)
+        console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false
     }
 }
