@@ -2,7 +2,7 @@ import { FastifyRequest } from "fastify";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
-import { getUserParameters } from "../../utils/helpers";
+import { getUserParameters, getXCtrValues } from "../../utils/helpers";
 import { createFitmentFilter } from "../search/search.helpers";
 import { VehicleFilter } from "../recommendation/recommendation.type";
 
@@ -15,6 +15,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     const topLevelCategory = req?.query?.topLevel ?? ''
     // categoryLevel VALUE WILL BE 1 IN CASE OF VEHICLE LANDING PAGE 
     const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}` || '1'
+    const { userAgent } = getXCtrValues(req)
 
     if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
@@ -29,9 +30,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         userParameters
         );
         if (process.env.ENABLE_CONSOLE_LOG === 'true') {
-            console.log(`-- payload:{ filters:{group_id:${req.query.topLevel} wholesale:${req.query.wos == 'true' ? 1 : 0}} fmtOptions:{
-            groups_max_depth:5
-        }} -- user parameters : ${JSON.stringify(userParameters)}`);
+            console.log(`-- payload:{ filters:{group_id:${req.query.topLevel} wholesale:${req.query.wos == 'true' ? 1 : 0}} fmtOptions:{groups_max_depth:2}} -- user parameters : ${JSON.stringify(userParameters)}, userAgentFromCookie: ${userAgent}, userAgentFromHeader: ${req.headers['user-agent']}`);
         }
 
         const categoryPart = subCategoryDataMapper(req, constructorData);
@@ -42,14 +41,15 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 resultsPerPage: 1,
                 filters: { ...fitmentFilter, wholesale: req.query.wos == 'true' ? 1 : 0 },
                 fmtOptions: {
-                    groups_max_depth: categoryLevel === '1' ? 2 : 1
+                    groups_max_depth: categoryLevel === '1' ? 2 : 1,
+                    facet_groups_limit: 0
                 }
 
             },
             userParameters
         );
         if (process.env.ENABLE_CONSOLE_LOG === 'true') {
-            console.log(`-- payload:{ resultsPerPage:200 fmtOptions:{groups_max_depth: 100}  -- user parameters : ${JSON.stringify(userParameters)}`);
+            console.log(`-- payload:{ resultsPerPage:200 fmtOptions:{groups_max_depth: 1}  -- user parameters : ${JSON.stringify(userParameters)}, userAgentFromCookie: ${userAgent}, userAgentFromHeader: ${req.headers['user-agent']}`);
         }
 
         const categoryPart = subCategoryDataMapper(req, constructorData);

@@ -45,12 +45,9 @@ async function buildApp(): Promise<FastifyInstance> {
         /* DIRECTLY USING THE ENV VALUE CAUSING AN ERROR */
         trustProxy: process.env.TRUST_PROXY && process.env.TRUST_PROXY === 'true' ? true : false,
         logger: {
-            transport: {
-                target: 'pino-pretty',
-                options: {
-                    singleLine: true,  // Ensures logs are output in a single line
-                    translateTime: 'SYS:standard', // Optionally format time
-                    ignore: 'pid,hostname', // Ignore unwanted fields like pid and hostname to keep logs simple
+            formatters: {
+                level(label) {
+                    return { level: label };
                 },
             },
             level: 'trace',
@@ -85,6 +82,13 @@ async function buildApp(): Promise<FastifyInstance> {
         } else {
             // Optionally log or handle the case where New Relic is not available
             // console.warn('New Relic agent is not available.');
+        }
+        done();
+    });
+
+    app.addHook('onRequest', (request, reply, done) => {
+        if (request.url === '/') {
+            request.log.level = 'silent';
         }
         done();
     });

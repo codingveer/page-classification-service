@@ -8,4 +8,5 @@ export const routeToRedisFlagMapping = {
     '/eseo': 'REDIS_SEO_CACHE_FLAG',
     '/shipping-options/getEstimatedDeliveryDates': 'REDIS_SHIPPING_CACHE_FLAG',
     '/vehicle': 'REDIS_VEHICLE_CACHE_FLAG',
+    '/v3/nav-categories': 'REDIS_NAV_CATEGORY_CACHE_FLAG'
 }

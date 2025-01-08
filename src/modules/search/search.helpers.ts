@@ -75,7 +75,7 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routerPath) : req.url
+    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routeOptions.url) : req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -218,6 +218,8 @@ const getFinalSearchResponse = (
     const allUniversalFlag = isVehicleSelected ? allUniversal : false
     // IF FITMENT MATCH IS FOUND AND THERE IS NO TERM, THAT PROVES THE SEARCH TERM ONLY CONTAINS YMMSE QUERY, SO IT WILL BE A VEHICLE KEYWORD
     const vehicleKeyword = fitment && fitment[0] && !term ? true : false
+    const matchedTerm = getMatchedTerms(response?.response?.results?.[0]?.matched_terms)
+    const searchedKeyword = decode(req.query.q)
 
     const finalResponse = {
         items: formattedResponse,
@@ -231,17 +233,18 @@ const getFinalSearchResponse = (
         sortBy: response.request.sort_by,
         selectedPart,
         selectedBrand: '',
-        selectedKeyword: encode(req.query.q),
+        selectedKeyword: searchedKeyword,
         selectedVehicle,
         allUniversal: allUniversalFlag || '',
         vehicleKeyword,
-        searchKeyword: encode(req.query.q),
+        searchKeyword: searchedKeyword,
         isVehicleFit,
         productIds,
         request: response.request,
         resultId,
         isNlpSearch: Boolean(isNLPSearchCall),
         retryWithNLP: isPostNullSearchNLPCall,
+        matchedTerm,
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
         userParameters,
@@ -533,13 +536,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
+            }/${vehicle.submodel
+                ? encode(vehicle.submodel) + "/"
+                : ""
+            }${vehicle.cylinders
+                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+                : ""
+            }${sku.toUpperCase()}.html`
 
         return productUri
     }
@@ -610,7 +613,7 @@ const getNLPSearchResponse = async (
         resultsPerPage,
         page
     },
-    userParameters
+        userParameters
     )
     if (process.env.ENABLE_CONSOLE_LOG === 'true') {
         console.log(`-- payload : { query:${searchQuery} resultsPerPage:${resultsPerPage} page:${page} } -- user parameters : ${JSON.stringify(userParameters)}`);
@@ -658,6 +661,14 @@ const isYMMInQuery = (str: string) => {
     }
     return false;
 };
+function getMatchedTerms(matchedTerms: string[]) {
+    let entireMatchedTerm = ""
+    if (matchedTerms && matchedTerms?.length > 0) {
+        entireMatchedTerm = matchedTerms.join("");
+    }
+
+    return entireMatchedTerm
+}
 
 
 export {
