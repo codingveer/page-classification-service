@@ -1,5 +1,5 @@
 import { FastifyRequest } from "fastify";
-import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse } from "./search.helpers";
+import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse, isYMMInQuery } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
@@ -14,9 +14,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
 
     let doesQueryHaveYMM = false;
-    // REGEX TO CHECK IF THE QUERY HAS MORE THAN 2 WORDS AND SEQUENCE OF EXACTLY 4 DIGITS, TRYING TO FIGURE OUT IF QUERY HAS YMM
-    const regex = /(?=.*\d{4})(\w+[\s_]+){2,}\w+/;
-    if (req.query.q && regex.test(req.query.q)) doesQueryHaveYMM = true;
+
+    if (req.query.q && isYMMInQuery(req.query.q)) doesQueryHaveYMM = true;
 
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
