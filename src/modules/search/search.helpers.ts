@@ -1,5 +1,5 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
-import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, UserParameters, Vehicle, VehicleFilter } from "./search.type";
+import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, UserParameters, Vehicle, VehicleFilter, VehicleTitles } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
@@ -30,7 +30,7 @@ const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
             const productUri = formatProductUri(vehicle, brand, part, sku)
             const isPrivateLabel = item?.data?.facets.find(facet => facet.name === 'privatelabel')?.values[0] === 'True'
             const mfrNumber = item?.data?.mfrNumber ?? ''
-            const skuTitle = formatSkuTitle(item?.value, vehicle, isPrivateLabel, mfrNumber)
+            const skuTitle = formatSkuTitle(item?.value, vehicle, isPrivateLabel, mfrNumber, item?.data?.vehicle_titles)
             const hasFitNote = !!fitNotes?.length && !!fitNotes[0]?.fnotes
             const seRequired = vehicle && !!fitNotes?.length ? true : false
 
@@ -551,9 +551,36 @@ const formatProductUri = (
     return productUri
 }
 
-const formatSkuTitle = (title: string, vehicle: VehicleFilter, isPrivateLabel: boolean, mfrNumber: string) => {
+const formatSkuTitle = (title: string, vehicle: VehicleFilter, isPrivateLabel: boolean, mfrNumber: string, vehicleTitles: VehicleTitles) => {
     let formattedTitle = title;
     const isVehicleLocked = vehicle?.year && vehicle?.make && vehicle?.model
+
+    // WHEN THE VEHICLE IS SELECTED USING THE vehicle_titles VALUE
+    if (isVehicleLocked && vehicleTitles?.titles && vehicleTitles?.vehicles) {
+        const vehicleFitmentFilterData = createFitmentFilter(vehicle);
+        const exactVehicleFitment = vehicleFitmentFilterData?.fitment?.length > 1 ? vehicleFitmentFilterData.fitment[vehicleFitmentFilterData.fitment.length - 2] : null;
+
+        if (!exactVehicleFitment) {
+            console.error('exactVehicleFitment is missing or invalid');
+            return formattedTitle;
+        }
+        
+        const vehicleMapping = vehicleTitles.vehicles[exactVehicleFitment];
+        if (!vehicleMapping) {
+            // IF vehicleMapping NOT FOUND IN VEHICLES LIST THEN FALLING BACK TO title
+            return formattedTitle;
+        }
+        
+        const titleMapping = vehicleTitles.titles[vehicleMapping];
+        if (!titleMapping) {
+            console.error(`titleMapping not found for vehicleMapping=${vehicleMapping}`, JSON.stringify(vehicleTitles));
+            return formattedTitle;
+        }
+        
+        return titleMapping;
+
+    }
+
     if (!isPrivateLabel && !isVehicleLocked && !formattedTitle.includes(mfrNumber)) {
         formattedTitle = `${mfrNumber} ${title}`
     }
