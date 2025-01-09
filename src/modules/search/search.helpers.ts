@@ -536,13 +536,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-            }/${vehicle.submodel
-                ? encode(vehicle.submodel) + "/"
-                : ""
-            }${vehicle.cylinders
-                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-                : ""
-            }${sku.toUpperCase()}.html`
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
 
         return productUri
     }
@@ -613,7 +613,7 @@ const getNLPSearchResponse = async (
         resultsPerPage,
         page
     },
-        userParameters
+    userParameters
     )
     if (process.env.ENABLE_CONSOLE_LOG === 'true') {
         console.log(`-- payload : { query:${searchQuery} resultsPerPage:${resultsPerPage} page:${page} } -- user parameters : ${JSON.stringify(userParameters)}`);

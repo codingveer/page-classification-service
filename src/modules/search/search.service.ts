@@ -15,7 +15,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
 
     let doesQueryHaveYMM = false;
 
-    if (req.query.q && isYMMInQuery(req.query.q)) doesQueryHaveYMM = true;
+    if (req.query.q && isYMMInQuery(decode(req.query.q))) doesQueryHaveYMM = true;
 
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
