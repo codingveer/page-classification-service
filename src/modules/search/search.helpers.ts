@@ -567,7 +567,7 @@ const formatSkuTitle = (title: string, vehicle: VehicleFilter, isPrivateLabel: b
         
         const vehicleMapping = vehicleTitles.vehicles[exactVehicleFitment];
         if (!vehicleMapping) {
-            // IF vehicleMapping NOT FOUND IN VEHICLES LIST THEN FALLING BACK TO title
+            // IF exactVehicleFitment NOT FOUND IN VEHICLES LIST THEN FALLING BACK TO title
             return formattedTitle;
         }
         
