@@ -1,4 +1,3 @@
-import nr from "newrelic";
 import Page from "../../utils/shared/Page";
 import BrandController from "./BrandController.controller";
 import BrandPartController from "./BrandPartController.controller";
@@ -13,7 +12,6 @@ import PageRedirect from "./PageredirectController.controller";
 import PartController from "./PartController";
 import NonStandardController from "./NonStandardController.controller";
 import PdpControllerV2 from "./PdpController";
-import { isNewrelicEnabled } from "../../utils/shared/core/helpers";
 import Config from "../../utils/shared/configs/pages";
 import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
@@ -138,8 +136,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
 
     }
 
-    let transaction = pageType;
-
     try {
         switch (pageType) {
             case "category": {
@@ -151,7 +147,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                     ) /* Override Page Type for Category only */,
                 ]);
 
-                transaction = pageType;
                 break;
             }
             case "make":
@@ -216,10 +211,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                 return reply.code(200).send(pageRedirect.index(request, reply));
             default:
                 return reply.code(500).send("Unknown page type.");
-        }
-
-        if (isNewrelicEnabled() && transaction) {
-            nr.setTransactionName(`/v2/pages/${transaction}`);
         }
 
         result["selectedAttributes"] = await _getSelectedAttributes(

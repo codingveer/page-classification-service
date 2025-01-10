@@ -309,12 +309,19 @@ export default class VehiclesController extends BaseController {
                     vehicleSpecifications,
                     questions,
                 ]) => {
+                    const categoryPartDetails = [
+                        {
+                            "text": "Exterior Accessories",
+                            "link": "/exterior-accessories",
+                            "categories": categoryPart?.categories
+                        }
+                    ]
                     return Promise.resolve({
                         articles: seo.articles,
                         summary: seo.summary,
                         meta: metas,
                         vehicle: vehicleNode,
-                        categoryPart: categoryPart.navigationCategories,
+                        categoryPart: categoryPartDetails,
                         videos,
                         blogs,
                         breadcrumb,
@@ -367,17 +374,25 @@ export default class VehiclesController extends BaseController {
 
         const ymmseResult = await Promise.all(
             this._aggregatedVehicleInfo(request, vehicleNode, vehicleData)
-        ).then(([metas, breadcrumb, categoryPart, videos, blogs]) =>
-            Promise.resolve({
+        ).then(([metas, breadcrumb, categoryPart, videos, blogs]) => {
+            const categoryPartDetails = [
+                {
+                    "text": "Exterior Accessories",
+                    "link": "/exterior-accessories",
+                    "categories": categoryPart?.categories
+                }
+            ]
+            return Promise.resolve({
                 meta: metas,
                 vehicle: vehicleNode,
-                categoryPart: categoryPart.navigationCategories,
+                categoryPart: categoryPartDetails,
                 videos,
                 blogs,
                 breadcrumb,
                 pageType: constant.PAGETYPE.vlp,
                 categoryUserParameters: categoryPart.userParameters
             })
+        }
         );
 
         if (
@@ -571,6 +586,7 @@ export default class VehiclesController extends BaseController {
     _aggregatedVehicleInfo(request, vehicleNode, vehicleData) {
         const domain = this.getDomain(request);
         const metas = this.metas.setDomain(domain);
+        request.query.topLevel = "Exterior Accessories";
 
         return [
             metas
@@ -637,6 +653,8 @@ export default class VehiclesController extends BaseController {
                 return questions.getAggregatedQuestions(productList, path.pageType);
             })
             : undefined;
+
+        request.query.topLevel = "Exterior Accessories";
 
         return [
             metas
