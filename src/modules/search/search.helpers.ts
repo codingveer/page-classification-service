@@ -551,40 +551,49 @@ const formatProductUri = (
     return productUri
 }
 
-const formatSkuTitle = (title: string, vehicle: VehicleFilter, isPrivateLabel: boolean, mfrNumber: string, vehicleTitles: VehicleTitles) => {
-    let formattedTitle = title;
-    const isVehicleLocked = vehicle?.year && vehicle?.make && vehicle?.model
-
-    // WHEN THE VEHICLE IS SELECTED USING THE vehicle_titles VALUE
-    if (isVehicleLocked && vehicleTitles?.titles && vehicleTitles?.vehicles) {
-        const vehicleFitmentFilterData = createFitmentFilter(vehicle);
-        const exactVehicleFitment = vehicleFitmentFilterData?.fitment?.length > 1 ? vehicleFitmentFilterData.fitment[vehicleFitmentFilterData.fitment.length - 2] : null;
-
-        if (!exactVehicleFitment) {
-            console.error('exactVehicleFitment is missing or invalid');
-            return formattedTitle;
-        }
-        
-        const vehicleMapping = vehicleTitles.vehicles[exactVehicleFitment];
-        if (!vehicleMapping) {
-            // IF exactVehicleFitment NOT FOUND IN VEHICLES LIST THEN FALLING BACK TO title
-            return formattedTitle;
-        }
-        
-        const titleMapping = vehicleTitles.titles[vehicleMapping];
-        if (!titleMapping) {
-            console.error(`titleMapping not found for vehicleMapping=${vehicleMapping}`, JSON.stringify(vehicleTitles));
-            return formattedTitle;
-        }
-        
-        return titleMapping;
-
+/**
+Resolves the vehicle title based on the provided vehicleTitles and vehicle.
+@param vehicleTitles - Object containing vehicles and coresponding title mappings.
+@param vehicle - selected vehicle object
+@returns The resolved vehicle title if vehicle fitment matches CIO vehicle_titles mapping, or null if no match is found.
+*/ 
+const resolveCIOVehicleTitle = (vehicleTitles: VehicleTitles, vehicle: VehicleFilter): string | null => {
+    if (!vehicleTitles?.titles || !vehicleTitles?.vehicles) return null;
+    const vehicleFitmentFilterData = createFitmentFilter(vehicle);
+    const exactVehicleFitment = vehicleFitmentFilterData?.fitment?.length > 1
+        ? vehicleFitmentFilterData.fitment[vehicleFitmentFilterData.fitment.length - 2]
+        : null;
+    if (!exactVehicleFitment) {
+        console.error('exactVehicleFitment is missing or invalid');
+        return null;
     }
+
+    const mappedVehicleKey = vehicleTitles.vehicles[exactVehicleFitment];
+    if (!mappedVehicleKey) return null;
+
+    const resolvedTitle = vehicleTitles.titles[mappedVehicleKey];
+    if (!resolvedTitle) {
+        console.error(`titleMapping not found for vehicleMapping=${mappedVehicleKey}`, JSON.stringify(vehicleTitles));
+        return null;
+    }
+    return resolvedTitle;
+};
+
+const formatSkuTitle = (
+    title: string,
+    vehicle: VehicleFilter,
+    isPrivateLabel: boolean,
+    mfrNumber: string,
+    vehicleTitles: VehicleTitles
+): string => {
+    const resolvedTitle = resolveCIOVehicleTitle(vehicleTitles, vehicle);
+    if (resolvedTitle) return resolvedTitle;
+    let formattedTitle = title;
+    const isVehicleLocked = vehicle?.year && vehicle?.make && vehicle?.model;
 
     if (!isPrivateLabel && !isVehicleLocked && !formattedTitle.includes(mfrNumber)) {
         formattedTitle = `${mfrNumber} ${title}`
     }
-
     return formattedTitle
 }
 
