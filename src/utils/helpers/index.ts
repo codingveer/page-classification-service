@@ -9,20 +9,35 @@ export function getUserParameters(
         Querystring: { userId?: string },
     }>
 ) { 
-    const {ConstructorioID_client_id, ConstructorioID_session_id, userId: xctrUserId, userIp, userAgent} = getXCtrValues(req)
+    const { ConstructorioID_client_id, ConstructorioID_session_id, userId: xctrUserId, userIp, userAgent } = getXCtrValues(req)
 
-    const userId = req.cookies['userId'] || xctrUserId || req.query.userId || ''
-    const clientId = ConstructorioID_client_id;
-    const sessionId = ConstructorioID_session_id;
+    // If ConstructorioID_client_id is not present, generate a new one
+    const isClientIdPDSGenerated = !ConstructorioID_client_id
+    const clientId = ConstructorioID_client_id || generateUUID();
+
+    // If ConstructorioID_session_id is not present, default to 1
+    const sessionId = ConstructorioID_session_id || 1;
+
+    const userId = req.cookies['userId'] || xctrUserId || req.query.userId || '';
+    
     const userParameters = {
         ...(sessionId && { sessionId: parseInt(sessionId) }),
         ...(clientId && { clientId }),
         userId,
         userIp: userIp || req.ip,
-        userAgent: userAgent || req.headers['user-agent']
+        userAgent: userAgent || req.headers['user-agent'],
+        isClientIdPDSGenerated
     };
 
-    return userParameters
+    return userParameters;
+}
+
+const generateUUID = (): string => {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+    });
 }
 
 export const getXCtrValues = (req) => req.headers['x-ctr-value'] ? JSON.parse(decodeURIComponent(req.headers['x-ctr-value'])) : {}
