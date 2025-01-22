@@ -23,7 +23,7 @@ import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
 import { constructorInstance } from '../helpers/constructorInstance';
-import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
+import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails, getUserSegment } from '../../modules/search/search.helpers';
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
 import { getUserParameters } from '../helpers';
 
@@ -89,13 +89,15 @@ export default class Products extends ApiService implements ProductsInterface {
 
             const force_index = query?.force_index
             const constructorIO = constructorInstance(force_index);
+            const segmentInfo = getUserSegment(request.query?.vehicle)
             constructorIO.browse.getBrowseResults(filterName, filterValue, {
                 resultsPerPage,
                 filters,
                 page: currentpage,
                 sortBy,
                 sortOrder,
-                hiddenFacets
+                hiddenFacets,
+                ...(segmentInfo?.isValid ? segmentInfo?.segment : {})
             },
             userParameters
             ).then(response => {

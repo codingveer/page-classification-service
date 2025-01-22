@@ -3,7 +3,7 @@ import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { getUserParameters, getXCtrValues } from "../../utils/helpers";
-import { createFitmentFilter } from "../search/search.helpers";
+import { createFitmentFilter, getUserSegment } from "../search/search.helpers";
 import { VehicleFilter } from "../recommendation/recommendation.type";
 
 const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>, vehicleNode?: VehicleFilter) => {
@@ -16,6 +16,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     // categoryLevel VALUE WILL BE 1 IN CASE OF VEHICLE LANDING PAGE 
     const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}` || '1'
     const { userAgent } = getXCtrValues(req)
+    const segmentInfo = getUserSegment(req.query?.vehicle)
 
     if (!vehicle) {
         const constructorData = await constructorIO.browse.getBrowseGroups({
@@ -25,7 +26,8 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             },
             fmtOptions: {
                 groups_max_depth: 2
-            }
+            },
+            ...(segmentInfo?.isValid ? segmentInfo?.segment : {})
         },
         userParameters
         );
@@ -43,8 +45,8 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 fmtOptions: {
                     groups_max_depth: categoryLevel === '1' ? 2 : 1,
                     facet_groups_limit: 0
-                }
-
+                },
+                ...(segmentInfo?.isValid ? segmentInfo?.segment : {})
             },
             userParameters
         );

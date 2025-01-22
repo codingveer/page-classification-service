@@ -1,10 +1,11 @@
 import { SearchResponse } from "@constructor-io/constructorio-node/src/types";
-import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, UserParameters, Vehicle, VehicleFilter } from "./search.type";
+import { ActualPriceCasing, AvailableRefinement, DataFacet, DynamicObject, FacetType, Fitnotes, ItemResponse, Refinement, ResponseFacet, Result, SearchRequest, SegmentInfo, UserParameters, Vehicle, VehicleFilter } from "./search.type";
 import { FastifyRequest } from "fastify/types/request";
 import { decode } from "../../utils/shared/core/helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import Logger from "../../utils/shared/core/Logger";
 import { getXCtrValues } from "../../utils/helpers";
+import { EURO_BRANDS } from "./utils/constants";
 
 const searchDataMapper = (data: Result[], vehicle?: VehicleFilter) => {
     const formattedResponse: ItemResponse[] = [];
@@ -604,14 +605,16 @@ const getNLPSearchResponse = async (
     page: number,
     userParameters: UserParameters,
     doesQueryHaveYMM: boolean,
-    postNullSearchCall?: boolean
+    postNullSearchCall: boolean,
+    segmentInfo: SegmentInfo
 ) => {
     const searchQuery = postNullSearchCall ? getNLPSearchQuery(req?.query?.vehicle, doesQueryHaveYMM, searchKeyWord) : searchKeyWord
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
     const nlpResponse = await constructorIO.search.getVoiceSearchResults(searchQuery, {
         resultsPerPage,
-        page
+        page,
+        ...(segmentInfo?.isValid ? segmentInfo?.segment : {})
     },
     userParameters
     )
@@ -670,6 +673,13 @@ function getMatchedTerms(matchedTerms: string[]) {
     return entireMatchedTerm
 }
 
+function getUserSegment(vehicle?: Vehicle) {
+    if (vehicle?.make && EURO_BRANDS.includes(decode(vehicle.make))) {
+        return { isValid: true, segment: { us: "euro" } }
+    }
+
+    return { isValid: false, segment: {} };
+}
 
 export {
     searchDataMapper,
@@ -684,5 +694,6 @@ export {
     encode,
     generateURL,
     getNLPSearchResponse,
-    isYMMInQuery
+    isYMMInQuery,
+    getUserSegment
 }
