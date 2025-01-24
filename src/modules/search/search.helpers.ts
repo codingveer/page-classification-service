@@ -245,9 +245,9 @@ const getFinalSearchResponse = (
         isNlpSearch: Boolean(isNLPSearchCall),
         retryWithNLP: isPostNullSearchNLPCall,
         matchedTerm,
+        userParameters,
 
         /* FOR DEBUGGING, SHOULD BE REMOVED START */
-        userParameters,
         "x-ctr-value": getXCtrValues(req),
         'req.ip': req.ip
         /* FOR DEBUGGING, SHOULD BE REMOVED END */
