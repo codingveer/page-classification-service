@@ -6,7 +6,7 @@ import {
     getStaticSavingAmount,
     isFalsy,
 } from '../../utils/shared/core/helpers';
-import ProductDetailsError  from '../../utils/shared/errors/classes/api/ProductDetailsError';
+import ProductDetailsError from '../../utils/shared/errors/classes/api/ProductDetailsError';
 import Products from '../../utils/shared/Products';
 import Rtpi from '../../utils/shared/Rtpi';
 import ProductTools from '../../utils/shared/ProductTools';
@@ -29,9 +29,8 @@ export default class PdpController extends BaseController {
     }
 
     async index(request, pageData) {
-        this.setNrTransaction('/v2/pages/sku');
 
-        let fields=null;
+        let fields = null;
         let widgets = null;
         let productDetails = null;
         let rtpiPromise = {};
@@ -47,12 +46,12 @@ export default class PdpController extends BaseController {
                 this.getFields(request, 'sku'),
                 this._productDetails(pageData, request),
             ]);
-            productDetails=pr[1]
-      
-            fields=pr[0].filter(item => !Array.isArray(item));
-            widgets=pr[0].filter(item => Array.isArray(item));
-            widgets=widgets[0]
-      
+            productDetails = pr[1]
+
+            fields = pr[0].filter(item => !Array.isArray(item));
+            widgets = pr[0].filter(item => Array.isArray(item));
+            widgets = widgets[0]
+
         } else {
             fields = await this.getFields(request);
             const collection = [
@@ -92,7 +91,7 @@ export default class PdpController extends BaseController {
 
         const tasks = new PdpTasks(fields, params);
         const result = await tasks.exec();
-        result.headings={}
+        result.headings = {}
         const { domain, pageType } = params;
 
         // Check if URI is coming from /details
@@ -104,12 +103,12 @@ export default class PdpController extends BaseController {
         ])
             .then(([realtimePrice, productTools]) => {
                 if (this.inFields(fields, 'structuredData')) {
-                    result['structuredData']=this._structuredData(result, domain);
+                    result['structuredData'] = this._structuredData(result, domain);
                 }
 
                 if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request))) {
                     const metaSrvc = tasks.locals['meta'];
-                    result['canonicalUri']= '';
+                    result['canonicalUri'] = '';
                     result.meta.tags.push(metaSrvc.noIndexNoFollow());
                 }
 
@@ -130,30 +129,30 @@ export default class PdpController extends BaseController {
                         stkVariants,
                     );
 
-                    result['productDetails.pricing']= updatedPriceStk;
-                    result['productDetails.repairTools']= productTools;
-                    result['productDetails.kitData']= kitData;
-                    result['productDetails.setKitData']=setKitData;
-                    result['productDetails.upsellProducts']=upsellProducts;
-                    result['productDetails.recommendedProducts']= recommendedProducts;
+                    result['productDetails.pricing'] = updatedPriceStk;
+                    result['productDetails.repairTools'] = productTools;
+                    result['productDetails.kitData'] = kitData;
+                    result['productDetails.setKitData'] = setKitData;
+                    result['productDetails.upsellProducts'] = upsellProducts;
+                    result['productDetails.recommendedProducts'] = recommendedProducts;
 
-                    if(result['kitData']!=undefined)
-                        delete(result['kitData'].kitData);
-                    delete(result['setKitData']);
-                    delete(result['upsellProducts']);
-                    delete(result['recommendedProducts']);
+                    if (result['kitData'] != undefined)
+                        delete (result['kitData'].kitData);
+                    delete (result['setKitData']);
+                    delete (result['upsellProducts']);
+                    delete (result['recommendedProducts']);
                 }
 
                 if (this.inFields(fields, 'header', 'headings')) {
-                    result['header']=this._header(result);
-                    result['headings'].page=result.header;
+                    result['header'] = this._header(result);
+                    result['headings'].page = result.header;
                 }
 
                 return this.filterByFields(fields, result);
             });
         return prData
     }
-  
+
 
     _realtimePrice(request, pageData) {
         const pid = this._get(pageData, 'attributes.sku.product_id', null);
@@ -188,7 +187,7 @@ export default class PdpController extends BaseController {
         const isPla = !isFalsy(tid) || !isFalsy(TID);
         const details = await products.elsDetails(searchParams, isPla);
 
-        if (details['sku']==undefined) {
+        if (details['sku'] == undefined) {
             throw new ProductDetailsError(
                 NOT_FOUND,
                 'No products found',
@@ -209,58 +208,57 @@ export default class PdpController extends BaseController {
     }
 
     _searchParams(request, pageAttr) {
-        const  searchParams:{part_name?,brand_name?,sku?,vehicle?}={}
-        searchParams.vehicle={}
-        const year = this._get(pageAttr, 'attributes.year.year', '');    
-        if (pageAttr["attributes"]["part"]!=undefined) {
-            searchParams.part_name = pageAttr.attributes.part.part_name??undefined
+        const searchParams: { part_name?, brand_name?, sku?, vehicle?} = {}
+        searchParams.vehicle = {}
+        const year = this._get(pageAttr, 'attributes.year.year', '');
+        if (pageAttr["attributes"]["part"] != undefined) {
+            searchParams.part_name = pageAttr.attributes.part.part_name ?? undefined
         }
 
-        if (pageAttr["attributes"]["brand"]!=undefined ) {
-            searchParams.brand_name = pageAttr.attributes.brand.brand_name??undefined
+        if (pageAttr["attributes"]["brand"] != undefined) {
+            searchParams.brand_name = pageAttr.attributes.brand.brand_name ?? undefined
         }
 
-        if (pageAttr["attributes"]["sku"]!=undefined) {
-            searchParams.sku = pageAttr.attributes.sku.sku??undefined
+        if (pageAttr["attributes"]["sku"] != undefined) {
+            searchParams.sku = pageAttr.attributes.sku.sku ?? undefined
         }
 
         if (/\d{4}-\d{4}/.test(year)) {
-            searchParams['yearRange']= true;
+            searchParams['yearRange'] = true;
         }
 
-        if (( request["query"]["vehicle"])!=undefined) {
+        if ((request["query"]["vehicle"]) != undefined) {
             // request.query.vehicle.forEach(key => {
             //  searchParams['vehicle'][key]= decode(request.query.vehicle[key]);
             // });
-            for(const key in request.query.vehicle )
-            {
-                searchParams.vehicle[key]= request.query.vehicle[key] ?? undefined;
+            for (const key in request.query.vehicle) {
+                searchParams.vehicle[key] = request.query.vehicle[key] ?? undefined;
             }
             return searchParams;
         }
 
-        if (pageAttr["attributes"]["year"]!=undefined) {
-            searchParams.vehicle['year']= pageAttr.attributes.year.year??undefined;
+        if (pageAttr["attributes"]["year"] != undefined) {
+            searchParams.vehicle['year'] = pageAttr.attributes.year.year ?? undefined;
         }
 
-        if (pageAttr["attributes"]["make"]!=undefined ) {
-            searchParams.vehicle['make']= pageAttr.attributes.make.make_name??undefined
+        if (pageAttr["attributes"]["make"] != undefined) {
+            searchParams.vehicle['make'] = pageAttr.attributes.make.make_name ?? undefined
         }
 
-        if (pageAttr["attributes"]["model"]!=undefined) {
-            searchParams.vehicle['model']= pageAttr.attributes.model.model_name??undefined;
+        if (pageAttr["attributes"]["model"] != undefined) {
+            searchParams.vehicle['model'] = pageAttr.attributes.model.model_name ?? undefined;
         }
 
-        if (pageAttr["attributes"]["submodel"]!=undefined ) {
-            searchParams.vehicle['submodel']= pageAttr.attributes.submodel.submodel_name??undefined
+        if (pageAttr["attributes"]["submodel"] != undefined) {
+            searchParams.vehicle['submodel'] = pageAttr.attributes.submodel.submodel_name ?? undefined
         }
 
-        if (pageAttr["attributes"]["engine"]!=undefined ) {
-            searchParams.vehicle['cylinders']= pageAttr.attributes.engine.cylinders??undefined
+        if (pageAttr["attributes"]["engine"] != undefined) {
+            searchParams.vehicle['cylinders'] = pageAttr.attributes.engine.cylinders ?? undefined
         }
 
-        if (pageAttr["attributes"]["engine"]!=undefined) {
-            searchParams.vehicle['liter']= pageAttr.attributes.engine.liter??undefined
+        if (pageAttr["attributes"]["engine"] != undefined) {
+            searchParams.vehicle['liter'] = pageAttr.attributes.engine.liter ?? undefined
         }
 
         return searchParams;
@@ -303,7 +301,7 @@ export default class PdpController extends BaseController {
             };
         }
 
-        if (( 'model' in attributes)) {
+        if (('model' in attributes)) {
             attributes.model = {
                 modelId: this._get(attributes, 'model.model_id', null),
                 modelName: this._get(attributes, 'model.model_name', null),
@@ -327,7 +325,7 @@ export default class PdpController extends BaseController {
             };
         }
 
-        if (( 'part' in attributes)) {
+        if (('part' in attributes)) {
             attributes.part = {
                 partId: this._get(attributes, 'part.part_id', null),
                 partName: this._get(attributes, 'part.part_name', null),
@@ -376,7 +374,7 @@ export default class PdpController extends BaseController {
         const { query } = request;
         const queryArrKeys = Object.keys(query);
 
-        return queryArrKeys.some( (key) => {
+        return queryArrKeys.some((key) => {
             const lowKey = key.toLowerCase();
 
             return lowKey.includes('utm_') || lowKey === 'tid';
@@ -387,7 +385,7 @@ export default class PdpController extends BaseController {
         const { meta } = data;
         let header = '';
 
-        meta.tags.some( (tag, index) => {
+        meta.tags.some((tag, index) => {
             if (tag.properties[0].value !== 'description') return false;
             header = this._get(data, `meta.tags.${index}.properties.1.value`, '');
 
@@ -402,7 +400,7 @@ export default class PdpController extends BaseController {
         switch (pageType) {
             case 'ymm_sku':
                 cannonicalUri = uri
-        && !uri.includes( '.html') ? `${uri}.html` : uri;
+                    && !uri.includes('.html') ? `${uri}.html` : uri;
 
                 break;
             default:
@@ -413,7 +411,7 @@ export default class PdpController extends BaseController {
     _get(object, path, defaultValue?) {
         const keys = path.split('.');
         let result = object;
-  
+
         for (const key of keys) {
             if (result && typeof result === 'object' && key in result) {
                 result = result[key];
@@ -421,7 +419,7 @@ export default class PdpController extends BaseController {
                 return defaultValue;
             }
         }
-  
+
         return result !== undefined ? result : defaultValue;
     }
 }

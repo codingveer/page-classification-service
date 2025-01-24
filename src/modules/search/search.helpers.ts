@@ -683,6 +683,20 @@ const getNLPSearchQuery = (selectedVehicle: Vehicle, doesQueryHaveYMM: boolean, 
     return `${selectedVehicleQuery} ${searchKeyWord}`
 }
 
+const isValidYear = (year: number) => {
+    const currentYear = new Date().getFullYear();
+    return year >= 1951 && year <= currentYear + 1;
+};
+
+const isYMMInQuery = (str: string) => {
+    const regex = /\b(19[5-9]\d|20\d{2})\b/;
+    const yearMatch = str.match(regex);
+    if (yearMatch) {
+        const year = parseInt(yearMatch[0]);
+        return isValidYear(year) && /\b\w+\b.*\b\w+\b/.test(str);  // Check for at least two words
+    }
+    return false;
+};
 function getMatchedTerms(matchedTerms: string[]) {
     let entireMatchedTerm = ""
     if (matchedTerms && matchedTerms?.length > 0) {
@@ -705,5 +719,6 @@ export {
     seoEncode,
     encode,
     generateURL,
-    getNLPSearchResponse
+    getNLPSearchResponse,
+    isYMMInQuery
 }
