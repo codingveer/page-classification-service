@@ -6,7 +6,6 @@ import {
     formatRefinements,
     getNLPSearchResponse,
     isYMMInQuery,
-    getUserSegment
 } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
@@ -16,7 +15,6 @@ import decode from "../../utils/shared/decode";
 
 const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>) => {
     const userParameters = getUserParameters(req)
-    const segmentInfo = getUserSegment(req.query?.vehicle)
     const searchKeyWord = decode(decodeURIComponent(req.query.q)).replace(/%20/g, " ");
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
@@ -38,7 +36,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             userParameters,
             doesQueryHaveYMM,
             false,
-            segmentInfo
         )
         return finalResponse
     }
@@ -55,7 +52,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         page,
         sortBy,
         sortOrder,
-        ...(segmentInfo?.isValid ? segmentInfo?.segment : {})
     },
     userParameters
     );
@@ -72,7 +68,6 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             userParameters,
             doesQueryHaveYMM,
             true,
-            segmentInfo
         )
 
         return finalResponse

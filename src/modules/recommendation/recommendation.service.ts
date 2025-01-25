@@ -3,7 +3,6 @@ import { IRecommendationRequestParams, IRecommendationRequestQS } from "./recomm
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { formatResponse, makeFilterParameters } from "./recommendation.helper";
 import { getUserParameters } from "../../utils/helpers";
-import { getUserSegment } from "../search/search.helpers";
 
 const recommendationHandler = async (
     req: FastifyRequest<{
@@ -21,7 +20,6 @@ const recommendationHandler = async (
     const domain = req.query.domain || 'carparts.com'
     const itemCount = req.query.itemCount ? +req.query.itemCount + 5 : 11
     const hasVehicleFilter = !!req.query?.vehicle
-    const segmentInfo = getUserSegment(req.query?.vehicle)
 
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
@@ -30,7 +28,6 @@ const recommendationHandler = async (
         {
             ...parameters,
             numResults: itemCount,
-            ...(segmentInfo?.isValid ? segmentInfo?.segment : {})
         },
         userParameters,
         networkParameters
