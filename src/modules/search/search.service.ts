@@ -1,5 +1,12 @@
 import { FastifyRequest } from "fastify";
-import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse, isYMMInQuery } from "./search.helpers";
+import {
+    getSortingDetails,
+    getFinalSearchResponse,
+    createFitmentFilter,
+    formatRefinements,
+    getNLPSearchResponse,
+    isYMMInQuery,
+} from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
@@ -27,7 +34,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             resultsPerPage,
             page,
             userParameters,
-            doesQueryHaveYMM
+            doesQueryHaveYMM,
+            false,
         )
         return finalResponse
     }
@@ -43,7 +51,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         filters,
         page,
         sortBy,
-        sortOrder
+        sortOrder,
     },
     userParameters
     );
@@ -59,7 +67,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             page,
             userParameters,
             doesQueryHaveYMM,
-            true
+            true,
         )
 
         return finalResponse

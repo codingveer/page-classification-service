@@ -25,7 +25,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
             },
             fmtOptions: {
                 groups_max_depth: 2
-            }
+            },
         },
         userParameters
         );
@@ -44,7 +44,6 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                     groups_max_depth: categoryLevel === '1' ? 2 : 1,
                     facet_groups_limit: 0
                 }
-
             },
             userParameters
         );

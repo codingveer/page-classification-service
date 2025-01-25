@@ -399,6 +399,11 @@ export interface UserParameters {
     sessionId: number;
 }
 
+export interface SegmentInfo {
+    isValid: boolean,
+    segment: object
+}
+
 export type {
     Ifilters,
     IQuerystring,
