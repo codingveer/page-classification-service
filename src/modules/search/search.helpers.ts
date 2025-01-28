@@ -377,11 +377,14 @@ const getVehicle = (vehicleDetails: VehicleFilter) => {
         model: decode(vehicleDetails.model)
     }
 
-    if (vehicleDetails.submodel) {
+    if (vehicleDetails?.submodel) {
         vehicle.submodel = decode(vehicleDetails.submodel)
     }
-    if (vehicleDetails.cylinders && vehicleDetails.liter) {
+    if (vehicleDetails?.cylinders && vehicleDetails?.liter) {
         vehicle.engine = decode(`${vehicleDetails.cylinders} Cyl ${vehicleDetails.liter}L`)
+    }
+    if (vehicleDetails?.engine) {
+        vehicle.engine = decode(vehicleDetails.engine)
     }
 
     return vehicle
@@ -414,6 +417,16 @@ const createFitmentFilter = (vehicle: VehicleFilter) => {
 
             fitmentValue = fitmentValue + subModelFitmentValue +
                 `_${replaceSpaceByDoubleUnderscore(vehicle.cylinders)}__Cyl__${replaceSpaceByDoubleUnderscore(vehicle.liter)}L`;
+        } else if (vehicle.engine) {
+            // YMMS + all engine match case
+            const allEngineFitment = fitmentValue + subModelFitmentValue + '_all';
+            // YMM + all submodel and all engine case
+            const ymmAllFitment = fitmentValue + "_all_all";
+
+            fitmentDetails.fitment.push(allEngineFitment, ymmAllFitment);
+
+            fitmentValue = fitmentValue + subModelFitmentValue +
+                `_${replaceSpaceByDoubleUnderscore(vehicle.engine)}`;
         } else if (vehicle.submodel) {
             // ymm + all submodel but some engine match case
             const allSubModelFitment = fitmentValue + "_all_*";
@@ -670,6 +683,23 @@ function getMatchedTerms(matchedTerms: string[]) {
     return entireMatchedTerm
 }
 
+function encodeVehicleDetails(vehicleDetails: VehicleFilter) {
+    const vehicle: Vehicle = {
+        year: vehicleDetails.year,
+        make: encode(vehicleDetails.make),
+        model: encode(vehicleDetails.model)
+    }
+
+    if (vehicleDetails?.submodel) {
+        vehicle.submodel = encode(vehicleDetails.submodel)
+    }
+    if (vehicleDetails?.engine) {
+        vehicle.engine = encode(vehicleDetails.engine)
+    }
+
+    return vehicle
+}
+
 
 export {
     searchDataMapper,
@@ -684,5 +714,6 @@ export {
     encode,
     generateURL,
     getNLPSearchResponse,
-    isYMMInQuery
+    isYMMInQuery,
+    encodeVehicleDetails
 }

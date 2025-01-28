@@ -23,7 +23,7 @@ import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
 import { constructorInstance } from '../helpers/constructorInstance';
-import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
+import { createFitmentFilter, encodeVehicleDetails, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
 import { getUserParameters } from '../helpers';
 
@@ -76,11 +76,18 @@ export default class Products extends ApiService implements ProductsInterface {
     CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, vehiclePageFilters = null, additionalFilters = {}, hiddenFacets = [], isBrowseCall = false }) {
         return new Promise((resolve, reject) => {
             const userParameters = getUserParameters(request)
+            const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = request?.cookies || {}
+            const decodedSelectedVehicle = JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'))
             const { itemperpage: resultsPerPage, sort, currentpage, vehicle } = unbxdParams
             if (!vehicle && request?.query?.vehicle) {
                 delete request?.query?.vehicle
             }
-            const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {};
+            let updatedVehicleValue = vehicle;
+            if (!vehicle && Object.keys(decodedSelectedVehicle)?.length && !request.query?.vehicle) {
+                updatedVehicleValue = encodeVehicleDetails(decodedSelectedVehicle);
+                request.query.vehicle = decodedSelectedVehicle;
+            }
+            const fitmentFilter = updatedVehicleValue ? createFitmentFilter(updatedVehicleValue) : {};
             const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
             let filters
             if (vehiclePageFilters) filters = vehiclePageFilters
