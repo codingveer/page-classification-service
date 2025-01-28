@@ -1,4 +1,6 @@
 import { FastifyRequest } from "fastify";
+import { getUserSegment } from "../../modules/search/search.helpers";
+import { Vehicle } from "../../modules/search/search.type";
 
 export function capitalizeFirstLetter(input: string) {
     return input.charAt(0).toUpperCase() + input.slice(1).toLowerCase();
@@ -6,9 +8,9 @@ export function capitalizeFirstLetter(input: string) {
 
 export function getUserParameters(
     req: FastifyRequest<{
-        Querystring: { userId?: string },
+        Querystring: { userId?: string, vehicle?: Vehicle },
     }>
-) { 
+) {
     const { ConstructorioID_client_id, ConstructorioID_session_id, userId: xctrUserId, userIp, userAgent } = getXCtrValues(req)
 
     // If ConstructorioID_client_id is not present, generate a new one
@@ -19,14 +21,16 @@ export function getUserParameters(
     const sessionId = ConstructorioID_session_id || 1;
 
     const userId = req.cookies['userId'] || xctrUserId || req.query.userId || '';
-    
+    const segments: string[] = getUserSegment(req.query?.vehicle)
+
     const userParameters = {
         ...(sessionId && { sessionId: parseInt(sessionId) }),
         ...(clientId && { clientId }),
         userId,
         userIp: userIp || req.ip,
         userAgent: userAgent || req.headers['user-agent'],
-        isClientIdPDSGenerated
+        isClientIdPDSGenerated,
+        ...(segments.length ? { segments } : {})
     };
 
     return userParameters;

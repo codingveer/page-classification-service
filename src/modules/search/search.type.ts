@@ -151,6 +151,7 @@ export interface Data {
     pricing: ActualPriceCasing;
     af_text?: DynamicObject[];
     fitnote?: DynamicObject[];
+    vehicle_titles: VehicleTitles;
 }
 
 
@@ -378,7 +379,6 @@ export interface Product {
     redirect?: { value: string }
     userIp?: string;
     userParameters?: object;
-    test?: object
 }
 export interface ProductResponse {
     data: {
@@ -399,7 +399,21 @@ export interface UserParameters {
     sessionId: number;
 }
 
+export interface SegmentInfo {
+    isValid: boolean,
+    segment: object
+}
+
 export type {
     Ifilters,
     IQuerystring,
+}
+
+export interface VehicleTitles  {
+    titles: {
+        [key: string] : string
+    },
+    vehicles: {
+        [key: string] : string
+    }
 }
