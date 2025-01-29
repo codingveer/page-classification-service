@@ -51,7 +51,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         sortBy,
         sortOrder,
     },
-        userParameters
+    userParameters
     );
     if (process.env.ENABLE_CONSOLE_LOG === 'true') {
         console.log(`-- payload : { searchKeyword:${searchKeyWord} resultsPerPage:${resultsPerPage} filters:${filters} page:${page} sortBy:${sortBy} sortOrder:${sortOrder} } -- user parameters : ${JSON.stringify(userParameters)}`);
