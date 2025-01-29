@@ -32,7 +32,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             resultsPerPage,
             page,
             userParameters,
-            doesQueryHaveYMM
+            doesQueryHaveYMM,
+            false,
         )
         return finalResponse
     }
@@ -48,9 +49,9 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         filters,
         page,
         sortBy,
-        sortOrder
+        sortOrder,
     },
-    userParameters
+        userParameters
     );
     if (process.env.ENABLE_CONSOLE_LOG === 'true') {
         console.log(`-- payload : { searchKeyword:${searchKeyWord} resultsPerPage:${resultsPerPage} filters:${filters} page:${page} sortBy:${sortBy} sortOrder:${sortOrder} } -- user parameters : ${JSON.stringify(userParameters)}`);
@@ -64,7 +65,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             page,
             userParameters,
             doesQueryHaveYMM,
-            true
+            true,
         )
 
         return finalResponse
