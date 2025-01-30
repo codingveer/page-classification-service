@@ -1,12 +1,5 @@
 import { FastifyRequest } from "fastify";
-import {
-    getSortingDetails,
-    getFinalSearchResponse,
-    createFitmentFilter,
-    formatRefinements,
-    getNLPSearchResponse,
-    isYMMInQuery,
-} from "./search.helpers";
+import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse, isYMMInQuery, encodeVehicleDetails } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
 import { getUserParameters } from "../../utils/helpers";
@@ -19,6 +12,11 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
+    const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {}
+    const decodedSelectedVehicle = JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'));
+    if (!req?.query?.vehicle && Object.keys(decodedSelectedVehicle)?.length) {
+        req.query.vehicle = encodeVehicleDetails(decodedSelectedVehicle);
+    }
 
     let doesQueryHaveYMM = false;
 
