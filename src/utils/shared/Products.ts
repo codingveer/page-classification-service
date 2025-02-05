@@ -93,6 +93,7 @@ export default class Products extends ApiService implements ProductsInterface {
             if (vehiclePageFilters) filters = vehiclePageFilters
             else filters = { ...refinements, ...fitmentFilter, ...additionalFilters }
             const { sortBy, sortOrder } = getSortingDetails(sort);
+            filters = { ...filters, ...(request.query?.wos && { wholesale: request.query.wos == 'true' ? 1 : 0 }) }
 
             const force_index = query?.force_index
             const constructorIO = constructorInstance(force_index);

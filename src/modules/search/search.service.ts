@@ -40,7 +40,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
 
     const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
     const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
-    const filters = { ...refinements, ...fitmentFilter }
+    const filters = { ...refinements, ...fitmentFilter, ...(req.query?.wos && { wholesale: req.query.wos == 'true' ? 1 : 0 }) }
 
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);

@@ -128,9 +128,9 @@ export interface FinalPricingDetails {
 }
 
 export interface VehicleFilter {
-    year: string;
-    make: string;
-    model: string;
+    year?: string;
+    make?: string;
+    model?: string;
     submodel?: string;
     engine?: string
 }
