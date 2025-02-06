@@ -25,7 +25,7 @@ import { encode, decode } from '../shared/core/helpers'
 import { constructorInstance } from '../helpers/constructorInstance';
 import { createFitmentFilter, encodeVehicleDetails, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
-import { getUserParameters } from '../helpers';
+import { getUserParameters, getWholesaleFilter } from '../helpers';
 
 export interface ProductsInterface extends ApiService {
     productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
@@ -93,6 +93,7 @@ export default class Products extends ApiService implements ProductsInterface {
             if (vehiclePageFilters) filters = vehiclePageFilters
             else filters = { ...refinements, ...fitmentFilter, ...additionalFilters }
             const { sortBy, sortOrder } = getSortingDetails(sort);
+            filters = { ...filters, ...getWholesaleFilter(request.query?.wos) }
 
             const force_index = query?.force_index
             const constructorIO = constructorInstance(force_index);

@@ -2,7 +2,7 @@ import { FastifyRequest } from "fastify";
 import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse, isYMMInQuery, encodeVehicleDetails } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
-import { getUserParameters } from "../../utils/helpers";
+import { getUserParameters, getWholesaleFilter } from "../../utils/helpers";
 import decode from "../../utils/shared/decode";
 
 
@@ -40,7 +40,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
 
     const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
     const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
-    const filters = { ...refinements, ...fitmentFilter }
+    const filters = { ...refinements, ...fitmentFilter, ...getWholesaleFilter(req.query?.wos) }
 
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
