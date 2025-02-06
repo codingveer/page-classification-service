@@ -25,7 +25,9 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
         (!req.query.vehicle || (req.query.vehicle && doesQueryHaveYMM)) && // IF VEHICLE IS PRESENT AND doesQueryHasYMM IS TRUE, THEN WE WILL GO TO NLP STEP
-        (sortBy ? sortBy === "relevance" : true)) {
+        (sortBy ? sortBy === "relevance" : true) &&
+        !req.query.wos
+    ) {
         const finalResponse = await getNLPSearchResponse(
             req,
             searchKeyWord,
