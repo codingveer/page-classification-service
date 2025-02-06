@@ -2,7 +2,7 @@ import { FastifyRequest } from "fastify";
 import { IQuerystring } from "./itemGroups.type";
 import { subCategoryDataMapper } from "./itemGroups.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
-import { getUserParameters, getXCtrValues } from "../../utils/helpers";
+import { getUserParameters, getWholesaleFilter, getXCtrValues } from "../../utils/helpers";
 import { createFitmentFilter, encodeVehicleDetails } from "../search/search.helpers";
 import { VehicleFilter } from "../recommendation/recommendation.type";
 
@@ -28,7 +28,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         const constructorData = await constructorIO.browse.getBrowseGroups({
             filters: {
                 ...(categoryLevel ? { group_id: categoryLevel } : {}),
-                ...(req.query?.wos && { wholesale: req.query.wos == 'true' ? 1 : 0 })
+                ...getWholesaleFilter(req.query?.wos)
             },
             fmtOptions: {
                 groups_max_depth: 2
@@ -48,7 +48,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
                 resultsPerPage: 1,
                 filters: {
                     ...fitmentFilter,
-                    ...(req.query?.wos && { wholesale: req.query.wos == 'true' ? 1 : 0 })
+                    ...getWholesaleFilter(req.query?.wos)
                 },
                 fmtOptions: {
                     groups_max_depth: categoryLevel === '1' ? 2 : 1,
