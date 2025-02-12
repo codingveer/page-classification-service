@@ -1,13 +1,13 @@
-import 'newrelic'
 import { configDotenv } from 'dotenv'
 const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
 configDotenv({ path: envFile })
+import 'newrelic'
 import buildApp from './app'
 
 const PORT = process.env.PORT ?? 5000
 const HOST = process.env.HOST ?? 'localhost'
 
-async function startServer (): Promise<void> {
+async function startServer(): Promise<void> {
     const app = await buildApp()
 
     app.listen(PORT, HOST, (error) => {

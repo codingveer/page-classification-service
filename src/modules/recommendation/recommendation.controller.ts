@@ -14,7 +14,6 @@ const recommendationController = async (
         const response = await recommendationHandler(req);
         reply.code(200).send(response);
     } catch (error) {
-        reply.log.debug('Debug level of logging')
         reply.log.debug(error)
         reply.code(500).send(error)
     }

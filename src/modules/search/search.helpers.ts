@@ -578,7 +578,6 @@ const resolveCIOVehicleTitle = (vehicleTitles: VehicleTitles, vehicle: VehicleFi
         ? vehicleFitmentFilterData.fitment[vehicleFitmentFilterData.fitment.length - 2]
         : null;
     if (!exactVehicleFitment) {
-        console.error('exactVehicleFitment is missing or invalid');
         return null;
     }
 
@@ -587,7 +586,6 @@ const resolveCIOVehicleTitle = (vehicleTitles: VehicleTitles, vehicle: VehicleFi
 
     const resolvedTitle = vehicleTitles.titles[mappedVehicleKey];
     if (!resolvedTitle) {
-        console.error(`titleMapping not found for vehicleMapping=${mappedVehicleKey}`, JSON.stringify(vehicleTitles));
         return null;
     }
     return resolvedTitle;
