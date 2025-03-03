@@ -23,9 +23,9 @@ import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import { encode, decode } from '../shared/core/helpers'
 import { constructorInstance } from '../helpers/constructorInstance';
-import { createFitmentFilter, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
+import { createFitmentFilter, encodeVehicleDetails, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
 import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
-import { getUserParameters } from '../helpers';
+import { getUserParameters, getWholesaleFilter } from '../helpers';
 
 export interface ProductsInterface extends ApiService {
     productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
@@ -76,16 +76,24 @@ export default class Products extends ApiService implements ProductsInterface {
     CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, vehiclePageFilters = null, additionalFilters = {}, hiddenFacets = [], isBrowseCall = false }) {
         return new Promise((resolve, reject) => {
             const userParameters = getUserParameters(request)
+            const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = request?.cookies || {}
+            const decodedSelectedVehicle = JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'))
             const { itemperpage: resultsPerPage, sort, currentpage, vehicle } = unbxdParams
             if (!vehicle && request?.query?.vehicle) {
                 delete request?.query?.vehicle
             }
-            const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {};
+            let updatedVehicleValue = vehicle;
+            if (!vehicle && Object.keys(decodedSelectedVehicle)?.length && !request.query?.vehicle) {
+                updatedVehicleValue = encodeVehicleDetails(decodedSelectedVehicle);
+                request.query.vehicle = decodedSelectedVehicle;
+            }
+            const fitmentFilter = updatedVehicleValue ? createFitmentFilter(updatedVehicleValue) : {};
             const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
             let filters
             if (vehiclePageFilters) filters = vehiclePageFilters
             else filters = { ...refinements, ...fitmentFilter, ...additionalFilters }
             const { sortBy, sortOrder } = getSortingDetails(sort);
+            filters = { ...filters, ...getWholesaleFilter(request.query?.wos) }
 
             const force_index = query?.force_index
             const constructorIO = constructorInstance(force_index);
@@ -176,7 +184,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return images;
             })
             .catch((error) => {
-                console.log(error)
+                console.log(JSON.stringify(error))
 
                 return null;
             });
@@ -224,7 +232,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return videos;
             })
             .catch((error) => {
-                console.log(error)
+                console.log(JSON.stringify(error))
 
                 return null;
             });

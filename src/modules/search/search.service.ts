@@ -1,8 +1,8 @@
 import { FastifyRequest } from "fastify";
-import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse, isYMMInQuery } from "./search.helpers";
+import { getSortingDetails, getFinalSearchResponse, createFitmentFilter, formatRefinements, getNLPSearchResponse, isYMMInQuery, encodeVehicleDetails } from "./search.helpers";
 import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { SearchRequest } from "./search.type";
-import { getUserParameters } from "../../utils/helpers";
+import { getUserParameters, getWholesaleFilter } from "../../utils/helpers";
 import decode from "../../utils/shared/decode";
 
 
@@ -12,6 +12,11 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     const resultsPerPage = +(req?.query?.itemperpage || 20);
     const page = +(req?.query?.currentpage || 1)
     const { sortBy, sortOrder } = getSortingDetails(req?.query?.sort);
+    const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {}
+    const decodedSelectedVehicle = JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'));
+    if (!req?.query?.vehicle && Object.keys(decodedSelectedVehicle)?.length) {
+        req.query.vehicle = encodeVehicleDetails(decodedSelectedVehicle);
+    }
 
     let doesQueryHaveYMM = false;
 
@@ -20,21 +25,24 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
     if (!req.query.isNERDisabled &&
         !req.query.refinements &&
         (!req.query.vehicle || (req.query.vehicle && doesQueryHaveYMM)) && // IF VEHICLE IS PRESENT AND doesQueryHasYMM IS TRUE, THEN WE WILL GO TO NLP STEP
-        (sortBy ? sortBy === "relevance" : true)) {
+        (sortBy ? sortBy === "relevance" : true) &&
+        !req.query.wos
+    ) {
         const finalResponse = await getNLPSearchResponse(
             req,
             searchKeyWord,
             resultsPerPage,
             page,
             userParameters,
-            doesQueryHaveYMM
+            doesQueryHaveYMM,
+            false,
         )
         return finalResponse
     }
 
     const fitmentFilter = req.query.vehicle ? createFitmentFilter(req.query.vehicle) : {};
     const refinements = req?.query?.refinements ? formatRefinements(req.query.refinements) : {}
-    const filters = { ...refinements, ...fitmentFilter }
+    const filters = { ...refinements, ...fitmentFilter, ...getWholesaleFilter(req.query?.wos) }
 
     const force_index = req?.query?.force_index
     const constructorIO = constructorInstance(force_index);
@@ -43,7 +51,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         filters,
         page,
         sortBy,
-        sortOrder
+        sortOrder,
     },
     userParameters
     );
@@ -59,7 +67,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
             page,
             userParameters,
             doesQueryHaveYMM,
-            true
+            true,
         )
 
         return finalResponse

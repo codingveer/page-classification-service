@@ -50,7 +50,7 @@ async function buildApp(): Promise<FastifyInstance> {
                     return { level: label };
                 },
             },
-            level: 'trace',
+            level: 'info',
             serializers: {
                 res(reply) {
                     return {

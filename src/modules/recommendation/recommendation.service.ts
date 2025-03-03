@@ -25,11 +25,14 @@ const recommendationHandler = async (
     const constructorIO = constructorInstance(force_index);
     const constructorData = await constructorIO.recommendations.getRecommendations(
         req.params.podName,
-        { ...parameters, numResults: itemCount },
+        {
+            ...parameters,
+            numResults: itemCount,
+        },
         userParameters,
         networkParameters
     )
-    const dataParameters={ ...parameters, numResults: itemCount }
+    const dataParameters = { ...parameters, numResults: itemCount }
     if (process.env.ENABLE_CONSOLE_LOG === 'true') {
         console.log(`-- payload : { ${req.params.podName} ${JSON.stringify(dataParameters)} } -- user parameters : ${JSON.stringify(userParameters)} -- network parameters : ${networkParameters}`);
     }

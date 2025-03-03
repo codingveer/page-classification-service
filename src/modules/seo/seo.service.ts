@@ -42,8 +42,10 @@ const seoHandler = async (req: FastifyRequest<{ Querystring: ISeoRequest }>): Pr
             { section: 'Makes', resultsPerPage: 200 },
             userParameters
         );
-        const sectionData={ section: 'Makes', resultsPerPage: 200 }
-        console.log(`-- payload : { fitment, all, sections:${JSON.stringify(sectionData)}} } -- user parameters : ${userParameters}`);
+        const sectionData = { section: 'Makes', resultsPerPage: 200 }
+        if (process.env.ENABLE_CONSOLE_LOG === 'true') {
+            console.log(`-- payload : { fitment, all, sections:${JSON.stringify(sectionData)}} } -- user parameters : ${userParameters}`);
+        }
     }
 
     return formatSeoResponse(req, constructorData);
@@ -238,22 +240,22 @@ const formStructuredResp = (
 ) => {
     if (pruned === "false") {
         keys =
-      responseKey === "shopByMakes"
-          ? _.difference(keys, global.__DEAD_MAKES__)
-          : responseKey === "shopByBrands"
-              ? _.difference(keys, global.__DEAD_BRANDS__)
-              : keys;
+            responseKey === "shopByMakes"
+                ? _.difference(keys, global.__DEAD_MAKES__)
+                : responseKey === "shopByBrands"
+                    ? _.difference(keys, global.__DEAD_BRANDS__)
+                    : keys;
     }
 
     return _.reduce(
         keys,
         (result, key) => {
             const addNode =
-        (_.toLower(pageType) === "brand" && {
-            isNew: false,
-            description: "",
-        }) ||
-        {};
+                (_.toLower(pageType) === "brand" && {
+                    isNew: false,
+                    description: "",
+                }) ||
+                {};
 
             return [
                 ...result,
@@ -267,11 +269,11 @@ const formStructuredResp = (
                     )}`,
                     text: formText(key, pageTypeValue, pageType, responseKey),
                     pruned:
-            responseKey === "shopByMakes"
-                ? _.includes(global.__DEAD_MAKES__, key)
-                : responseKey === "shopByBrands"
-                    ? _.includes(global.__DEAD_BRANDS__, key)
-                    : undefined,
+                        responseKey === "shopByMakes"
+                            ? _.includes(global.__DEAD_MAKES__, key)
+                            : responseKey === "shopByBrands"
+                                ? _.includes(global.__DEAD_BRANDS__, key)
+                                : undefined,
                     ...addNode,
                 },
             ];
