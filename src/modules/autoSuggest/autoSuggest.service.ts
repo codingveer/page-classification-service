@@ -22,7 +22,7 @@ const autoSuggestHandler = async (req: FastifyRequest<{ Querystring: QueryType }
     const response = await constructorIO.autocomplete.getAutocompleteResults(req.query.q, {
         resultsPerSection: {
             'Search Suggestions': size,
-            'Products': 6
+            'Products': +size === 6 ? 3 : 6
         },
         ...(req.query?.vehicle ? { productFilter } : {})
     },
