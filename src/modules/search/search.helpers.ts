@@ -596,7 +596,7 @@ const formatSkuTitle = (
     vehicle: VehicleFilter,
     isPrivateLabel: boolean,
     mfrNumber: string,
-    vehicleTitles: VehicleTitles
+    vehicleTitles?: VehicleTitles
 ): string => {
     const resolvedTitle = resolveCIOVehicleTitle(vehicleTitles, vehicle);
     if (resolvedTitle) return resolvedTitle;
