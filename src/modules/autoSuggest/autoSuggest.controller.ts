@@ -5,7 +5,7 @@ import { QueryType } from "./autoSuggest.type";
 const autoSuggestionController = async(req: FastifyRequest<{Querystring: QueryType}>, reply: FastifyReply) => {
     try {
         const response = await autoSuggestHandler(req)
-        reply.code(200).send({suggestion: response});
+        reply.code(200).send(response);
     } catch(error) {
         reply.code(500).send(error)
     }

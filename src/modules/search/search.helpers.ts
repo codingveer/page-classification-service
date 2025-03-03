@@ -684,5 +684,7 @@ export {
     encode,
     generateURL,
     getNLPSearchResponse,
-    isYMMInQuery
+    isYMMInQuery,
+    formatProductUri,
+    formatSkuTitle
 }

@@ -3,6 +3,17 @@ export interface QueryType {
     size?: number
     userId?: string
     force_index?: string
+    vehicle?: Vehicle
+}
+
+export interface Vehicle {
+    engine?: string;
+    make?: string;
+    model?: string;
+    submodel?: string;
+    year?: string;
+    cylinders?: string;
+    liter?: string;
 }
 
 export interface AutoSuggestConstructorResponse {
@@ -46,11 +57,11 @@ export interface Sections {
 }
 
 export interface Product {
-    matched_terms: string[];
-    data: ProductData;
-    value: string;
-    is_slotted: boolean;
-    labels: NumSectionResultsPerPage;
+    matched_terms?: string[];
+    data?: ProductData;
+    value?: string;
+    is_slotted?: boolean;
+    labels?: NumSectionResultsPerPage;
 }
 
 export interface ProductData {
@@ -61,6 +72,9 @@ export interface ProductData {
     group_ids: string[];
     description: string;
     facets?: Facet[];
+    sku: string;
+    brand: string;
+    isUniversal: number;
 }
 
 export interface Facet {
