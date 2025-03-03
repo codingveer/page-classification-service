@@ -19,14 +19,19 @@ const autoSuggestHandler = async (req: FastifyRequest<{ Querystring: QueryType }
         },
     }
 
-    const response = await constructorIO.autocomplete.getAutocompleteResults(req.query.q, {
+    const payload = {
         resultsPerSection: {
             'Search Suggestions': size,
             'Products': +size === 6 ? 3 : 6
         },
-        ...(req.query?.vehicle ? { productFilter } : {})
-    },
-    userParameters
+        ...(req.query?.vehicle ? { ...productFilter } : {})
+    }
+
+    const response = await constructorIO.autocomplete.getAutocompleteResults(req.query.q, 
+        {
+            ...payload
+        },
+        userParameters
     )
     if (process.env.ENABLE_CONSOLE_LOG === 'true') {
         console.log(`-- payload:{ query:${req.query.q} -- resultsPerSection:Search Suggestions:${size}} -- user parameters : ${JSON.stringify(userParameters)}`);
