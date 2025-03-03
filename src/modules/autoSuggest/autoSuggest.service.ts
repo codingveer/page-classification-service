@@ -22,7 +22,7 @@ const autoSuggestHandler = async (req: FastifyRequest<{ Querystring: QueryType }
     const payload = {
         resultsPerSection: {
             'Search Suggestions': size,
-            'Products': +size === 6 ? 3 : 6
+            'Products': +size === 6 ? 3 : 4
         },
         ...(req.query?.vehicle ? { ...productFilter } : {})
     }
