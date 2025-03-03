@@ -20,7 +20,15 @@ const productItem = {
         subCategory: { type: 'string' },
         productImageUrl: { type: 'string', format: 'uri' },
         skuTitle: { type: 'string' },
-        mfrNumber: { type: 'string' },
+        mfrNumber:{ anyOf: [
+            {
+                type: 'string'
+            },
+            {
+                type: 'number'
+            }
+        ]
+        }
     }
 }
 

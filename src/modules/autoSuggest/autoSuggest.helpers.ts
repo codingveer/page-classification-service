@@ -32,7 +32,7 @@ const getProductResponse = (products?: Partial<SectionItem>, vehicle?: Vehicle) 
         const sku = details.sku
         const productUri = formatProductUri(vehicle, brand, part, sku)
         const isPrivateLabel = product?.data?.facets.find(facet => facet.name === 'privatelabel')?.values[0] === 'True'
-        const mfrNumber = product?.data?.mfrNumber ?? ''
+        const mfrNumber = product?.data?.mfrNumber?.toString() ?? ''
         const skuTitle = formatSkuTitle(product?.value, vehicle, isPrivateLabel, mfrNumber)
         return {
             id: details.id,
