@@ -320,6 +320,7 @@ export interface AvailableRefinement {
     numRec: string,
     value: string,
     link: string;
+    isFilterSelected: boolean
 }
 
 export interface AvailableSection {
