@@ -116,7 +116,7 @@ const refinementMapping = (
                 refinementValues.map((facetvalue: string) => {
                     if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                         const refinementsCopy = { ...req.query.refinements }
-                        const filteredRefinements = SelectedRefinementFilterMapper({refinements:refinementsCopy, facetName: facetDetails.facetName, facetvalue})
+                        const filteredRefinements = selectedRefinementFilterMapper({refinements:refinementsCopy, facetName: facetDetails.facetName, facetvalue})
                         const vehicleDetails = req?.query?.vehicle as FacetType || {}
                         const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
                         link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
@@ -182,7 +182,7 @@ const parserRefinementMultiFilterString = (refinementStr: string): string[] => {
     return refinementStr.split('|');
 };
 
-const SelectedRefinementFilterMapper = ({
+const selectedRefinementFilterMapper = ({
     refinements,
     facetName,
     facetvalue,
