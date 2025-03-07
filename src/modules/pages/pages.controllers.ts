@@ -18,6 +18,7 @@ import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
 import { getCache, setCache } from "../../utils/helpers/redis/redis.service";
+import { getDecodedSelectedVehicle, updateReqUrlWithVehicle } from "../../utils/shared/core/helpers";
 
 const category = new CategoryController();
 const Makescontroller = new MakeController();
@@ -137,16 +138,19 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     }
 
     try {
+        let updatedReqUrlWithVehicle = ''
         switch (pageType) {
             case "category": {
+                pageType = await _determineCategoryLevel(pages); /* Override Page Type for Category only */
 
-                [result, pageType] = await Promise.all([
-                    category.index(request, domain, pages),
-                    _determineCategoryLevel(
-                        pages
-                    ) /* Override Page Type for Category only */,
-                ]);
+                const navCategoryCacheResponse = await handleNavCategoryCache(request, pageType);
+                updatedReqUrlWithVehicle = navCategoryCacheResponse && navCategoryCacheResponse.updatedReqUrlWithVehicle || '';
 
+                if (navCategoryCacheResponse && navCategoryCacheResponse.cachedResult) {
+                    return reply.code(200).send({ data: { ...navCategoryCacheResponse.cachedResult, isCachedResponse: true } });
+                }
+
+                result = await category.index(request, domain, pages);
                 break;
             }
             case "make":
@@ -224,16 +228,44 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
             result["canonicalUri"] = uri;
         }
 
-
         if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
-            setCache(request.url, JSON.stringify(result)).catch((err) => {
-                console.error('Failed to set nav category cache:', err.message);
-            });
+            let cacheKey;
+        
+            if (request.vehicleFilterAddedFromCookieForNav && updatedReqUrlWithVehicle) {
+                cacheKey = updatedReqUrlWithVehicle;
+            }
+            else if (!request.vehicleFilterAddedFromCookieForNav) {
+                cacheKey = request.url;
+            }
+        
+            if (cacheKey) {
+                setCache(cacheKey, JSON.stringify(result)).catch((err) => {
+                    console.error('Failed to set nav category cache:', err.message);
+                });
+            }
         }
         return reply.code(200).send({ data: result });
     } catch (error) {
         return reply.code(500).send(error.message);
     }
+};
+
+const handleNavCategoryCache = async (request: FastifyRequest, pageType: string) => {
+
+    if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
+        const decodedSelectedVehicle = getDecodedSelectedVehicle(request);
+
+        if (decodedSelectedVehicle) {
+            const updatedReqUrlWithVehicle = updateReqUrlWithVehicle(request.url, decodedSelectedVehicle);
+
+            if (updatedReqUrlWithVehicle) {
+                const cachedResult = await getCache(updatedReqUrlWithVehicle);
+                return { cachedResult, updatedReqUrlWithVehicle };
+            }
+        }
+    }
+
+    return null;
 };
 
 /**
