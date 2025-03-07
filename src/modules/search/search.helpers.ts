@@ -91,7 +91,7 @@ const refinementMapping = (
 
                 const updatedAvaliableRefinements = addAvailableRefinements({refinements: req.query.refinements, facetName: facetDetails.facetName, availableRefinementValue: option.value, displayname: facet.display_name})
                 const queryParamsCopy = {...req.query, refinements: updatedAvaliableRefinements}
-                currentUrl = generateURL(queryParamsCopy, req.routeOptions.url, isNLPSearchCall)
+                currentUrl = generateURL(queryParamsCopy, req.routeOptions.url)
 
                 if (option.status === 'selected') {
                     isSelected = true
@@ -693,13 +693,13 @@ const createFitnoteFitment = (vehicle: string) => {
     return vehicleFitment
 }
 
-const generateURL = (query: object, routerPath: string, isNLPSearchCall: boolean): string => {
+const generateURL = (query: object, routerPath: string): string => {
     const params = new URLSearchParams();
 
     const addParams = (obj, prefix = ''): void => {
         for (const [key, value] of Object.entries(obj)) {
             const paramKey = prefix ? `${prefix}[${key}]` : key;
-            if (value == null || (isNLPSearchCall && paramKey === "refinements")) continue; // Handles both null and undefined
+            if (value == null) continue; // Handles both null and undefined
 
             if (typeof value === 'object') {
                 addParams(value, paramKey);
