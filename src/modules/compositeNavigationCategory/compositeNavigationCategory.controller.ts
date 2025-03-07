@@ -8,7 +8,7 @@ const navigationController = async(req: FastifyRequest<{Querystring: SearchReque
         if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true') {
             const cachedResult = await getCache(req.url);
             if (cachedResult) {
-                return reply.code(200).send({ ...cachedResult, isCachedResponse: true });
+                return reply.code(200).send({ ...cachedResult, isCachedResponse: true, cacheKey: req.url || '' });
             }
         }
 

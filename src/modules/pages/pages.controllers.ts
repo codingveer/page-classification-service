@@ -111,7 +111,7 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
             /* RIGHT NOW WE ARE ONLY CACHING CATEGORY RESPONSES ONLY,
             STILL WE CAN HAVE THE getCache ON TOP GIVEN THAT REDIS ONLY TAKES AROUND 2MS TO RESPOND */
             const cachedResult = await getCache(request.url);
-            if (cachedResult) return reply.code(200).send({ data: { ...cachedResult, isCachedResponse: true } });
+            if (cachedResult) return reply.code(200).send({ data: { ...cachedResult, isCachedResponse: true, cacheKey: request.url || '' } });
         }
 
         try {
@@ -147,7 +147,7 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                 updatedReqUrlWithVehicle = navCategoryCacheResponse && navCategoryCacheResponse.updatedReqUrlWithVehicle || '';
 
                 if (navCategoryCacheResponse && navCategoryCacheResponse.cachedResult) {
-                    return reply.code(200).send({ data: { ...navCategoryCacheResponse.cachedResult, isCachedResponse: true } });
+                    return reply.code(200).send({ data: { ...navCategoryCacheResponse.cachedResult, isCachedResponse: true, cacheKey:updatedReqUrlWithVehicle || '' } });
                 }
 
                 result = await category.index(request, domain, pages);
@@ -229,18 +229,11 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
         }
 
         if (process.env.REDIS_NAV_CATEGORY_CACHE_FLAG === 'true' && ['first_level_category', 'second_level_category'].includes(pageType)) {
-            let cacheKey;
-        
-            if (request.vehicleFilterAddedFromCookieForNav && updatedReqUrlWithVehicle) {
-                cacheKey = updatedReqUrlWithVehicle;
-            }
-            else if (!request.vehicleFilterAddedFromCookieForNav) {
-                cacheKey = request.url;
-            }
-        
+            const cacheKey = computeCacheKey(request, updatedReqUrlWithVehicle);
+
             if (cacheKey) {
                 setCache(cacheKey, JSON.stringify(result)).catch((err) => {
-                    console.error('Failed to set nav category cache:', err.message);
+                    console.error(`Failed to set nav category cache for URL: ${cacheKey}, Error: ${err.message}`);
                 });
             }
         }
@@ -361,4 +354,15 @@ const _get = (object, path, defaultValue?) => {
 
     return result !== undefined ? result : defaultValue;
 };
+
+function computeCacheKey(request: FastifyRequest, vehicleAwareUrl?: string): string | undefined {
+    if (request.vehicleFilterAddedFromCookieForNav && vehicleAwareUrl) {
+        return vehicleAwareUrl;
+    }
+    if (!request.vehicleFilterAddedFromCookieForNav) {
+        return request.url;
+    }
+    return undefined;
+}
+
 export default PagesController;

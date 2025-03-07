@@ -653,28 +653,19 @@ export const updateReqUrlWithVehicle = (reqUrl, vehicle) => {
     const [baseUrl, queryString] = reqUrl.split('?');
     const params = new URLSearchParams(queryString);
 
-    params.delete('itemperpage');
-    params.delete('currentpage');
-    params.delete('sort');
-
     if (vehicle) {
-        if (vehicle.model) params.set('vehicle[model]', vehicle.model);
-        if (vehicle.make) params.set('vehicle[make]', vehicle.make);
-        if (vehicle.year) params.set('vehicle[year]', vehicle.year);
+        Object.keys(vehicle).forEach(key => {
+            if (vehicle[key]) {
+                params.set(`vehicle[${key}]`, vehicle[key]);
+            }
+        });
     }
 
-    const orderedParams = [
-        ...Array.from(params).filter(([key]) => !key.startsWith('vehicle')),
-        ...Array.from(params).filter(([key]) => key.startsWith('vehicle'))
-    ];
-
-    const updatedQueryString = new URLSearchParams(orderedParams).toString();
+    const updatedQueryString = params.toString();
     const updatedUrl = `${baseUrl}?${updatedQueryString}`;
 
-    return updatedUrl.replace(/%5B/g, '[').replace(/%5D/g, ']').replace(/%2F/g, '/');
+    return updatedUrl;
 };
-
-
 
 export const getDecodedSelectedVehicle = (req: FastifyRequest) => {
     const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {};
