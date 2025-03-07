@@ -355,14 +355,11 @@ const _get = (object, path, defaultValue?) => {
     return result !== undefined ? result : defaultValue;
 };
 
-function computeCacheKey(request: FastifyRequest, vehicleAwareUrl?: string): string | undefined {
+const computeCacheKey = (request: FastifyRequest, vehicleAwareUrl?: string): string => {
     if (request.vehicleFilterAddedFromCookieForNav && vehicleAwareUrl) {
         return vehicleAwareUrl;
     }
-    if (!request.vehicleFilterAddedFromCookieForNav) {
-        return request.url;
-    }
-    return undefined;
+    return request.url;
 }
 
 export default PagesController;

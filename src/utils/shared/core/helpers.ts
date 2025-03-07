@@ -667,7 +667,12 @@ export const updateReqUrlWithVehicle = (reqUrl, vehicle) => {
     return updatedUrl;
 };
 
-export const getDecodedSelectedVehicle = (req: FastifyRequest) => {
-    const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {};
-    return JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'));
+export const getDecodedSelectedVehicle = (req: FastifyRequest): Record<string, string> => {
+    try {
+        const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {};
+        return JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'));
+    } catch (error) {
+        console.warn('Failed to parse currently-selected-vehicle cookie:', error.message);
+        return {};
+    }
 };
