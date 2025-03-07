@@ -23,7 +23,7 @@ export const redisGetCacheMiddleware = async (
 
             if (cachedResponse) {
                 reply.locals.cacheResponseSent = true
-                reply.code(200).send({ ...cachedResponse, isCachedResponse: true, cacheKey:redisCacheKey || '' });
+                reply.code(200).send({ ...cachedResponse, isCachedResponse: true });
             }
         } catch (error) {
             console.error("Error in Redis Get Cache:", error.message);
