@@ -5,6 +5,14 @@ import { constructorInstance } from "../../utils/helpers/constructorInstance";
 import { getUserParameters, getWholesaleFilter, getXCtrValues } from "../../utils/helpers";
 import { createFitmentFilter, encodeVehicleDetails } from "../search/search.helpers";
 import { VehicleFilter } from "../recommendation/recommendation.type";
+import { getDecodedSelectedVehicle } from "../../utils/shared/core/helpers";
+
+declare module 'fastify' {
+    interface FastifyRequest {
+        vehicleFilterAddedFromCookieForNav?: boolean;
+
+    }
+}
 
 const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystring }>, vehicleNode?: VehicleFilter) => {
     const userParameters = getUserParameters(req)
@@ -16,11 +24,11 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
     const categoryLevel = topLevelCategory + `${req.query?.secondLevel ? '>' + req.query.secondLevel : ''}` || '1'
     const { userAgent } = getXCtrValues(req)
 
-    const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {}
-    const decodedSelectedVehicle = JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'))
+    const decodedSelectedVehicle = getDecodedSelectedVehicle(req)
     if (!vehicle && Object.keys(decodedSelectedVehicle)?.length) {
         vehicle = encodeVehicleDetails(decodedSelectedVehicle);
         req.query.vehicle = decodedSelectedVehicle;
+        req.vehicleFilterAddedFromCookieForNav = true
     }
     const fitmentFilter = vehicle ? createFitmentFilter(vehicle) : {}
 
@@ -62,7 +70,7 @@ const browsGroupsHandler = async (req: FastifyRequest<{ Querystring: IQuerystrin
         }
 
         const categoryPart = subCategoryDataMapper(req, constructorData);
-        return { ...categoryPart, userParameters }
+        return { ...categoryPart, userParameters  }
     }
 }
 

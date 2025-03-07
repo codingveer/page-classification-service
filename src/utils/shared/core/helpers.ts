@@ -17,6 +17,7 @@ import {
     BadRequestError,
     InvalidKeyError,
 } from '../errors';
+import { FastifyRequest } from 'fastify';
 
 /**
  * Determine if newrelic is enabled.
@@ -647,3 +648,31 @@ export function stripTags(str = '') {
     // HTML tag with a null string.
     return replace(formatted, /(<([^>]+)>)/ig, '');
 }
+
+export const updateReqUrlWithVehicle = (reqUrl, vehicle) => {
+    const [baseUrl, queryString] = reqUrl.split('?');
+    const params = new URLSearchParams(queryString);
+
+    if (vehicle) {
+        Object.keys(vehicle).forEach(key => {
+            if (vehicle[key]) {
+                params.set(`vehicle[${key}]`, vehicle[key]);
+            }
+        });
+    }
+
+    const updatedQueryString = params.toString();
+    const updatedUrl = `${baseUrl}?${updatedQueryString}`;
+
+    return updatedUrl;
+};
+
+export const getDecodedSelectedVehicle = (req: FastifyRequest): Record<string, string> => {
+    try {
+        const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = req?.cookies || {};
+        return JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'));
+    } catch (error) {
+        console.warn('Failed to parse currently-selected-vehicle cookie:', error.message);
+        return {};
+    }
+};
