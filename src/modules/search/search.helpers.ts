@@ -89,8 +89,8 @@ const refinementMapping = (
             let currentUrl = ''
             facet.options.forEach((option) => {
 
-                const updatedAvaliableRefinements = addAvailableRefinements({refinements: req.query.refinements, facetName: facetDetails.facetName, availableRefinementValue: option.value, displayname: facet.display_name})
-                const queryParamsCopy = {...req.query, refinements: updatedAvaliableRefinements}
+                const updatedAvailableRefinements = addRefinementOption({refinements: req.query.refinements, facetName: facetDetails.facetName, availableRefinementValue: option.value, displayname: facet.display_name})
+                const queryParamsCopy = {...req.query, refinements: updatedAvailableRefinements}
                 currentUrl = generateURL(queryParamsCopy, req.routeOptions.url)
 
                 if (option.status === 'selected') {
@@ -98,6 +98,7 @@ const refinementMapping = (
                     selectedOptionValue = option.value
                 }
                 facetDetails.values.push({
+                    facetDisplayName: facet.display_name,
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
@@ -111,12 +112,12 @@ const refinementMapping = (
                 let treat = 'append'
                 let value = selectedOptionValue;
 
-                const refinementValues = parserRefinementMultiFilterString(req.query.refinements[facetDetails.facetName])
+                const refinementValues = parseRefinementMultiFilterString(req.query.refinements[facetDetails.facetName])
 
                 refinementValues.map((facetvalue: string) => {
                     if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
                         const refinementsCopy = { ...req.query.refinements }
-                        const filteredRefinements = selectedRefinementFilterMapper({refinements:refinementsCopy, facetName: facetDetails.facetName, facetvalue})
+                        const filteredRefinements = removeSelectedRefinement({refinements:refinementsCopy, facetName: facetDetails.facetName, facetvalue})
                         const vehicleDetails = req?.query?.vehicle as FacetType || {}
                         const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
                         link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
@@ -159,30 +160,28 @@ const refinementMapping = (
     return { refinements, partInfo }
 }
 
-const addAvailableRefinements = ({refinements, facetName, availableRefinementValue, displayname}: {
+const addRefinementOption = ({refinements, facetName, availableRefinementValue, displayname}: {
     refinements: { [x: string]: string },
     facetName: string,
     availableRefinementValue: string,
     displayname: string
 }) => {
-    const updatedAvaliableRefinements = {...(refinements || {})}
-    if(updatedAvaliableRefinements[facetName]){
-        const selectedFilters = parserRefinementMultiFilterString(refinements[facetName])
-        if(!selectedFilters.includes(availableRefinementValue)) updatedAvaliableRefinements[facetName] += `|${encode(availableRefinementValue)}`
+    const updatedAvailableRefinements = {...(refinements || {})}
+    if(updatedAvailableRefinements[facetName]){
+        const selectedFilters = parseRefinementMultiFilterString(refinements[facetName])
+        if(!selectedFilters.includes(availableRefinementValue)) updatedAvailableRefinements[facetName] += `|${encode(availableRefinementValue)}`
     }
-    else updatedAvaliableRefinements[facetName] = displayname === "Price" ? availableRefinementValue : encode(availableRefinementValue)
+    else updatedAvailableRefinements[facetName] = displayname === "Price" ? availableRefinementValue : encode(availableRefinementValue)
 
-    return updatedAvaliableRefinements
+    return updatedAvailableRefinements
 }
 
-const parserRefinementMultiFilterString = (refinementStr: string): string[] => {
-    if (!refinementStr) {
-        return [];
-    }
+const parseRefinementMultiFilterString = (refinementStr: string): string[] => {
+    if (typeof refinementStr !== 'string') return [];
     return refinementStr.split('|');
 };
 
-const selectedRefinementFilterMapper = ({
+const removeSelectedRefinement = ({
     refinements,
     facetName,
     facetvalue,
@@ -196,8 +195,8 @@ const selectedRefinementFilterMapper = ({
 
         let refinementStr = `refinements[${key}]=${encode(value)}`
         if(facetName === key){
-            const refinementValuesArr = parserRefinementMultiFilterString(value) || []
-            const refinementValue = refinementValuesArr.filter(currentValue => (facetvalue !== currentValue) ? encode(currentValue): false ).join('|');
+            const refinementValuesArr = parseRefinementMultiFilterString(value);
+            const refinementValue = refinementValuesArr.filter(currentValue => facetvalue !== currentValue).map(encode).join('|');
             refinementStr = refinementValue.length === 0 ? '' : `refinements[${key}]=${refinementValue}`
         }
 

@@ -321,6 +321,7 @@ export interface AvailableRefinement {
     value: string,
     link: string;
     isFilterSelected: boolean
+    facetDisplayName: string;
 }
 
 export interface AvailableSection {
