@@ -59,7 +59,8 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         console.log(`-- payload : { searchKeyword:${searchKeyWord} resultsPerPage:${resultsPerPage} filters:${filters} page:${page} sortBy:${sortBy} sortOrder:${sortOrder} } -- user parameters : ${JSON.stringify(userParameters)}`);
     }
     // If the item returned are 0 then we make an NLP call
-    if (response?.response?.results?.length === 0) {
+    const isEmptyRefinement = (obj) => Object.keys(obj).length === 0;
+    if (response?.response?.results?.length === 0 && !isEmptyRefinement(response?.response?.refinements)) {
         const finalResponse = await getNLPSearchResponse(
             req,
             searchKeyWord,
@@ -73,7 +74,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         return finalResponse
     }
 
-    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters)
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters, false, true)
 
     return finalResponse
 }

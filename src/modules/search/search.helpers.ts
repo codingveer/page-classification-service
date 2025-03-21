@@ -66,7 +66,8 @@ const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
     isNLPSearchCall?: boolean,
-    isBrowseCall?: boolean
+    isBrowseCall?: boolean,
+    isSearchCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -76,7 +77,6 @@ const refinementMapping = (
 
     const selectedRefinementKeys = req.query.refinements ? Object.keys(req.query.refinements).map((key: string) => key.toLowerCase()) : []
 
-    const currentUrl = isNLPSearchCall ? generateURL(req.query, req.routeOptions.url) : req.url
     facets.forEach((facet) => {
         if (facet.display_name !== '__cnstrc_age' && facet.options && facet.options.length > 0) {
             let isSelected = false;
@@ -87,56 +87,125 @@ const refinementMapping = (
                 values: []
             }
 
+            let currentUrl = ''
             facet.options.forEach((option) => {
+
+                const updatedAvailableRefinements = addRefinementOption({refinements: req.query.refinements, facetName: facetDetails.facetName, availableRefinementValue: option.value, displayname: facet.display_name})
+                const queryParamsCopy = {...req.query, refinements: updatedAvailableRefinements}
+                currentUrl = generateURL(queryParamsCopy, req.routeOptions.url)
+
                 if (option.status === 'selected') {
                     isSelected = true
                     selectedOptionValue = option.value
                 }
                 facetDetails.values.push({
+                    facetDisplayName: facet.display_name,
                     text: option.display_name,
                     numRec: option.count,
                     value: option.value,
-                    link: `${currentUrl}&isNERDisabled=true&refinements[${facet.name}]=${facet.display_name === "Price" ? option.value : encode(option.value)}`
+                    link: `${currentUrl}&isNERDisabled=true`,
+                    isFilterSelected: option.status === 'selected'
                 })
             })
 
             if (isSelected && (req.query.refinements || isBrowseCall)) {
                 let link = currentUrl + '&isNERDisabled=true'
                 let treat = 'append'
-                let value = selectedOptionValue
+                let value = selectedOptionValue;
 
-                if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
-                    const refinementsCopy = { ...req.query.refinements }
-                    delete refinementsCopy[facetDetails.facetName]
-                    const filteredRefinements = filterMapper(refinementsCopy, 'refinements')
-                    const vehicleDetails = req?.query?.vehicle as FacetType || {}
-                    const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
-                    link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
-                    treat = 'append'
-                    value = (decode(req.query.refinements[facetDetails.facetName]) ?? decode(req.query.refinements[facetDetails.facetName.toLowerCase()] ?? ''))
-                }
-                if (['part', 'Part'].includes(facetDetails.name)) {
-                    partInfo.partValue = req.query?.refinements?.part
-                    partInfo.isPartSelected = true
-                }
-                if (['price', 'Price'].includes(facetDetails.name)) {
-                    value = getPriceMapping(value)
-                }
+                const refinementValues = parseRefinementMultiFilterString(req.query.refinements[facetDetails.facetName])
 
-                refinements.selected.push({
-                    link,
-                    "name": facetDetails.name,
-                    treat,
-                    value
+                refinementValues.map((facetvalue: string) => {
+                    if (selectedRefinementKeys.includes(facetDetails.facetName.toLowerCase())) {
+                        const refinementsCopy = { ...req.query.refinements }
+                        const filteredRefinements = removeSelectedRefinement({refinements:refinementsCopy, facetName: facetDetails.facetName, facetvalue})
+                        const vehicleDetails = req?.query?.vehicle as FacetType || {}
+                        const vehicleRefinements = filterMapper(vehicleDetails, 'vehicle')
+                        link = `/search?q=${encode(req.query.q)}&isNERDisabled=true${filteredRefinements ? `&${filteredRefinements}` : ''}${req?.query?.vehicle ? `&${vehicleRefinements}` : ''}`
+                        treat = 'append'
+                        value = (decode(facetvalue) ?? decode(facetvalue.toLowerCase() ?? ''))
+                    }
+                    if (['part', 'Part'].includes(facetDetails.name)) {
+                        partInfo.partValue = req.query?.refinements?.part[0]
+                        partInfo.isPartSelected = true
+                    }
+                    if (['price', 'Price'].includes(facetDetails.name)) {
+                        value = getPriceMapping(value)
+                    }
+    
+                    refinements.selected.push({
+                        link,
+                        "name": facetDetails.name,
+                        treat,
+                        value
+                    })
                 })
-            } else {
+
+                if(isSearchCall && (facetDetails?.name || '').toLowerCase() !== 'part') {
+                    refinements.available.push(facetDetails);
+                }
+            }else {
                 refinements.available.push(facetDetails);
             }
+
         }
     })
 
+    refinements.available.forEach(refinement => {
+        const selectedItems = refinement.values.filter(item => item.isFilterSelected);
+        const unselectedItems = refinement.values.filter(item => !item.isFilterSelected);
+
+        refinement.values = [...selectedItems, ...unselectedItems];
+    });
+
     return { refinements, partInfo }
 }
+
+const addRefinementOption = ({refinements, facetName, availableRefinementValue, displayname}: {
+    refinements: { [x: string]: string },
+    facetName: string,
+    availableRefinementValue: string,
+    displayname: string
+}) => {
+    const updatedAvailableRefinements = {...(refinements || {})}
+    if(updatedAvailableRefinements[facetName]){
+        const selectedFilters = parseRefinementMultiFilterString(refinements[facetName])
+        if(!selectedFilters.includes(availableRefinementValue)) updatedAvailableRefinements[facetName] += `|${encode(availableRefinementValue)}`
+    }
+    else updatedAvailableRefinements[facetName] = displayname === "Price" ? availableRefinementValue : encode(availableRefinementValue)
+
+    return updatedAvailableRefinements
+}
+
+const parseRefinementMultiFilterString = (refinementStr: string): string[] => {
+    if (typeof refinementStr !== 'string') return [];
+    return refinementStr.split('|');
+};
+
+const removeSelectedRefinement = ({
+    refinements,
+    facetName,
+    facetvalue,
+}: {
+    refinements: { [x: string]: string };
+    facetName: string;
+    facetvalue: string;
+}) => {
+    let updatedString = "";
+    Object.entries(refinements).forEach(([key, value], index, array) => {
+
+        let refinementStr = `refinements[${key}]=${encode(value)}`
+        if(facetName === key){
+            const refinementValuesArr = parseRefinementMultiFilterString(value);
+            const refinementValue = refinementValuesArr.filter(currentValue => facetvalue !== currentValue).map(encode).join('|');
+            refinementStr = refinementValue.length === 0 ? '' : `refinements[${key}]=${refinementValue}`
+        }
+
+        updatedString += `${refinementStr}${index === array.length - 1 ? "" : "&"}`;
+    });
+
+    return updatedString;
+};
 
 const filterMapper = (refinements: { [x: string]: string }, type: string) => {
     let updatedString = ''
@@ -192,7 +261,8 @@ const getFinalSearchResponse = (
     isNLPSearchCall: boolean = false,
     isPostNullSearchNLPCall: boolean = false,
     userParameters: object = {},
-    isBrowseCall?: boolean
+    isBrowseCall?: boolean,
+    isSearchCall?: boolean
 ) => {
     const redirectDetails = response?.response?.redirect
     if (redirectDetails) {
@@ -210,7 +280,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall, isBrowseCall)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall, isBrowseCall,isSearchCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -475,7 +545,8 @@ const formatRefinements = (refinements: FacetType) => {
     const formattedRefinements = {}
 
     Object.keys(refinements).forEach((key: string) => {
-        formattedRefinements[key] = decode(refinements[key])
+        const refinementValues = (refinements[key]?.split('|') || []).filter(value => value)
+        formattedRefinements[key] = refinementValues.map(value => decode(value || ''))
     })
 
     return formattedRefinements
@@ -629,7 +700,7 @@ const generateURL = (query: object, routerPath: string): string => {
     const addParams = (obj, prefix = ''): void => {
         for (const [key, value] of Object.entries(obj)) {
             const paramKey = prefix ? `${prefix}[${key}]` : key;
-            if (value == null || paramKey === "refinements") continue; // Handles both null and undefined
+            if (value == null) continue; // Handles both null and undefined
 
             if (typeof value === 'object') {
                 addParams(value, paramKey);
@@ -669,7 +740,7 @@ const getNLPSearchResponse = async (
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
-    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall, userParameters);
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall, userParameters, false, true);
     if (postNullSearchCall) {
         Logger.info(`Retry With NLP: Query -> ${req.url}`)
     }
