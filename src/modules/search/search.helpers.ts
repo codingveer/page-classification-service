@@ -66,7 +66,8 @@ const refinementMapping = (
     req: FastifyRequest<{ Querystring: SearchRequest }>,
     facets: ResponseFacet[],
     isNLPSearchCall?: boolean,
-    isBrowseCall?: boolean
+    isBrowseCall?: boolean,
+    isSearchCall?: boolean
 ) => {
     const refinements: Refinement = {
         available: [],
@@ -140,7 +141,7 @@ const refinementMapping = (
                     })
                 })
 
-                if((facetDetails?.name || '').toLowerCase() !== 'part') {
+                if(isSearchCall && (facetDetails?.name || '').toLowerCase() !== 'part') {
                     refinements.available.push(facetDetails);
                 }
             }else {
@@ -260,7 +261,8 @@ const getFinalSearchResponse = (
     isNLPSearchCall: boolean = false,
     isPostNullSearchNLPCall: boolean = false,
     userParameters: object = {},
-    isBrowseCall?: boolean
+    isBrowseCall?: boolean,
+    isSearchCall?: boolean
 ) => {
     const redirectDetails = response?.response?.redirect
     if (redirectDetails) {
@@ -278,7 +280,7 @@ const getFinalSearchResponse = (
         fitment = filters.fitment
     }
     const resultId = response.result_id
-    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall, isBrowseCall)
+    const { refinements, partInfo } = refinementMapping(req, response?.response?.facets, isNLPSearchCall, isBrowseCall,isSearchCall)
     const { formattedResponse, productIds, allUniversal } = searchDataMapper(searchSuggestions, req.query.vehicle);
     const selectedVehicle = req?.query?.vehicle ? getVehicle(req.query.vehicle) : {}
     const isVehicleSelected = Object.keys(selectedVehicle).length
@@ -738,7 +740,7 @@ const getNLPSearchResponse = async (
     const { fitment } = nlpResponse.request.filters;
     req.query.vehicle = fitment ? createNLPFitmentFilter(fitment) : req.query.vehicle;
     req.query.q = nlpResponse?.request?.term ? encode(nlpResponse.request.term) : searchQuery
-    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall, userParameters);
+    const finalResponse = getFinalSearchResponse(req, nlpResponse, searchQuery, true, postNullSearchCall, userParameters, false, true);
     if (postNullSearchCall) {
         Logger.info(`Retry With NLP: Query -> ${req.url}`)
     }

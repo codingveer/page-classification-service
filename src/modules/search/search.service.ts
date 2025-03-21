@@ -74,7 +74,7 @@ const searchHandler = async (req: FastifyRequest<{ Querystring: SearchRequest }>
         return finalResponse
     }
 
-    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters)
+    const finalResponse = getFinalSearchResponse(req, response, searchKeyWord, false, false, userParameters, false, true)
 
     return finalResponse
 }
