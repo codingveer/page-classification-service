@@ -23,7 +23,7 @@ const popularSuggestion = async (req: FastifyRequest<{ Querystring: AutoSuggestR
                 console.log(`-- payload: {numResults : ${size} section : Search Suggestions } -- user parameters : ${JSON.stringify(userParameters)}`);
             }
             const formattedResponse = autoSuggestDataMapper(response.response.results as Section);
-            return reply.code(200).send({ suggestion: formattedResponse });
+            return reply.code(200).send({ ...formattedResponse });
         } catch (error) {
             console.log(JSON.stringify(error))
             reply.code(500).send({ error: 'Internal Server Error' });
