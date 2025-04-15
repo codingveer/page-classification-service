@@ -4,7 +4,7 @@ import { UriValiadtion } from './middleware/pages.middleware'
 import PagesSchema from "./pages.schema";
 
 const PagesOptions = {
-    schema: PagesSchema,
+    // schema: PagesSchema,
     prehandler: UriValiadtion,
     handler: PagesController,
 };

@@ -1,10 +1,7 @@
 import Rtpi, { RTPI } from './Rtpi';
 import ApiService from './ApiService';
 import ProductsTransformer, { ProductsTransformerInterface } from './ProductsTransformer';
-import searchHandler from '../../modules/search/search.service';
 import { FastifyRequest } from 'fastify';
-import { ItemResponse, Product } from '../../modules/search/search.type';
-import { UpdatePriceObject } from '../../modules/recommendation/recommendation.type';
 import queryString from 'qs';
 import ApiError from './apiErrors';
 import urls from './urls';
@@ -12,25 +9,20 @@ import operationKeys from './operationalKeys';
 import {
     VEHICLE_PARAMS,
     FILTER_PARAMS,
-    ELS_VEHICLE_PARAMS,
     FILTER_BOOLEAN,
-    SORT_PARAMS,
+    ELS_VEHICLE_PARAMS,
 } from './search-params';
 import { cloudinaryConfig } from './pdp';
 import TIMEOUTS from './timeouts';
 import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
-import { encode, decode } from '../shared/core/helpers'
-import { constructorInstance } from '../helpers/constructorInstance';
-import { createFitmentFilter, encodeVehicleDetails, formatRefinements, getFinalSearchResponse, getSortingDetails } from '../../modules/search/search.helpers';
-import { SearchResponse } from '@constructor-io/constructorio-node/src/types';
-import { getUserParameters, getWholesaleFilter } from '../helpers';
+import productsHandler from '../../modules/products/products.service';
+import { encode } from './core/helpers';
+import decode from './decode';
 
 export interface ProductsInterface extends ApiService {
-    productDiscoverySearch(request: FastifyRequest): Promise<Partial<Product>>;
-    getLowestPrice(products: ItemResponse[], key: string): number;
-    getUpdatedPrices(id: number[] | string[], domain: string): Promise<UpdatePriceObject>;
+    getUpdatedPrices(id: number[] | string[], domain: string): Promise<any>;
 }
 
 export default class Products extends ApiService implements ProductsInterface {
@@ -43,84 +35,6 @@ export default class Products extends ApiService implements ProductsInterface {
 
         this.rtpi = new Rtpi();
         this.transformers = new ProductsTransformer();
-    }
-
-    /**
-   * Search products with elastic search.
-   *
-   * @param {Object} queryParams
-   *
-   * @returns {Object<Promise>}
-   */
-    elsSearch(queryParams, options = {}) {
-        return new Promise((resolve, reject) => {
-            const sortOrder = SORT_PARAMS[queryParams?.sort ?? 'best-match'];
-
-            this._elsSearchRequest(queryParams, options)
-                .then((result: { items?}) => {
-                    if (result.items === undefined) {
-                        const error = {
-                            message: 'Product Not Found',
-                            code: 404,
-                            status: 404,
-                        };
-
-                        return reject(error);
-                    }
-
-                    return resolve(this.transformers.transformElsProductResults(result, sortOrder));
-                }).catch(error => reject(error));
-        });
-    }
-
-    CIOBrowseSearch({ query, filterValue, unbxdParams, request, filterName, vehiclePageFilters = null, additionalFilters = {}, hiddenFacets = [], isBrowseCall = false }) {
-        return new Promise((resolve, reject) => {
-            const userParameters = getUserParameters(request)
-            const { ["currently-selected-vehicle"]: currentSelectedVehicle = "{}" } = request?.cookies || {}
-            const decodedSelectedVehicle = JSON.parse(decodeURIComponent(currentSelectedVehicle).replace(/'/g, '"'))
-            const { itemperpage: resultsPerPage, sort, currentpage, vehicle } = unbxdParams
-            if (!vehicle && request?.query?.vehicle) {
-                delete request?.query?.vehicle
-            }
-            let updatedVehicleValue = vehicle;
-            if (!vehicle && Object.keys(decodedSelectedVehicle)?.length && !request.query?.vehicle) {
-                updatedVehicleValue = encodeVehicleDetails(decodedSelectedVehicle);
-                request.query.vehicle = decodedSelectedVehicle;
-            }
-            const fitmentFilter = updatedVehicleValue ? createFitmentFilter(updatedVehicleValue) : {};
-            const refinements = query?.refinements ? formatRefinements(query.refinements) : {}
-            let filters
-            if (vehiclePageFilters) filters = vehiclePageFilters
-            else filters = { ...refinements, ...fitmentFilter, ...additionalFilters }
-            const { sortBy, sortOrder } = getSortingDetails(sort);
-            filters = { ...filters, ...getWholesaleFilter(request.query?.wos) }
-
-            const force_index = query?.force_index
-            const constructorIO = constructorInstance(force_index);
-            constructorIO.browse.getBrowseResults(filterName, filterValue, {
-                resultsPerPage,
-                filters,
-                page: currentpage,
-                sortBy,
-                sortOrder,
-                hiddenFacets
-            },
-            userParameters
-            ).then(response => {
-                const filters = response?.request?.filters;
-                if (filters?.year && filters?.make && filters?.model) {
-                    request.query.vehicle = {
-                        year: filters.year[0],
-                        make: filters.make[0],
-                        model: filters.model[0],
-                        ...(filters?.submodel && { submodel: filters.submodel[0] }),
-                        ...(filters?.cylinders && { cylinders: filters.cylinders[0] }),
-                        ...(filters?.liter && { liter: filters.liter[0] }),
-                    }
-                }
-                return resolve(getFinalSearchResponse(request, response as SearchResponse, filterValue, null, null, userParameters, isBrowseCall))
-            }).catch(error => reject(error));
-        });
     }
 
 
@@ -136,7 +50,7 @@ export default class Products extends ApiService implements ProductsInterface {
     elsDetails(queryParams, isPla = false) {
         return new Promise((resolve, reject) => {
             this._elsDetailsRequest(queryParams)
-                .then((details: { pricing?}) => {
+                .then((details: any) => {
                     const transformed = this.transformers.transformElsProductDetails(
                         details,
                         isPla,
@@ -238,41 +152,98 @@ export default class Products extends ApiService implements ProductsInterface {
             });
     }
 
-
-
     /**
-   * Search request promise with elastic search.
+   * Get product details request from elastic.
    *
    * @param {Object} queryParams
    *
+   * @returns {Object<Promise>}
+   */
+    _elsDetailsRequest(queryParams) {
+
+        return this._getElsPDPRequest(queryParams);
+    }
+
+    _getElsPDPRequest(queryParams) {
+        return productsHandler(queryParams)
+
+    }
+
+    _elsExtractProductResultForPDP(response) {
+        const productDetails = response?.data?.data?.products[0] ?? {};
+
+        const hasNullProducts = productDetails === null || productDetails === undefined || Object.keys(productDetails).length === 0;
+
+        if (hasNullProducts) {
+            return new ApiError('No Results.', 404, 404);
+        }
+
+        return productDetails;
+    }
+
+
+    _getDetailsQuery(params, isElasticSearch = false) {
+        const vehicles = {};
+        const paramResults: { brand?, domain?} = {};
+
+        Object.entries(params).forEach(([key, value]) => {
+            switch (key) {
+                case 'vehicle':
+                    Object.entries(value).forEach(([vehKey, vehVal]) => {
+                        if (isElasticSearch) {
+                            vehicles[vehKey] = vehVal;
+                        } else {
+                            vehicles[VEHICLE_PARAMS[vehKey]] = vehVal;
+                        }
+                    });
+                    paramResults[key] = vehicles;
+                    break;
+                case 'filters':
+                    Object.entries(FILTER_PARAMS).forEach(([paramsKey, paramsVal]) => {
+                        if (value[paramsKey] !== undefined) {
+                            if (paramsVal === 'isuniversal') {
+                                paramResults[paramsVal] = FILTER_BOOLEAN[value[paramsKey]];
+                            } else {
+                                paramResults[paramsVal] = encodeURIComponent(value[paramsKey]);
+                            }
+                        }
+                    });
+                    break;
+                case 'sku':
+                case 'yearRange':
+                    paramResults[key] = value;
+                    break;
+                case 'brand_name':
+                    paramResults.brand = value;
+                    break;
+                default:
+            }
+        });
+
+
+
+        if (!isElasticSearch) {
+            paramResults.domain = this.getDomain(operationKeys.GET_PRODUCTS);
+        }
+
+        return queryString.stringify(paramResults, { encodeValuesOnly: true });
+    }
+
+
+    async productDiscoverySearch(request) {
+        return productsHandler(request);
+    }
+
+    /**
+   * Get updated prices.
+   *
+   * @param {Array|Integer} id
+   * @param {String} domain
+   *
    * @returns {Promise<Object>}
    */
-    _elsSearchRequest(queryParams, opt: { timeout?} = {}) {
-        return new Promise((resolve, reject) => {
-            const url = `${process.env.SECURE_URL_GATEWAY}${urls.ELS_ESEARCH}`;
-            const query = this._getElsSearchQuery(queryParams);
-            const options = {
-                headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
-                timeout: opt?.timeout || TIMEOUTS.SEARCH,
-            };
-
-            this.http
-                .get(`${url}?${query}`, options)
-                .then(response => this._elsExtractProductResultForSearch(response))
-                .then((result) => {
-                    if (result instanceof ApiError) {
-                        throw result;
-                    }
-
-                    return resolve(result);
-                })
-                .catch(error => reject(
-                    {
-                        code: error.code || 403,
-                        message: error.message || 'Unable to process the request.',
-                    }
-                ));
-        });
+    getUpdatedPrices(id: number[], domain: string) {
+        return this.rtpi.setDomain(domain).getPrices(id);
     }
 
     _getElsSearchQuery(params) {
@@ -339,223 +310,12 @@ export default class Products extends ApiService implements ProductsInterface {
         return queryString.stringify(paramResults, { encodeValuesOnly: true });
     }
 
-    _elsExtractProductResultForSearch(response) {
-        const result = response?.data?.data?.products ?? {};
-        const resultItems = result?.items ?? [];
-
-        const hasNullResult = result === null || result === undefined || Object.keys(result).length === 0;
-        const hasEmptyItems = hasNullResult || resultItems === null || resultItems === undefined || resultItems.length === 0;
-
-
-        if (hasNullResult || hasEmptyItems) {
-            return new ApiError('No Results.', 404, 404);
-        }
-
-        return result;
-    }
-
-
-
-    /**
-   * Get product details request from elastic.
-   *
-   * @param {Object} queryParams
-   *
-   * @returns {Object<Promise>}
-   */
-    _elsDetailsRequest(queryParams) {
-
-        return this._getElsPDPRequest(queryParams);
-    }
-
-    _getElsPDPRequest(queryParams) {
-        return new Promise((resolve, reject) => {
-            const operation = `?op=${operationKeys.ELS_GET_PRODUCT_DETAILS}`;
-            const query = `&${this._getDetailsQuery(queryParams, true)}`;
-            const url = `${this.elasticUrl}${urls.ELS_EPRODUCT}${operation}${query}`;
-            const options = {
-                headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
-                timeout: TIMEOUTS.PRODUCT_DETAILS,
-            };
-
-            this.http.get(url, options)
-                .then(response => this._elsExtractProductResultForPDP(response))
-                .then((response) => {
-                    if (response instanceof ApiError) {
-                        throw response;
-                    }
-
-                    const productAttributes = this.transformers._transformProductAttributes(
-                        response.productAttributes,
-                    );
-
-                    return resolve({ ...response, productAttributes });
-                })
-                .catch(error => reject(
-                    {
-                        code: error.code || 403,
-                        message: error.message || 'Unable to process the request.'
-                    },
-                ));
-        });
-
-    }
-
-    _elsExtractProductResultForPDP(response) {
-        const productDetails = response?.data?.data?.products[0] ?? {};
-
-        const hasNullProducts = productDetails === null || productDetails === undefined || Object.keys(productDetails).length === 0;
-
-        if (hasNullProducts) {
-            return new ApiError('No Results.', 404, 404);
-        }
-
-        return productDetails;
-    }
-
-
-    _getDetailsQuery(params, isElasticSearch = false) {
-        const vehicles = {};
-        const paramResults: { brand?, domain?} = {};
-
-        Object.entries(params).forEach(([key, value]) => {
-            switch (key) {
-                case 'vehicle':
-                    Object.entries(value).forEach(([vehKey, vehVal]) => {
-                        if (isElasticSearch) {
-                            vehicles[vehKey] = vehVal;
-                        } else {
-                            vehicles[VEHICLE_PARAMS[vehKey]] = vehVal;
-                        }
-                    });
-                    paramResults[key] = vehicles;
-                    break;
-                case 'filters':
-                    Object.entries(FILTER_PARAMS).forEach(([paramsKey, paramsVal]) => {
-                        if (value[paramsKey] !== undefined) {
-                            if (paramsVal === 'isuniversal') {
-                                paramResults[paramsVal] = FILTER_BOOLEAN[value[paramsKey]];
-                            } else {
-                                paramResults[paramsVal] = encodeURIComponent(value[paramsKey]);
-                            }
-                        }
-                    });
-                    break;
-                case 'sku':
-                case 'yearRange':
-                    paramResults[key] = value;
-                    break;
-                case 'brand_name':
-                    paramResults.brand = value;
-                    break;
-                default:
-            }
-        });
-
-
-
-        if (!isElasticSearch) {
-            paramResults.domain = this.getDomain(operationKeys.GET_PRODUCTS);
-        }
-
-        return queryString.stringify(paramResults, { encodeValuesOnly: true });
-    }
-
-
-    async productDiscoverySearch(request) {
-        return searchHandler(request);
-    }
-
-    /**
-   * Get updated prices.
-   *
-   * @param {Array|Integer} id
-   * @param {String} domain
-   *
-   * @returns {Promise<Object>}
-   */
-    getUpdatedPrices(id: number[], domain: string) {
-        return this.rtpi.setDomain(domain).getPrices(id);
-    }
-
-
-    getLowestPrice(products = []) {
-        return this.transformers.getLowestPrice(products);
-    }
-
-    getPopularProduct(collection: Array<object> | object = [], params: Array<object> = [], limit = 5, type = 'Part',
-        pageType = 'default') {
-        const { POPULAR_PRODUCTS } = killSwitch;
-        const isEnabled = POPULAR_PRODUCTS[pageType.toUpperCase()] || false;
-        let refined = false;
-
-
-        if (params.filter || params["refinements"]) {
-            refined = true;
-        }
-
-        if (!isEnabled) {
-            return [];
-        }
-
-        const data = () => new Promise((resolve, reject) => {
-            if (!refined) {
-                const refinements = collection["refinements"]?.available || [];
-                const products = refinements.filter(refinement => refinement.name === type);
-                const productList = products[0]?.values || [];
-                const promises = [];
-                const filterKey = (type === 'Part') ? 'filters.part' : 'filters.brand';
-                const options = {
-                    timeout: TIMEOUTS.POPULAR_PRODUCTS,
-                };
-                let counter = 0;
-                productList.forEach((item) => {
-                    const typeKey = item.text || '';
-                    const requestParams = { ...params };
-                    requestParams[filterKey] = typeKey;
-                    requestParams['limit'] = 1;
-                    if (typeKey !== '' && counter < limit) {
-                        promises.push(this.elsSearch(requestParams, options).catch(() => ({})));
-                        counter += 1;
-                    }
-                });
-
-                const error = {
-                    message: 'Popular Product Not Found',
-                    code: 404,
-                    status: 404,
-                };
-
-                Promise.all(promises)
-                    .then((result) => {
-                        if (result.length) {
-                            resolve(this.transformers.transformElsProductItems(
-                                result.filter(items => Object.keys(items).length !== 0),
-                            ));
-                        } else {
-                            reject({
-                                code: error.code || 403,
-                                message: error.message || 'Unable to process the request.',
-                            }
-                            );
-                        }
-                    })
-                    .catch((err) => {
-                        resolve(err);
-                    });
-            }
-        });
-
-
-        return data;
-    }
-
     _elsGetMultipleProducts(productIds, vehicle, filterByVehicle, caller) {
         if (!Array.isArray(productIds) || productIds.length === 0) {
             return Promise.resolve(null);
         }
 
-        return () => new Promise((resolve, reject) => {
+        return new Promise((resolve, reject) => {
             const op = `?op=${operationKeys.ELS_GET_MULTIPLE_PRODUCTS}`;
             const products = `&productIds=[${productIds.toString()}]`;
             const vehicleData = Object.keys(vehicle).length === 0 ? '' : `&${this._getElsSearchQuery({ vehicle })}`;
@@ -655,51 +415,5 @@ export default class Products extends ApiService implements ProductsInterface {
                 });
         })
     }
-
-    getFeaturedProducts(collection: Array<object> | object = [], params = [], limit = 5) {
-        const refinements = collection["refinements"]?.available || [];
-        const brands = refinements.filter(refinement => refinement.name === 'Brand');
-        const brandList = brands[0]?.values || []
-        const promises = [];
-        const options = {
-            timeout: TIMEOUTS.FEATURED_BRANDS,
-        };
-
-        const fn = () => new Promise((resolve, reject) => {
-            let counter = 0;
-            for (const item of brandList) {
-                const brand = item.text || '';
-                const requestParams = { ...params };
-                requestParams["filters"] = { ...requestParams["filters"], brand: brand };
-                requestParams["limit"] = 1;
-                if (brand !== '' && counter < limit) {
-                    promises.push(this.elsSearch(requestParams, options));
-                    counter += 1;
-                }
-            }
-
-            const error = {
-                message: 'Featured Brand Not Found',
-                code: 404,
-                status: 404,
-            };
-
-            Promise.all(promises)
-                .then((result) => {
-                    if (result.length) {
-                        resolve(this.transformers._transformFeaturedBrands(result));
-                    } else {
-                        reject(error);
-                    }
-                })
-                .catch((err) => {
-                    reject(err);
-                });
-        });
-
-
-        return fn;
-    }
-
 
 }

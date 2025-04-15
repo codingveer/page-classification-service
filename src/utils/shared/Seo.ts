@@ -7,14 +7,12 @@ import VehicleTransformer from '../shared/transformers/VehicleTransformer';
 import BrandTransformer from '../shared/transformers/BrandTransformer';
 import SeoTransformer from '../shared/transformers/SeoTransformer';
 import CategoryTransformer from '../shared/transformers/CategoryTransformer';
-import Vehicle from './Vehicle';
 
 export default class Seo extends SeoApiService {
     vehicleTransformer: VehicleTransformer;
     brandsTransformer: BrandTransformer;
     seoTransformer: SeoTransformer;
     categoryTransformer: CategoryTransformer;
-    vehicles: Vehicle
 
     /** @interitdoc */
     constructor() {
@@ -24,7 +22,6 @@ export default class Seo extends SeoApiService {
         this.brandsTransformer = new BrandTransformer();
         this.seoTransformer = new SeoTransformer();
         this.categoryTransformer = new CategoryTransformer();
-        this.vehicles = new Vehicle();
         this.http = this._getClient(String(TIMEOUTS.CATALOG_2));
     }
 

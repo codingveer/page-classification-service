@@ -33,9 +33,9 @@ export default class PdpTasks extends CommonTasks {
         products: new Products(),
     });
     constructor(fields, params) {
- 
+
         super(fields, params);
-  
+
         this.srvcs = this.initSrvcs({
             meta: new Meta(),
             breadcrumb: new Breadcrumb(),
@@ -124,7 +124,7 @@ export default class PdpTasks extends CommonTasks {
             sku,
         };
 
-        const metaData:{title?,tags?} = await meta.getByPage(metaConfig[skuType], requestParams);
+        const metaData: { title?, tags?} = await meta.getByPage(metaConfig[skuType], requestParams);
         let { title } = metaData;
         let metaDesc = '';
 
@@ -169,8 +169,16 @@ export default class PdpTasks extends CommonTasks {
     }
 
     breadcrumbs() {
-        const { domain, product } = this.params;
+        const { domain, product, br } = this.params;
         const breadcrumbSrvc = this.srvcs.breadcrumb.setDomain(domain);
+
+        if (br) {
+            return breadcrumbSrvc.getByPageStatic(breadcrumbsConfig.PDP, {
+                first_level_category: product.topLevelCategory,
+                second_level_category: product.category,
+                part: product.part,
+            });
+        }
 
         return breadcrumbSrvc.getByPage(breadcrumbsConfig.PDP, {
             first_level_category: product.topLevelCategory,
@@ -208,10 +216,12 @@ export default class PdpTasks extends CommonTasks {
         const requestParams = {
             brand: _.get(pageData, 'attributes.brand.brandName', null),
             part: _.get(pageData, 'attributes.part.partName', null),
-            make: _.get(pageData, 'attributes.make.make_name', null),
-            model: _.get(pageData, 'attributes.model.model_name', null),
+            make: _.get(pageData, 'attributes.make.makeName', null),
+            model: _.get(pageData, 'attributes.model.modelName', null),
             year: _.get(pageData, 'attributes.year.year', null),
             sku: _.get(pageData, 'attributes.sku.sku', null),
+            submodel: _.get(pageData, 'attributes.submodel.submodelName', null),
+            engine: `${pageData?.attributes?.engine?.cylinders} Cyl ${pageData?.attributes?.engine?.liter}L`
         };
 
         const catalog = this.srvcs.catalog.setDomain(domain);
@@ -283,7 +293,7 @@ export default class PdpTasks extends CommonTasks {
     selectedAttributes() {
         const { vehicle, pageData } = this.params;
         const { attributes } = pageData;
-        const selectedAttributes :{make?,model?}={};
+        const selectedAttributes: { make?, model?} = {};
         const vehicleParams = _.merge({}, vehicle);
 
         if ('make' in attributes || 'make' in vehicleParams) {
@@ -331,7 +341,7 @@ export default class PdpTasks extends CommonTasks {
         const inventory = this.srvcs.inventory.setDomain(domain);
 
         return inventory.getInventoryById([productId])
-            .then(([item]) => {
+            .then((item) => {
                 const isOOS = item && _.has(item, 'stock') && _.parseInt(item.stock) < 1;
 
                 return isOOS;
@@ -354,8 +364,8 @@ export default class PdpTasks extends CommonTasks {
 
         const hasSetKitProductIds = Boolean(
             product.setKitProductIds
-     && isArray(product.setKitProductIds)
-     && product.setKitProductIds.length > 0,
+            && isArray(product.setKitProductIds)
+            && product.setKitProductIds.length > 0,
         );
 
         if (hasSetKitProductIds) {
@@ -363,21 +373,21 @@ export default class PdpTasks extends CommonTasks {
             let vehicleData = {};
             let filterByVehicleFlag = '';
 
-            if (!product.isKit) {
+            if (!product.isKit && product?.attributes?.year) {
                 vehicleData = {
                     year: _.get(product, 'attributes.year.year', null),
                     make: _.get(product, 'attributes.make.makeName', null),
                     model: _.get(product, 'attributes.model.modelName', null),
-                    submodel: _.get(product, 'attributes.submodel.submodelName', null),
-                    cylinders: _.get(product, 'attributes.engine.cylinders', null),
-                    liter: _.get(product, 'attributes.engine.liter', null),
+                    ...(product?.attributes?.submodel?.submodelName ? { submodel: _.get(product, 'attributes.submodel.submodelName', null) } : {}),
+                    ...(product?.attributes?.submodel?.cylinders ? { cylinders: _.get(product, 'attributes.engine.cylinders', null) } : {}),
+                    ...(product?.attributes?.submodel?.liter ? { liter: _.get(product, 'attributes.engine.liter', null) } : {}),
                 };
 
                 const hasVehicleData = Object.values(vehicleData).filter(item => item);
                 filterByVehicleFlag = `&filterByVehicle=${Boolean(hasVehicleData.length)}`;
             }
 
-            elsKitData =productSrvc
+            elsKitData = productSrvc
                 ._elsGetMultipleProducts(
                     product.setKitProductIds,
                     vehicleData,
@@ -396,8 +406,8 @@ export default class PdpTasks extends CommonTasks {
 
         const hasUpSellProductIds = Boolean(
             product.upsellProductIds
-     && isArray(product.upsellProductIds)
-     && product.upsellProductIds.length > 0,
+            && isArray(product.upsellProductIds)
+            && product.upsellProductIds.length > 0,
         );
 
         const shouldFetchCrossSellData = hasUpSellProductIds
@@ -440,8 +450,8 @@ export default class PdpTasks extends CommonTasks {
 
         const hasUpsellSetKitProductIds = Boolean(
             product.upsellSetKitProductIds
-     && isArray(product.upsellSetKitProductIds)
-     && product.upsellSetKitProductIds.length > 0,
+            && isArray(product.upsellSetKitProductIds)
+            && product.upsellSetKitProductIds.length > 0,
         );
 
         if (hasUpsellSetKitProductIds) {
@@ -485,8 +495,8 @@ export default class PdpTasks extends CommonTasks {
 
         const hasRecommendedProductIds = Boolean(
             product.recommendedProductId
-     && isArray(product.recommendedProductId)
-     && product.recommendedProductId.length > 0,
+            && isArray(product.recommendedProductId)
+            && product.recommendedProductId.length > 0,
         );
 
         if (abSkuMapping === '1' && hasRecommendedProductIds) {

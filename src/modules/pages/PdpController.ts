@@ -14,6 +14,7 @@ import StructuredData from '../../utils/shared/StructuredData';
 import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Logger from '../../utils/shared/core/Logger';
 import PdpTasks from '../../utils/shared/tasks/PdpTasks';
+import productsHandler from '../products/products.service';
 
 export default class PdpController extends BaseController {
     structuredData: StructuredData;
@@ -49,9 +50,6 @@ export default class PdpController extends BaseController {
             productDetails = pr[1]
 
             fields = pr[0].filter(item => !Array.isArray(item));
-            widgets = pr[0].filter(item => Array.isArray(item));
-            widgets = widgets[0]
-
         } else {
             fields = await this.getFields(request);
             const collection = [
@@ -77,20 +75,16 @@ export default class PdpController extends BaseController {
 
         // Get static list from `strikethrough_ab` widget
         const { stkProducts = {}, stkVariants = {} } = getProductsForStkPricing(widgets);
-        // remove `strikethrough_ab`
-        if (Array.isArray(widgets)) {
-            widgets = widgets.filter(x => x.name !== 'strikethrough_ab');
-        }
+
 
         const params = this._initParams(
             request,
             pageData,
             productDetails,
-            widgets,
         );
 
-        const tasks = new PdpTasks(fields, params);
-        const result = await tasks.exec();
+        const tasks: any = new PdpTasks(fields, params);
+        const result: any = await tasks.exec();
         result.headings = {}
         const { domain, pageType } = params;
 
@@ -106,7 +100,7 @@ export default class PdpController extends BaseController {
                     result['structuredData'] = this._structuredData(result, domain);
                 }
 
-                if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request))) {
+                if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
                     const metaSrvc = tasks.locals['meta'];
                     result['canonicalUri'] = '';
                     result.meta.tags.push(metaSrvc.noIndexNoFollow());
@@ -129,18 +123,25 @@ export default class PdpController extends BaseController {
                         stkVariants,
                     );
 
-                    result['productDetails.pricing'] = updatedPriceStk;
-                    result['productDetails.repairTools'] = productTools;
-                    result['productDetails.kitData'] = kitData;
-                    result['productDetails.setKitData'] = setKitData;
-                    result['productDetails.upsellProducts'] = upsellProducts;
-                    result['productDetails.recommendedProducts'] = recommendedProducts;
+                    (result as any).productDetails.pricing = updatedPriceStk;
+                    (result as any).productDetails.repairTools = productTools;
+                    (result as any).productDetails.kitData = kitData;
+                    (result as any).productDetails.setKitData = setKitData;
+                    (result as any).productDetails.upsellProducts = upsellProducts;
+                    (result as any).productDetails.recommendedProducts = recommendedProducts;
+                    (result as any).productDetails.fitNotes = result?.vehicleFitments?.fitNotes;
+                    (result as any).productDetails.selectedVehicle = result?.selectedAttributes;
+
+                    if (result?.vehicleFitments?.fitNotes?.length) {
+                        (result as any).productDetails.isVehicleFit = true
+                    }
 
                     if (result['kitData'] != undefined)
                         delete (result['kitData'].kitData);
                     delete (result['setKitData']);
                     delete (result['upsellProducts']);
                     delete (result['recommendedProducts']);
+                    delete (result?.vehicleFitments?.fitNotes);
                 }
 
                 if (this.inFields(fields, 'header', 'headings')) {
@@ -181,11 +182,7 @@ export default class PdpController extends BaseController {
     }
 
     async _productDetails(pageData, request) {
-        const { tid, TID, domain } = request.query;
-        const products = this.products.setDomain(domain);
-        const searchParams = this._searchParams(request, pageData);
-        const isPla = !isFalsy(tid) || !isFalsy(TID);
-        const details = await products.elsDetails(searchParams, isPla);
+        const details = await productsHandler(request, pageData)
 
         if (details['sku'] == undefined) {
             throw new ProductDetailsError(
@@ -264,10 +261,9 @@ export default class PdpController extends BaseController {
         return searchParams;
     }
 
-    _initParams(request, pageData, productDetails, widgets) {
+    _initParams(request, pageData, productDetails) {
         return {
             pageData,
-            widgets,
             product: {
                 ...productDetails,
                 page: this._get(pageData, 'page_type', null),
@@ -280,6 +276,8 @@ export default class PdpController extends BaseController {
             abCrossSell: this._get(request, 'query.getCrossSell', '0'),
             abSkuMapping: this._get(request, 'query.getSkuMapping', '0'),
             bot: this._get(request, 'query.bot'),
+            br: this._get(request, 'query.br') === '1',
+            cloudinaryAssets: this._get(request, 'query.cld'),
         };
     }
 

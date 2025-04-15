@@ -115,7 +115,7 @@ export default class Catalog extends SeoApiService {
 
         }, { encode: false });
 
-        const { year = '', make = '', model = '' } = requestParams;
+        const { year = '', make = '', model = '', submodel, engine } = requestParams;
 
         const hasVehicleInfo = Boolean(year && make && model);
 
@@ -133,6 +133,9 @@ export default class Catalog extends SeoApiService {
 
                 model: encodeURIComponent(model || ''),
 
+                ...(submodel ? { submodel: encodeURIComponent(submodel) } : {}),
+
+                ...(engine ? { engine: encodeURIComponent(engine) } : {})
             }, { encode: false });
 
         }
@@ -142,16 +145,19 @@ export default class Catalog extends SeoApiService {
         const query = `${operation}&${queryParams}${vehicleInfo ? `&${vehicleInfo}` : ''}`;
 
 
+        const fn = () => this.getVehicleFitment(operation, requestParams)
 
-        const fn = () => this._getELS(this.elasticUrl, urls.ELS_VEHICLE_FITMENTS, query, this._transformerWithImage(this.catalogTransformer, 'getElsVehicleFitments'))
 
-            .then(result => ({
 
-                vehicleFitments: _.get(result, 'vehicle_fitments', null),
+        // const fn = () => this._getELS(this.elasticUrl, urls.ELS_VEHICLE_FITMENTS, query, this._transformerWithImage(this.catalogTransformer, 'getElsVehicleFitments'))
 
-                totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
+        //     .then(result => ({
 
-            }));
+        //         vehicleFitments: _.get(result, 'vehicle_fitments', null),
+
+        //         totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
+
+        //     }));
 
 
 

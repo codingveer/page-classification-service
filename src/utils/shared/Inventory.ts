@@ -53,7 +53,7 @@ export default class Inventory extends ApiService {
 
 
 
-    async _sendRequest(path: string, body: InventoryBody): Promise<InventoryResponse> {
+    async _sendRequest(path: string, body: InventoryBody): Promise<InventoryDetails> {
         return new Promise((resolve, reject) => {
             const baseUrl = process.env.INVENTORY_SERVICE_URL;
             const timeout = TIMEOUTS.INVENTORY
@@ -75,8 +75,8 @@ export default class Inventory extends ApiService {
                     }
 
 
-                    const value = this._groupBy(data, "product_id")
-                    return resolve(value);
+                    // const value = this._groupBy(data, "product_id")
+                    return resolve(data[0]);
                 })
                 .catch((error: { code: number, message: string }) => reject(
                     {

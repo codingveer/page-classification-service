@@ -7,11 +7,13 @@ import Logger from '../core/Logger';
 
 export default class Tasks {
     fields: string[];
-    params: { domain?,pageType?,widgets?,product?, pageData?,vehicle?,bot?,abCrossSell?,abSkuMapping?,canonicalUri?, uri?};
+    params: { domain?, pageType?, widgets?, product?, pageData?, vehicle?, bot?, abCrossSell?, abSkuMapping?, canonicalUri?, uri?, br?};
     locals: object;
-    map: {widgets?,featureConfig?,meta?,pageType?,canonicalUri?,breadcrumbs?,header?,headings?,selectedAttributes?,   
-        productDetails?,vehicleFitments?,videos?,questions?,reviews?,articles?,structuredData?,navigationCategories?,years?};
-    srvcs:object
+    map: {
+        widgets?, featureConfig?, meta?, pageType?, canonicalUri?, breadcrumbs?, header?, headings?, selectedAttributes?,
+        productDetails?, vehicleFitments?, videos?, questions?, reviews?, articles?, structuredData?, navigationCategories?, years?
+    };
+    srvcs: object
     constructor(fields, params) {
         this.fields = fields;
         this.params = params;
@@ -40,14 +42,14 @@ export default class Tasks {
                 'recommendedProducts',
             ],
         });
-    
+
     }
 
-  
+
     initSrvcs(routeSpecSrvcs) {
         return _.assign({}, this.srvcs, routeSpecSrvcs);
     }
-  
+
 
     initMap(routeSpecMap) {
         return _.assign({}, this.map, routeSpecMap);
@@ -57,7 +59,7 @@ export default class Tasks {
         const methods = methodList.reduce((obj, methodName) => {
             let method = _.get(this, methodName, null);
 
-      
+
             if (!methodName || !method) {
                 method = () => undefined;
                 Logger.error(new TaskError(
@@ -74,7 +76,7 @@ export default class Tasks {
     }
 
     _isValid() {
-        if (!_.isArray(this.fields) && this.fields.some(e => typeof e != 'string')) {
+        if (!_.isArray(this.fields) && (this as any).fields.some(e => typeof e != 'string')) {
             throw new TaskError('Fields must be array of non-empty string');
         }
 
@@ -99,6 +101,8 @@ export default class Tasks {
 
         const apiCalls = this._initApiCalls();
         const methodList = _.keys(apiCalls);
+
+
 
         if (!methodList.length) throw new BadRequestError('Fields and section parameter is missing');
 

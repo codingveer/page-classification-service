@@ -2,7 +2,8 @@ import axios, { AxiosInstance } from 'axios';
 import { DOMAIN_MAPPINGS } from './domains';
 import Stopwatch from './Stopwatch';
 import isUrl from 'is-url';
-import seoHandler from '../../modules/seo/seo.service';
+import connectToDatabase from '../../database';
+import VehicleFitment from '../../modules/products/model/vehicleFitment';
 
 interface Opts {
     headers: object,
@@ -57,14 +58,14 @@ export default class ApiService {
    */
     getDomain(operation?: string) {
         const { domain } = this;
-        if (!domain) {
-            throw new Error(
-                '"domain" needs to be set to execute this service.',
-            );
-        }
+        // if (!domain) {
+        //     throw new Error(
+        //         '"domain" needs to be set to execute this service.',
+        //     );
+        // }
 
         if (!operation) {
-            return domain;
+            return "carparts.com";
         }
 
         if (!DOMAIN_MAPPINGS[domain] || !DOMAIN_MAPPINGS[domain][operation]) {
@@ -210,29 +211,45 @@ export default class ApiService {
         });
     }
 
-    /**
-   * If a full url is given, use that as the request url.
-   * Else append baseUrl to it.
-   *
-   * @param {String} pageType
-   * @param {Function} req
-   * @param {Number} timeout
-   *
-   * @returns {Promise<Object>}
-   */
-    _getSEOResponse(req, pageType, timeout = 0) {
-        const opts: Opts = { headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' } };
+    async getVehicleFitment(operation, query, limit = 5) {
+        return new Promise(async (resolve, reject) => {
+            await connectToDatabase();
 
-        if (timeout > 0) {
-            opts.timeout = timeout;
-        }
+            const { sku, year, make, model, submodel, engine } = query
 
-        req.query.op = pageType
-        return seoHandler(req).then((result: { data: { listing: object[] } }) => {
-            const data = result?.data?.listing;
+            const promises = [
+                VehicleFitment.find({
+                    sku,
+                })
+                    .sort({ make: 1 })
+                    .limit(limit),
+                VehicleFitment.countDocuments({ sku }),
+            ]
 
-            return data;
-        }).catch(error => Error(error));
+            if (year && make && model) {
+                promises.push(VehicleFitment.find({
+                    sku,
+                    year,
+                    make,
+                    model,
+                    ...(submodel ? { submodel } : {}),
+                    ...(engine ? { engine } : {})
+                }))
+            }
+
+
+            const fitmentDetails = await Promise.all(promises)
+
+            console.log(fitmentDetails);
+
+            if (fitmentDetails[0]?.length) {
+                return resolve({
+                    vehicleFitments: fitmentDetails[0],
+                    totalVehicleFitments: fitmentDetails[1] ?? 0,
+                    fitNotes: fitmentDetails[2] ? fitmentDetails[2] : []
+                })
+            }
+        })
     }
 
     /**

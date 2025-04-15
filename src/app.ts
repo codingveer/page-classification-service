@@ -1,29 +1,12 @@
 import fastify, { FastifyRequest, type FastifyInstance, FastifyReply } from 'fastify'
 import fastifySwagger from '@fastify/swagger'
 import fastifySwaggerUi from '@fastify/swagger-ui'
-import itemsRoutes from './modules/items/items.route'
-import autoSuggestRoute from './modules/autoSuggest/autoSuggest.route'
-import searchRoute from './modules/search/search.route'
-import seoRoute from './modules/seo/seo.route'
 import fastifyCors from '@fastify/cors'
-import vehicleRoute from './modules/vehicle/vehicle.route'
-import itemGroupsRoutes from './modules/itemGroups/itemsGroups.route'
 import qs from 'qs'
-import recommendationRoute from './modules/recommendation/recommendation.route'
 import fastifyCookie from '@fastify/cookie'
-import compositeSeoRoute from './modules/compositSeo/compositeSeo.route'
-import yearsRoute from './modules/years/years.route'
-import InventoryRoute from './modules/inventory/inventory.route'
-import navigationCatgoryRoute from './modules/compositeNavigationCategory/compositeNavigationCategory.route'
 import { configDotenv } from 'dotenv'
-import shippingOptionsRoute from './modules/shippingOptions/shippingOptions.route'
-// import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import pagesRoute from './modules/pages/pages.route'
-import fastifyCompress from '@fastify/compress'
-import { searchOptions } from './modules/compositeSearch/compositeSearch.options'
-import newrelic from 'newrelic'
-import { getXCtrValues } from './utils/helpers'
-import vehiclesRoute from './modules/pages/vehicles.routes'
+import productsRoute from './modules/products/products.route'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -73,20 +56,6 @@ async function buildApp(): Promise<FastifyInstance> {
     });
 
     app.addHook('onRequest', (request, reply, done) => {
-        if (newrelic && newrelic.addCustomAttribute && request.headers['x-ctr-value']) {
-            // Safely add custom attribute if the agent is initialized
-            const { ctr } = getXCtrValues(request)
-            newrelic.addCustomAttribute('requestURL', request.url);
-            newrelic.addCustomAttribute('ctr', ctr);
-            newrelic.addCustomAttribute('user_ip', request.ip);
-        } else {
-            // Optionally log or handle the case where New Relic is not available
-            // console.warn('New Relic agent is not available.');
-        }
-        done();
-    });
-
-    app.addHook('onRequest', (request, reply, done) => {
         if (request.url === '/') {
             request.log.level = 'silent';
         }
@@ -101,18 +70,12 @@ async function buildApp(): Promise<FastifyInstance> {
         done();
     })
 
-    // CHECKING IF RESPONSE DATA IS IN REDIS
-    // app.addHook('preHandler', redisGetCacheMiddleware)
-
-    // SAVING THE RESPONSE IN REDIS IF ENABLED
-    // app.addHook('onSend', redisSetCacheMiddleware)
-
     // Swagger Options
     const swaggerOptions = {
         swagger: {
             info: {
-                title: 'Product Discovery',
-                description: 'Repository to handle everything related to search',
+                title: 'PDP Details Service',
+                description: 'Repository to handle everything related to PDP',
                 version: '1.0.0',
             },
             schemes: ['http', 'https'],
@@ -136,13 +99,6 @@ async function buildApp(): Promise<FastifyInstance> {
         origin: "*"
     })
 
-    // Route with compression enabled
-    app.register(async (instance) => {
-        await instance.register(fastifyCompress, { global: false })
-
-        instance.get('/v2/search', searchOptions)
-    })
-
     app.register(fastifyCookie)
 
     // Register routes
@@ -150,20 +106,8 @@ async function buildApp(): Promise<FastifyInstance> {
         reply.code(201).send({ message: 'Hello world' })
     })
 
-    app.register(itemsRoutes);
-    app.register(autoSuggestRoute);
-    app.register(vehicleRoute);
-    app.register(searchRoute);
-    app.register(seoRoute);
-    app.register(itemGroupsRoutes);
-    app.register(recommendationRoute)
-    app.register(compositeSeoRoute);
-    app.register(yearsRoute)
-    app.register(InventoryRoute)
-    app.register(navigationCatgoryRoute)
-    app.register(shippingOptionsRoute);
-    app.register(pagesRoute)
-    app.register(vehiclesRoute)
+    app.register(pagesRoute);
+    app.register(productsRoute);
 
     return app
 }

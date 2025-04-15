@@ -13,7 +13,7 @@ export const production = {
     CONTENT: 601,
     CONTENT_2: 602,
     ACCOUNTS: 13503,
-    SEO_NEXUS: 12000,
+    SEO_NEXUS: 120000,
     SEARCH: 903001,
     PRODUCT_DETAILS: 23002,
     MYACCOUNT_PROXY: 903001, // 15 mins
@@ -43,7 +43,7 @@ export const production = {
     CUSTOMER_QUESTIONS: 800,
     FEATURE_CONFIG: 1000,
 };
-  
+
 export const dev = {
     RESELLER: 6000,
     BLOGS: 6000,
@@ -64,7 +64,7 @@ export const dev = {
     PRODUCT_DETAILS: 23002,
     MYACCOUNT_PROXY: 301001,
     WIDGETS: 10004,
-    RTPI: 12000,
+    RTPI: 120000,
     TURNTO: 5000,
     TAX: 6000,
     SHIPPING_EXPECTATIONS: 12001,
@@ -89,14 +89,13 @@ export const dev = {
     CUSTOMER_QUESTIONS: 800,
     FEATURE_CONFIG: 2000,
 };
-  
+
 function getEnvTimeouts() {
     if (process.env.NODE_ENV === 'production') {
         return production;
     }
-  
+
     return dev;
 }
-  
+
 export default getEnvTimeouts();
-  

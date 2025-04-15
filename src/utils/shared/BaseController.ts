@@ -9,12 +9,12 @@ export default class BaseController {
 
     async getFields(request, pageType?) {
         const { query, body } = request;
-        const fields = query.fields != undefined ? query.fields : body && body.fields != undefined ? body.fields : undefined
-        const section = query.section != undefined ? query.section : body && body.section != undefined ? body.section : undefined
+        const fields = query?.fields != undefined ? query.fields : body && body.fields != undefined ? body.fields : undefined
+        const section = query?.section != undefined ? query.section : body && body.section != undefined ? body.section : undefined
         let fieldList = [];
 
         if (section === 'above') {
-            return await this._aboveFields(request, pageType);
+            return await this._aboveFields(fields);
         }
 
         if (fields == undefined) {
@@ -39,28 +39,12 @@ export default class BaseController {
    *
    * @returns {Object}
    */
-    async _aboveFields(request, pageType) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let widgets: any = await this._strapiWidgets(request, pageType);
-        let fields = ['widgets'];
+    async _aboveFields(fields) {
+        let fieldList = [];
+        fieldList = fieldList.concat(fields.split(',').map(e => e.trim()));
+        fieldList = ([...new Set(fieldList)]).filter(e => (e !== ''));
 
-        widgets = widgets.map((widget) => {
-            if (widget.aboveFold) {
-                fields = fields.concat(this._fieldList(widget));
-            }
-
-            delete (widget['apiDetails'].fields);
-
-            return widget;
-        });
-
-        if (fields.length < 2) {
-            widgets.map((widget) => {
-                fields = fields.concat(this._fieldList(widget, 'mapping'));
-            });
-        }
-
-        return [...new Set(fields), widgets];
+        return fieldList
     }
 
     /**
