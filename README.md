@@ -25,6 +25,6 @@
 ### Installation
 
 ```bash
-git clone https://your-org/product-service.git
+git clone https://github.com/carparts-ecom/product-service.git
 cd product-service
 npm install
