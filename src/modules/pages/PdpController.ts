@@ -182,7 +182,13 @@ export default class PdpController extends BaseController {
     }
 
     async _productDetails(pageData, request) {
-        const details = await productsHandler(request, pageData)
+        /* 
+productIds,
+vehicle,
+op,
+sku,
+*/
+        const details = await productsHandler(request.query, pageData)
 
         if (details['sku'] == undefined) {
             throw new ProductDetailsError(

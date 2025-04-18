@@ -31,7 +31,7 @@ const ProductSchema = new mongoose.Schema({
         },
     ],
     isPlBrand: Boolean,
-    topLevelCategory: String,
+    topLevelCategory: mongoose.Schema.Types.Mixed,
     category: String,
     subCategory: String,
     kitType: String,

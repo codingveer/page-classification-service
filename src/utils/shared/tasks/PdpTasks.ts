@@ -174,7 +174,7 @@ export default class PdpTasks extends CommonTasks {
 
         if (br) {
             return breadcrumbSrvc.getByPageStatic(breadcrumbsConfig.PDP, {
-                first_level_category: product.topLevelCategory,
+                first_level_category: product.topLevelCategory[0],
                 second_level_category: product.category,
                 part: product.part,
             });
@@ -327,9 +327,22 @@ export default class PdpTasks extends CommonTasks {
     }
 
     productDetails() {
-        const { product, domain } = this.params;
+        const {
+            product, domain, br, cloudinaryAssets: cldAssetsParam,
+        } = this.params;
         const { sku, part } = product;
+        const enabledAssets = (cldAssetsParam || '').split(',');
         const productSrvc = this.srvcs.products.setDomain(domain);
+
+        if (cldAssetsParam) {
+            return productSrvc.getCloudinaryAssets(sku, {
+                img: enabledAssets.indexOf('img') > -1,
+                spin: enabledAssets.indexOf('spin') > -1,
+                vid: enabledAssets.indexOf('vid') > -1,
+                doc: enabledAssets.indexOf('doc') > -1,
+            })
+                .then(({ cloudinaryAssets }) => ({ ...product, cloudinaryAssets }));
+        }
 
         return productSrvc.getProductAssets(sku, part)
             .then(({ images, videos }) => ({ ...product, images, videos }));
@@ -358,8 +371,7 @@ export default class PdpTasks extends CommonTasks {
     }
 
     kitData() {
-        const { domain, product } = this.params;
-        const productSrvc = this.srvcs.products.setDomain(domain);
+        const { product } = this.params;
         let elsKitData = null;
 
         const hasSetKitProductIds = Boolean(
@@ -369,39 +381,22 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (hasSetKitProductIds) {
-            const caller = 'kit';
-            let vehicleData = {};
-            let filterByVehicleFlag = '';
+            elsKitData = new Promise((resolve, reject) => {
+                const kitData = [];
 
-            if (!product.isKit && product?.attributes?.year) {
-                vehicleData = {
-                    year: _.get(product, 'attributes.year.year', null),
-                    make: _.get(product, 'attributes.make.makeName', null),
-                    model: _.get(product, 'attributes.model.modelName', null),
-                    ...(product?.attributes?.submodel?.submodelName ? { submodel: _.get(product, 'attributes.submodel.submodelName', null) } : {}),
-                    ...(product?.attributes?.submodel?.cylinders ? { cylinders: _.get(product, 'attributes.engine.cylinders', null) } : {}),
-                    ...(product?.attributes?.submodel?.liter ? { liter: _.get(product, 'attributes.engine.liter', null) } : {}),
-                };
+                product.setKitProductIds.forEach((id) => {
+                    kitData.push({ id })
+                })
 
-                const hasVehicleData = Object.values(vehicleData).filter(item => item);
-                filterByVehicleFlag = `&filterByVehicle=${Boolean(hasVehicleData.length)}`;
-            }
-
-            elsKitData = productSrvc
-                ._elsGetMultipleProducts(
-                    product.setKitProductIds,
-                    vehicleData,
-                    filterByVehicleFlag,
-                    caller,
-                )
+                resolve(kitData);
+            })
         }
 
         return elsKitData;
     }
 
     upsellProducts() {
-        const { domain, abCrossSell, product } = this.params;
-        const productSrvc = this.srvcs.products.setDomain(domain);
+        const { abCrossSell, product } = this.params;
         let elsCrossSellData = null;
 
         const hasUpSellProductIds = Boolean(
@@ -415,37 +410,22 @@ export default class PdpTasks extends CommonTasks {
             : false;
 
         if (abCrossSell === '1' && !product.isPlBrand && shouldFetchCrossSellData) {
-            const caller = 'crossSell';
-            const vehicleData = {
-                year: _.get(product, 'attributes.year.year', null),
-                make: _.get(product, 'attributes.make.makeName', null),
-                model: _.get(product, 'attributes.model.modelName', null),
-                submodel: _.get(product, 'attributes.submodel.submodelName', null),
-                cylinders: _.get(product, 'attributes.engine.cylinders', null),
-                liter: _.get(product, 'attributes.engine.liter', null),
-            };
-            const hasVehicleData = Object.values(vehicleData).filter(item => item);
-            const filterByVehicleFlag = `&filterByVehicle=${Boolean(hasVehicleData.length)}`;
+            elsCrossSellData = new Promise((resolve, reject) => {
+                const crossSellData = [];
 
-            elsCrossSellData = productSrvc
-                ._elsGetMultipleProducts(
-                    product.upsellProductIds,
-                    vehicleData,
-                    filterByVehicleFlag,
-                    caller,
-                ).catch((error) => {
-                    Logger.error(error);
+                product.upsellProductIds.forEach((id) => {
+                    crossSellData.push({ id })
+                })
 
-                    return null;
-                });
+                resolve(crossSellData);
+            })
         }
 
         return elsCrossSellData;
     }
 
     setKitData() {
-        const { domain, product } = this.params;
-        const productSrvc = this.srvcs.products.setDomain(domain);
+        const { product } = this.params;
         let setKitData = null;
 
         const hasUpsellSetKitProductIds = Boolean(
@@ -455,42 +435,22 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (hasUpsellSetKitProductIds) {
-            const caller = 'setkit';
-            let vehicleData = {};
-            let filterByVehicleFlag = '';
+            setKitData = new Promise((resolve, reject) => {
+                const setKitData = [];
 
-            vehicleData = {
-                year: _.get(product, 'attributes.year.year', null),
-                make: _.get(product, 'attributes.make.makeName', null),
-                model: _.get(product, 'attributes.model.modelName', null),
-                submodel: _.get(product, 'attributes.submodel.submodelName', null),
-                cylinders: _.get(product, 'attributes.engine.cylinders', null),
-                liter: _.get(product, 'attributes.engine.liter', null),
-            };
+                product.upsellSetKitProductIds.forEach((id) => {
+                    setKitData.push({ id })
+                })
 
-            const hasVehicleData = Object.values(vehicleData).filter(item => item);
-            filterByVehicleFlag = `&filterByVehicle=${Boolean(hasVehicleData.length)}`;
-
-
-            setKitData = productSrvc
-                ._elsGetMultipleProducts(
-                    product.upsellSetKitProductIds,
-                    vehicleData,
-                    filterByVehicleFlag,
-                    caller,
-                ).catch((error) => {
-                    Logger.error(error);
-
-                    return null;
-                });
+                resolve(setKitData);
+            })
         }
 
         return setKitData;
     }
 
     recommendedProducts() {
-        const { domain, abSkuMapping, product } = this.params;
-        const productSrvc = this.srvcs.products.setDomain(domain);
+        const { abSkuMapping, product } = this.params;
         let skuMappingData = null;
 
         const hasRecommendedProductIds = Boolean(
@@ -500,34 +460,16 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (abSkuMapping === '1' && hasRecommendedProductIds) {
-            const caller = 'skuMapping';
-            let vehicleData = {};
-            let filterByVehicleFlag = '';
+            skuMappingData = new Promise((resolve, reject) => {
+                const skuMapping = [];
 
-            vehicleData = {
-                year: _.get(product, 'attributes.year.year', null),
-                make: _.get(product, 'attributes.make.makeName', null),
-                model: _.get(product, 'attributes.model.modelName', null),
-                submodel: _.get(product, 'attributes.submodel.submodelName', null),
-                cylinders: _.get(product, 'attributes.engine.cylinders', null),
-                liter: _.get(product, 'attributes.engine.liter', null),
-            };
+                product.recommendedProductId.forEach((id) => {
+                    skuMapping.push({ id })
+                })
 
-            const hasVehicleData = Object.values(vehicleData).filter(item => item);
-            filterByVehicleFlag = `&filterByVehicle=${Boolean(hasVehicleData.length)}`;
+                resolve(skuMapping);
+            })
 
-
-            skuMappingData = productSrvc
-                ._elsGetMultipleProducts(
-                    product.recommendedProductId,
-                    vehicleData,
-                    filterByVehicleFlag,
-                    caller,
-                ).catch((error) => {
-                    Logger.error(error);
-
-                    return null;
-                });
         }
 
         return skuMappingData;

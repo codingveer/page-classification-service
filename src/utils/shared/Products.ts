@@ -1,7 +1,6 @@
 import Rtpi, { RTPI } from './Rtpi';
 import ApiService from './ApiService';
 import ProductsTransformer, { ProductsTransformerInterface } from './ProductsTransformer';
-import { FastifyRequest } from 'fastify';
 import queryString from 'qs';
 import ApiError from './apiErrors';
 import urls from './urls';
@@ -14,7 +13,6 @@ import {
 } from './search-params';
 import { cloudinaryConfig } from './pdp';
 import TIMEOUTS from './timeouts';
-import { killSwitch } from './killSwitch';
 import YOUTUBE from './youtube';
 import { seoEncode } from './seoEncode';
 import productsHandler from '../../modules/products/products.service';
@@ -70,6 +68,178 @@ export default class Products extends ApiService implements ProductsInterface {
         ])
             .then(([images, videos]) => ({ images, videos }))
             .catch(() => ({}));
+    }
+
+    async getCloudinaryAssets(sku, config) {
+        return Promise.all([
+            config?.img ? this.getCloudinaryImages(sku) : [],
+            config?.spin ? this.getCloudinary360(sku) : [],
+            config?.vid ? this.getCloudinaryExternalVideos(sku) : [],
+            config?.vid ? this.getCloudinaryInternalVideos(sku) : [],
+            config?.doc ? this.getCloudinaryDocs(sku) : [],
+        ])
+            .then(([
+                images,
+                spinImages,
+                externalVideos,
+                internalVideos,
+                documents,
+            ]) => ({
+                cloudinaryAssets: {
+                    images,
+                    spinImages,
+                    externalVideos,
+                    internalVideos,
+                    documents,
+                },
+            }))
+            .catch(() => ({}));
+    }
+
+    /**
+     * Get images from Cloudinary
+     * Images are required so it should not be cache in case of failure
+     *
+     * @param {String} sku Product ID
+     * @returns {Array<Object>} Assets List. ref. https://cloudinary.com/documentation/list_assets
+     */
+    async getCloudinaryImages(sku) {
+        const { api } = cloudinaryConfig;
+        const reqUrl = `${api}/any/list/sku:${sku}.json`;
+        const opt = { timeout: TIMEOUTS.PRODUCT_IMAGES };
+
+        return this.http.get(reqUrl, opt)
+            .then((response) => {
+                const images = response?.data.resources || [];
+                const filterAndTyped = images
+                    .filter(resource => resource.resource_type !== 'video')
+                    .map(resource => ({
+                        ...resource,
+                        asset_type: 'image',
+                    }));
+
+                return filterAndTyped;
+            })
+            .catch((error) => {
+                console.log(error?.message)
+                return [];
+            });
+    }
+
+    /**
+     * Get spin images from Cloudinary
+     *
+     * @param {String} sku Product ID
+     * @link https://cld.partsimg.com/us-auto-parts-network-inc/image/list/sku:kvac30100_360spin.json
+     * @returns {Array<Object>} Assets List. ref. https://cloudinary.com/documentation/list_assets
+     */
+    async getCloudinary360(sku) {
+        const { api } = cloudinaryConfig;
+        const reqUrl = `${api}/image/list/sku:${sku}_360spin.json`;
+        const opt = { timeout: TIMEOUTS.PRODUCT_IMAGES };
+
+        return this.http.get(reqUrl, opt)
+            .then((response) => {
+                const images = response?.data.resources || [];
+                const filterAndTyped = images
+                    .map(resource => ({
+                        ...resource,
+                        asset_type: 'spin_image',
+                    }));
+
+                return filterAndTyped;
+            })
+            .catch((error) => {
+                console.log(error?.message)
+                return [];
+            });
+    }
+
+    /**
+     * Get external videos from Cloudinary
+     *
+     * @param {String} sku Product ID
+     * @link https://cld.partsimg.com/image/list/sku:JF960330_vidref.json
+     * @returns {Array<Object>} Assets List. ref. https://cloudinary.com/documentation/list_assets
+     */
+    async getCloudinaryExternalVideos(sku) {
+        const { api } = cloudinaryConfig;
+        const reqUrl = `${api}/image/list/sku:${sku}_vidref.json`;
+        const opt = { timeout: TIMEOUTS.PRODUCT_IMAGES };
+
+        return this.http.get(reqUrl, opt)
+            .then((response) => {
+                const images = response?.data.resources || [];
+                const filterAndTyped = images
+                    .filter(resource => resource?.metadata || []).some(meta => meta.external_id.includes('video'))
+                    .map(resource => ({
+                        ...resource,
+                        asset_type: 'externalVideo',
+                    }));
+
+                return filterAndTyped;
+            })
+            .catch((error) => {
+                console.log(error?.message)
+                return [];
+            });
+    }
+
+    /**
+     * Get internal videos from Cloudinary
+     *
+     * @param {String} sku Product ID
+     * @returns {Array<Object>} Assets List. ref. https://cloudinary.com/documentation/list_assets
+     */
+    async getCloudinaryInternalVideos(sku) {
+        const { api } = cloudinaryConfig;
+        const reqUrl = `${api}/video/list/sku:${sku}.json`;
+        const opt = { timeout: TIMEOUTS.PRODUCT_IMAGES };
+
+        return this.http.get(reqUrl, opt)
+            .then((response) => {
+                const images = response?.data?.resources || [];
+                const filterAndTyped = images
+                    .map(resource => ({
+                        ...resource,
+                        asset_type: 'internalVideo',
+                    }));
+
+                return filterAndTyped;
+            })
+            .catch((error) => {
+                console.log(error?.message)
+                return [];
+            });
+    }
+
+    /**
+  * Get document assets from Cloudinary
+  *
+  * @param {String} sku Product ID
+  * @link https://cld.partsimg.com/us-auto-parts-network-inc/any/list/sku:repn960335ss_doc.json
+  * @returns {Array<Object>} Assets List. ref. https://cloudinary.com/documentation/list_assets
+  */
+    async getCloudinaryDocs(sku) {
+        const { api } = cloudinaryConfig;
+        const reqUrl = `${api}/any/list/sku:${sku}_doc.json`;
+        const opt = { timeout: TIMEOUTS.PRODUCT_IMAGES };
+
+        return this.http.get(reqUrl, opt)
+            .then((response) => {
+                const images = response?.data?.resources || [];
+                const filterAndTyped = images
+                    .map(resource => ({
+                        ...resource,
+                        asset_type: 'document',
+                    }));
+
+                return filterAndTyped;
+            })
+            .catch((error) => {
+                console.log(error?.message)
+                return [];
+            });
     }
 
     async getProductImages(sku) {
@@ -231,7 +401,7 @@ export default class Products extends ApiService implements ProductsInterface {
 
 
     async productDiscoverySearch(request) {
-        return productsHandler(request);
+        return productsHandler(request.query);
     }
 
     /**
@@ -315,105 +485,107 @@ export default class Products extends ApiService implements ProductsInterface {
             return Promise.resolve(null);
         }
 
-        return new Promise((resolve, reject) => {
-            const op = `?op=${operationKeys.ELS_GET_MULTIPLE_PRODUCTS}`;
-            const products = `&productIds=[${productIds.toString()}]`;
-            const vehicleData = Object.keys(vehicle).length === 0 ? '' : `&${this._getElsSearchQuery({ vehicle })}`;
-            const query = `${vehicleData}${filterByVehicle}`;
+        return productsHandler({ productIds: JSON.stringify(productIds), vehicle, op: operationKeys.ELS_GET_MULTIPLE_PRODUCTS })
 
-            const url = `${this.elasticUrl}${urls.ELS_EPRODUCT}${op}${products}${query}`;
+        // return new Promise((resolve, reject) => {
+        //     const op = `?op=${operationKeys.ELS_GET_MULTIPLE_PRODUCTS}`;
+        //     const products = `&productIds=[${productIds.toString()}]`;
+        //     const vehicleData = Object.keys(vehicle).length === 0 ? '' : `&${this._getElsSearchQuery({ vehicle })}`;
+        //     const query = `${vehicleData}${filterByVehicle}`;
 
-            const options = {
-                headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
-                timeout: TIMEOUTS.KITS,
-            };
+        //     const url = `${this.elasticUrl}${urls.ELS_EPRODUCT}${op}${products}${query}`;
 
-            this.http.get(url, options)
-                .then((response) => {
-                    const data = response.data?.data?.products || null;
+        //     const options = {
+        //         headers: { ...this.headers, 'x-instart-isbot': this.isBot ? '1' : '0' },
+        //         timeout: TIMEOUTS.KITS,
+        //     };
 
-                    if (!data) {
-                        if (caller === 'kit') {
-                            return reject(
-                                {
-                                    code: 404,
-                                    message: 'Kit Products not available.',
+        //     this.http.get(url, options)
+        //         .then((response) => {
+        //             const data = response.data?.data?.products || null;
 
-
-                                }
-                            );
-                        }
-
-                        if (caller === 'crossSell') {
-                            return reject(
-                                {
-                                    code: 404,
-                                    message: 'Cross-Sell Products not available.',
-                                }
-                            );
-                        }
-
-                        if (caller === 'setkit') {
-                            return reject(
-                                {
-                                    code: 404,
-                                    message: 'Set/Kit Products not available.',
-                                }
-                            );
-                        }
-
-                        if (caller === 'skuMapping') {
-                            return reject(
-                                {
-                                    code: 404,
-                                    message: 'Sku Mapping Products not available.',
-                                }
-                            );
-                        }
-                    }
-
-                    return resolve(data);
-                })
-                .catch((error) => {
-                    if (caller === 'kit') {
-                        reject(
-                            {
-                                code: error.code || 403,
-                                message: `Kit-Error : ${error.message}` || 'Kit Products not available.',
-                            }
-                        );
-                    }
-
-                    if (caller === 'crossSell') {
-                        reject(
-                            {
-                                code: error.code || 403,
-                                message: `Cross-Sell-Error : ${error.message}` || 'Cross-Sell Products not available.',
-                            }
-                        );
-                    }
-
-                    if (caller === 'setkit') {
-                        reject(
-                            {
-                                code: error.code || 403,
-                                message: `Set-Kit-Error : ${error.message}` || 'Set/Kit Products not available.',
+        //             if (!data) {
+        //                 if (caller === 'kit') {
+        //                     return reject(
+        //                         {
+        //                             code: 404,
+        //                             message: 'Kit Products not available.',
 
 
-                            }
-                        );
-                    }
+        //                         }
+        //                     );
+        //                 }
 
-                    if (caller === 'skuMapping') {
-                        reject(
-                            {
-                                code: error.code || 403,
-                                message: `Sku-Mapping-Error : ${error.message}` || 'Sku Mapping Products not available.',
-                            }
-                        );
-                    }
-                });
-        })
+        //                 if (caller === 'crossSell') {
+        //                     return reject(
+        //                         {
+        //                             code: 404,
+        //                             message: 'Cross-Sell Products not available.',
+        //                         }
+        //                     );
+        //                 }
+
+        //                 if (caller === 'setkit') {
+        //                     return reject(
+        //                         {
+        //                             code: 404,
+        //                             message: 'Set/Kit Products not available.',
+        //                         }
+        //                     );
+        //                 }
+
+        //                 if (caller === 'skuMapping') {
+        //                     return reject(
+        //                         {
+        //                             code: 404,
+        //                             message: 'Sku Mapping Products not available.',
+        //                         }
+        //                     );
+        //                 }
+        //             }
+
+        //             return resolve(data);
+        //         })
+        //         .catch((error) => {
+        //             if (caller === 'kit') {
+        //                 reject(
+        //                     {
+        //                         code: error.code || 403,
+        //                         message: `Kit-Error : ${error.message}` || 'Kit Products not available.',
+        //                     }
+        //                 );
+        //             }
+
+        //             if (caller === 'crossSell') {
+        //                 reject(
+        //                     {
+        //                         code: error.code || 403,
+        //                         message: `Cross-Sell-Error : ${error.message}` || 'Cross-Sell Products not available.',
+        //                     }
+        //                 );
+        //             }
+
+        //             if (caller === 'setkit') {
+        //                 reject(
+        //                     {
+        //                         code: error.code || 403,
+        //                         message: `Set-Kit-Error : ${error.message}` || 'Set/Kit Products not available.',
+
+
+        //                     }
+        //                 );
+        //             }
+
+        //             if (caller === 'skuMapping') {
+        //                 reject(
+        //                     {
+        //                         code: error.code || 403,
+        //                         message: `Sku-Mapping-Error : ${error.message}` || 'Sku Mapping Products not available.',
+        //                     }
+        //                 );
+        //             }
+        //         });
+        // })
     }
 
 }

@@ -6,7 +6,8 @@ export interface QueryType {
     size?: number
     userId?: string
     force_index?: string
-    vehicle?: Vehicle
+    vehicle?: Vehicle;
+    productIds?: string;
 }
 
 export interface Vehicle {

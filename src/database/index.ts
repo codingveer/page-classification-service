@@ -12,6 +12,19 @@ async function connectToDatabase() {
             serverSelectionTimeoutMS: 5000
         });
 
+        // Get the database object
+        const db = mongoose.connection.db;
+
+        // Get the database name
+        const dbName = db.databaseName;
+        console.log('Database Name:', dbName);
+
+        // Fetch all collections
+        const collections = await db.listCollections().toArray();
+        // Extract collection names
+        const collectionNames = collections.map(collection => collection.name);
+        console.log('Collections:', collectionNames);
+
         isConnected = true;
         console.info('Data base connected', isConnected)
     } catch (error) {

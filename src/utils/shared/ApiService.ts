@@ -249,6 +249,12 @@ export default class ApiService {
                     fitNotes: fitmentDetails[2] ? fitmentDetails[2] : []
                 })
             }
+
+            return resolve({
+                vehicleFitments: [],
+                totalVehicleFitments: 0,
+                fitNotes: []
+            })
         })
     }
 

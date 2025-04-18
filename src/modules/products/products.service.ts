@@ -2,29 +2,31 @@ import { FastifyRequest } from "fastify";
 import connectToDatabase from "../../database";
 import { QueryType } from "./products.type";
 import Products from "./model/product";
-import { formatProductUri } from "./products.helper";
+import { formatProductUri, getVehicleDetails } from "./products.helper";
 
-const productsHandler = async (req: FastifyRequest<{ Querystring: QueryType }>, pageData?: any) => {
+const productsHandler = async (query: QueryType, pageData?: any) => {
     await connectToDatabase();
 
-    const skus = req.query?.skus
-    let vehicle;
+    const productIds = query?.productIds ? JSON.parse(query.productIds) : null
+    const urlVehicle = {
+        make: pageData?.attributes?.make?.make_name,
+        model: pageData?.attributes?.model?.model_name,
+        year: pageData?.attributes?.year?.year,
+        submodel: pageData?.attributes?.submodel?.submodel_name,
+        cylinders: pageData?.attributes?.engine?.cylinders,
+        liter: pageData?.attributes?.engine?.liter,
+    }
+    const vehicle = getVehicleDetails(query?.vehicle, urlVehicle)
 
-    // if(req?.query?.vehicle || (pageData?.attributes?.make && pageData?.attributes?.model && pageData?.attributes?.year)) {
-    //     vehicle = {
-    //         year: req?.query?.vehicle?.y
-    //     }
-    // }
-
-    if (req?.query?.op === "getMultipleProducts" && skus) {
+    if (query?.op === "getMultipleProducts" && productIds) {
         const productDetails = await Products.find({
-            'sku': skus,
+            'id': { $in: productIds },
         }, { _id: 0 }).exec();
 
         return productDetails[0]._doc
     }
 
-    const sku = req.query?.sku || pageData?.attributes?.sku?.sku
+    const sku = query?.sku || pageData?.attributes?.sku?.sku
 
     const productDetails = await Products.find({
         'sku': sku,
@@ -38,7 +40,7 @@ const productsHandler = async (req: FastifyRequest<{ Querystring: QueryType }>, 
     const part = productDetails[0]._doc.part
 
     const productUri = formatProductUri(
-        req?.query?.vehicle,
+        vehicle,
         brand,
         part,
         sku
