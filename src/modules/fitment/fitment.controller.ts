@@ -4,7 +4,7 @@ import { QueryType } from "./fitment.type";
 
 const fitmentsController = async (req: FastifyRequest<{ Querystring: QueryType }>, reply: FastifyReply) => {
     try {
-        const response = await fitmentsHandler(req)
+        const response = await fitmentsHandler(req.query)
         reply.code(200).send(response);
     } catch (error) {
         reply.code(500).send(error)

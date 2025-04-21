@@ -1,12 +1,10 @@
 import { FastifyRequest } from "fastify";
 import connectToDatabase from "../../database";
 import { QueryType } from "./products.type";
-import Products from "./model/product";
 import { formatProductUri, getVehicleDetails } from "./products.helper";
+import { Products } from "../../database/models";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
-    await connectToDatabase();
-
     const productIds = query?.productIds ? JSON.parse(query.productIds) : null
     const urlVehicle = {
         make: pageData?.attributes?.make?.make_name,

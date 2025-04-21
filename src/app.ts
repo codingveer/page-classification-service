@@ -7,6 +7,8 @@ import fastifyCookie from '@fastify/cookie'
 import { configDotenv } from 'dotenv'
 import pagesRoute from './modules/pages/pages.route'
 import productsRoute from './modules/products/products.route'
+import fitmentRoute from './modules/fitment/fitment.route'
+import mongoosePlugin from './plugins/mongoose'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -101,6 +103,8 @@ async function buildApp(): Promise<FastifyInstance> {
 
     app.register(fastifyCookie)
 
+    app.register(mongoosePlugin);
+
     // Register routes
     app.get('/', { logLevel: 'silent', }, (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
@@ -108,6 +112,7 @@ async function buildApp(): Promise<FastifyInstance> {
 
     app.register(pagesRoute);
     app.register(productsRoute);
+    app.register(fitmentRoute);
 
     return app
 }

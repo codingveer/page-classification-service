@@ -1,7 +1,7 @@
 import { RouteOptions, type FastifyInstance } from "fastify";
 import { FitmentsOptions } from "./fitment.options";
 
-const productsRoute = (
+const fitmentRoute = (
     fastify: FastifyInstance,
     options: RouteOptions,
     done: () => void
@@ -10,4 +10,4 @@ const productsRoute = (
     done();
 };
 
-export default productsRoute;
+export default fitmentRoute;

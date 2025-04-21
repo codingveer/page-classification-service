@@ -17,6 +17,7 @@ import Logger from '../core/Logger';
 import { InventoryError } from '../errors/classes/api/index';
 import metaConfig from '../configs/services/metas';
 import breadcrumbsConfig from '../configs/services/breadcrumbs';
+import decode from '../decode';
 export default class PdpTasks extends CommonTasks {
 
     srvcs = this.initSrvcs({
@@ -210,18 +211,22 @@ export default class PdpTasks extends CommonTasks {
 
     vehicleFitments() {
         const {
-            domain, pageData,
+            domain, pageData, vehicle
         } = this.params;
 
         const requestParams = {
-            brand: _.get(pageData, 'attributes.brand.brandName', null),
-            part: _.get(pageData, 'attributes.part.partName', null),
-            make: _.get(pageData, 'attributes.make.makeName', null),
-            model: _.get(pageData, 'attributes.model.modelName', null),
-            year: _.get(pageData, 'attributes.year.year', null),
-            sku: _.get(pageData, 'attributes.sku.sku', null),
-            submodel: _.get(pageData, 'attributes.submodel.submodelName', null),
-            engine: `${pageData?.attributes?.engine?.cylinders} Cyl ${pageData?.attributes?.engine?.liter}L`
+            brand: pageData?.attributes?.brand?.brandName || pageData?.attributes.brand.brand_name || {},
+            part: pageData?.attributes?.part?.partName || pageData?.attributes?.part?.part_name || "",
+            sku: pageData?.attributes.sku.sku,
+            vehicle: {
+                make: decode(pageData?.attributes?.make?.makeName || pageData?.attributes?.make?.make_name || vehicle?.make || ""),
+                model: decode(pageData?.attributes?.model?.modelName || pageData?.attributes?.model?.model_name || vehicle?.model || ""),
+                year: decode(pageData?.attributes?.year?.year || vehicle?.year || ""),
+                submodel: decode(pageData?.attributes?.submodel?.submodelName || pageData?.attributes?.submodel?.submodel_name || vehicle?.submodel || ""),
+                ...(pageData?.attributes?.engine?.cylinders || vehicle?.cylinders ?
+                    { engine: `${pageData?.attributes?.engine?.cylinders} Cyl ${pageData?.attributes?.engine?.liter}L` || `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` || "" } :
+                    {})
+            }
         };
 
         const catalog = this.srvcs.catalog.setDomain(domain);

@@ -6,6 +6,8 @@ import { AxiosInstance } from 'axios';
 import { urls } from '../shared/configs/services';
 import operationKeys from '../shared/configs/services/operation-keys';
 import queryString from 'qs';
+import { FitmentResponse } from '../../modules/fitment/fitment.type';
+import fitmentsHandler from '../../modules/fitment/fitment.service';
 
 
 export default class Catalog extends SeoApiService {
@@ -98,70 +100,12 @@ export default class Catalog extends SeoApiService {
     }
 
     getElsVehicleFitments(requestParams) {
-
-        const operation = `op=${operationKeys.ELS_GET_VEHICLE_FITMENTS}`;
-
-
-
-        const queryParams = queryString.stringify({
-
-            sku: encodeURIComponent(requestParams.sku || ''),
-
-            brand: encodeURIComponent(requestParams.brand || ''),
-
-            offset: encodeURIComponent(requestParams.offset || 0),
-
-            size: encodeURIComponent(requestParams.size || 5),
-
-        }, { encode: false });
-
-        const { year = '', make = '', model = '', submodel, engine } = requestParams;
-
-        const hasVehicleInfo = Boolean(year && make && model);
-
-        let vehicleInfo = '';
-
-
-
-        if (hasVehicleInfo) {
-
-            vehicleInfo = queryString.stringify({
-
-                year: encodeURIComponent(year || ''),
-
-                make: encodeURIComponent(make || ''),
-
-                model: encodeURIComponent(model || ''),
-
-                ...(submodel ? { submodel: encodeURIComponent(submodel) } : {}),
-
-                ...(engine ? { engine: encodeURIComponent(engine) } : {})
-            }, { encode: false });
-
-        }
-
-
-
-        const query = `${operation}&${queryParams}${vehicleInfo ? `&${vehicleInfo}` : ''}`;
-
-
-        const fn = () => this.getVehicleFitment(operation, requestParams)
-
-
-
-        // const fn = () => this._getELS(this.elasticUrl, urls.ELS_VEHICLE_FITMENTS, query, this._transformerWithImage(this.catalogTransformer, 'getElsVehicleFitments'))
-
-        //     .then(result => ({
-
-        //         vehicleFitments: _.get(result, 'vehicle_fitments', null),
-
-        //         totalVehicleFitments: _.get(result, 'total_vehicle_fitments', null),
-
-        //     }));
-
-
+        const fn = () => fitmentsHandler(requestParams, true).then((result: FitmentResponse) => ({
+            vehicleFitments: result.vehicle_fitments,
+            totalVehicleFitments: result.total_vehicle_fitments,
+            fitNotes: result.fitNotes
+        }))
 
         return fn();
-
     }
 }

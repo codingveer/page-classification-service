@@ -6,7 +6,8 @@ export interface QueryType {
     size?: number
     userId?: string
     force_index?: string
-    vehicle?: Vehicle
+    vehicle?: Vehicle;
+    offset?: number;
 }
 
 export interface Vehicle {
@@ -17,4 +18,15 @@ export interface Vehicle {
     year?: string;
     cylinders?: string;
     liter?: string;
+}
+
+export interface VehicleData {
+    years: string[];
+    ids: { [year: string]: string }; // Object where keys are years and values are fitNoteIds
+}
+
+export interface FitmentResponse {
+    total_vehicle_fitments: any;
+    vehicle_fitments: any;
+    fitNotes: any[];
 }

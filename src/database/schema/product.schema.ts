@@ -45,6 +45,4 @@ const ProductSchema = new mongoose.Schema({
     compatibleVehicles: mongoose.Schema.Types.Mixed
 }, { _id: false });
 
-const Products = mongoose.model('Products', ProductSchema);
-
-export default Products;
+export default ProductSchema;

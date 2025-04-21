@@ -7,9 +7,8 @@ const VehicleFitmentSchema = new mongoose.Schema({
     submodel: String,
     engine: String,
     fnotes: String,
-    sku: String
+    sku: String,
+    fitments: mongoose.Schema.Types.Mixed
 }, { _id: false });
 
-const VehicleFitment = mongoose.model('Fitments', VehicleFitmentSchema);
-
-export default VehicleFitment;
+export default VehicleFitmentSchema;
