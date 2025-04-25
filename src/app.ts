@@ -9,6 +9,8 @@ import pagesRoute from './modules/pages/pages.route'
 import productsRoute from './modules/products/products.route'
 import fitmentRoute from './modules/fitment/fitment.route'
 import mongoosePlugin from './plugins/mongoose'
+import pageTypeRoute from './modules/pageType/pageType.route'
+// import connectToDatabase from './database'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -23,6 +25,7 @@ declare module 'fastify' {
 }
 
 async function buildApp(): Promise<FastifyInstance> {
+    // await connectToDatabase();
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
     configDotenv({ path: envFile })
 
@@ -113,6 +116,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(pagesRoute);
     app.register(productsRoute);
     app.register(fitmentRoute);
+    app.register(pageTypeRoute);
 
     return app
 }
