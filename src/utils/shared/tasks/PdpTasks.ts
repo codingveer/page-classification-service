@@ -18,6 +18,8 @@ import { InventoryError } from '../errors/classes/api/index';
 import metaConfig from '../configs/services/metas';
 import breadcrumbsConfig from '../configs/services/breadcrumbs';
 import decode from '../decode';
+import { formatProductAttributes, transformProductAttributes } from '../../../modules/products/products.helper';
+import productsHandler from '../../../modules/products/products.service';
 export default class PdpTasks extends CommonTasks {
 
     srvcs = this.initSrvcs({
@@ -95,6 +97,14 @@ export default class PdpTasks extends CommonTasks {
         let OENumber = '';
 
         _.set(tasks, 'locals.meta', meta);
+        product.productAttributes = formatProductAttributes({
+            attr: JSON.parse(product?.productAttributes || "{}"),
+            Location: product.Location,
+            part: product.part,
+            brand: product.brand,
+            fitnote: [],
+            allFnotes: []
+        })
         _.each(product.productAttributes, (productAttributes) => {
             if (productAttributes.label === 'Replaces OE Number') {
                 OENumber = productAttributes.value;
@@ -378,20 +388,46 @@ export default class PdpTasks extends CommonTasks {
     kitData() {
         const { product } = this.params;
         let elsKitData = null;
+        const kitType = product?.kitType === "null" ? null : product?.kitType;
+
+        // When searched product sku is SET or KIT type sku then return its component sku's(i.e. sku's without SET or KIT in their name)
+        // When searched product sku is component type sku then return its SET or KIT sku's.
+        // When searched product sku is neither a component sku nor a SET or KIT sku then return empty array
+
+        const productIds = Object.entries(product.setKitProductIds).filter(([rawKey, value]) => {
+            const key = rawKey.replace(/^["'](.+)["']$/, '$1');
+            const isSetOrKit = key.startsWith("KIT") || key.startsWith("SET");
+            const searchIsSetOrKit = kitType !== null;
+
+            if (
+                (!searchIsSetOrKit && isSetOrKit) || // component or unique SKU —> return SET/KIT
+                (searchIsSetOrKit &&
+                    key !== product.sku &&
+                    !key.startsWith(kitType.toUpperCase())) // SET/KIT SKU —> return component SKUs
+            ) {
+                return value;
+            }
+
+            return false;
+        }).map(([_, value]) => value);
 
         const hasSetKitProductIds = Boolean(
-            product.setKitProductIds
-            && isArray(product.setKitProductIds)
-            && product.setKitProductIds.length > 0,
+            productIds
+            && isArray(productIds)
+            && productIds.length > 0,
         );
 
         if (hasSetKitProductIds) {
-            elsKitData = new Promise((resolve, reject) => {
+            elsKitData = new Promise(async (resolve, reject) => {
                 const kitData = [];
 
-                product.setKitProductIds.forEach((id) => {
+                productIds.forEach((id) => {
                     kitData.push({ id })
                 })
+                // const kitData = await productsHandler({
+                //     op: "getMultipleProducts",
+                //     productIds: JSON.stringify(productIds)
+                // })
 
                 resolve(kitData);
             })

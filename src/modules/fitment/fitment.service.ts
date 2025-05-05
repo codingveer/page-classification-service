@@ -172,7 +172,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
         paginatedFitments = fitmentData.withVehicleFilter.splice(0 + +offset, +size)
 
     } else {
-        totalVehicleFitments = allVehicleFitments.length
+        totalVehicleFitments = fitmentData.withoutVehicleFilter.length
         paginatedFitments = fitmentData.withoutVehicleFilter.splice(0 + +offset, +size)
     }
 

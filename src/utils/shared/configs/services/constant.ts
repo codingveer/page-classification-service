@@ -61,4 +61,5 @@ export default {
             subKey: 'rearSpringTypeName',
         },
     ],
+    IMAGE_URL: "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/",
 };

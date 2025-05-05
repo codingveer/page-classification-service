@@ -23,27 +23,25 @@ const ProductSchema = new mongoose.Schema({
         regular_price: String,
         shipping_factor: String
     },
-    price: Number,
     productImageUrl: String,
-    productAttributes: [
-        {
-            label: { type: String },
-            value: { type: String },
-        },
-    ],
+    productAttributes: String,
     isPlBrand: Boolean,
     topLevelCategory: mongoose.Schema.Types.Mixed,
     category: String,
     subCategory: String,
     kitType: String,
     isKit: Boolean,
-    setKitProductIds: [String],
+    setKitProductIds: mongoose.Schema.Types.Mixed,
     lifetimeReplacement: Number,
     componentSkuQuantity: mongoose.Schema.Types.Mixed,
     extendedProductProtection: Boolean,
     ShippingProductProtection: Boolean,
     extendedProductProtectionCategory: String,
-    compatibleVehicles: mongoose.Schema.Types.Mixed
+    compatibleVehicles: mongoose.Schema.Types.Mixed,
+    price: mongoose.Schema.Types.Mixed,
+    listprice: mongoose.Schema.Types.Mixed,
+    shipping: mongoose.Schema.Types.Mixed,
+    title: mongoose.Schema.Types.Mixed
 }, { _id: false });
 
 export default ProductSchema;
