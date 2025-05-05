@@ -77,7 +77,8 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
             productImageUrl,
             id: product.p_id,
             pricing,
-            skuTitle
+            skuTitle,
+            isUniversal: !!product.isUniversal
         }
     })
 
@@ -207,13 +208,13 @@ const getProductPricing = (product) => {
 }
 
 const getSkuTitle = (product) => {
-    const skuTitle = product.title[0]["cp"];
+    const skuTitle = product.title.cp;
 
     return skuTitle
 }
 
 const getSetKitProductIds = (product) => {
-    const setKitProductIds = Object.values(product?.setKitProductIds || {})
+    const setKitProductIds = Object.values(JSON.parse(product?.setKitProductId || "{}"))
 
     return setKitProductIds
 }

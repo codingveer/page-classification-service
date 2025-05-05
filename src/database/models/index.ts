@@ -1,10 +1,24 @@
-import mongoose from "mongoose";
 import { ProductSchema, VehicleFitmentSchema } from "../schema";
+import { getLiveData } from "../lib/liveStore";
+import { getModelForCollection } from "../utils/getModelCollection";
 
-const Products = mongoose.models.Products || mongoose.model('Products', ProductSchema);
-const VehicleFitments = mongoose.models.Fitments || mongoose.model('Fitments', VehicleFitmentSchema);
+const getProductModel = () => {
+    const { catalogName } = getLiveData();
+    if (catalogName) {
+        return getModelForCollection(ProductSchema, catalogName, 'Products');
+    }
+    return null;
+}
+
+const getFitmentModel = () => {
+    const { fitmentName } = getLiveData();
+    if (fitmentName) {
+        return getModelForCollection(VehicleFitmentSchema, fitmentName, 'Fitments');
+    }
+    return null;
+}
 
 export {
-    Products,
-    VehicleFitments
+    getProductModel,
+    getFitmentModel,
 }

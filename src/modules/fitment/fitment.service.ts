@@ -1,13 +1,14 @@
 import { QueryType, VehicleData } from "./fitment.type";
 import { areArraysEqualShallow, arrayDifference, isVehicleMatch, sequenceToRange, uniqueArray } from "./fitment.helper";
 import decode from "../../utils/shared/decode";
-import { VehicleFitments } from "../../database/models";
+import { getFitmentModel } from "../../database/models";
 
 const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) => {
     const { sku, size = 5, offset = 0, vehicle = {} } = query
 
     const isClientCallWithVehicle = !isServerCall && Object.keys(vehicle).length;
 
+    const VehicleFitments = getFitmentModel();
     const fitmentResponse = await VehicleFitments.aggregate([
         {
             $match: { sku }
@@ -22,8 +23,8 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                         as: "fitment",
                         cond: {
                             $and: [
-                                { $ne: ["$$fitment.submodel", "*"] },
-                                { $ne: ["$$fitment.engine", "*"] }
+                                { $ne: ["$$fitment.submodel_name", "*"] },
+                                { $ne: ["$$fitment.engine_text", "*"] }
                             ]
                         }
                     }

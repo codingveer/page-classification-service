@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const ProductSchema = new mongoose.Schema({
     _id: mongoose.Schema.Types.ObjectId,
@@ -29,7 +29,7 @@ const ProductSchema = new mongoose.Schema({
     subCategory: String,
     kitType: String,
     isKit: Boolean,
-    setKitProductIds: mongoose.Schema.Types.Mixed,
+    setKitProductId: String,
     lifetimeReplacement: Number,
     componentSkuQuantity: mongoose.Schema.Types.Mixed,
     extendedProductProtection: Boolean,

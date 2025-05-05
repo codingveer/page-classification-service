@@ -394,7 +394,7 @@ export default class PdpTasks extends CommonTasks {
         // When searched product sku is component type sku then return its SET or KIT sku's.
         // When searched product sku is neither a component sku nor a SET or KIT sku then return empty array
 
-        const productIds = Object.entries(product.setKitProductIds).filter(([rawKey, value]) => {
+        const productIds = Object.entries(JSON.parse(product.setKitProductId || "{}")).filter(([rawKey, value]) => {
             const key = rawKey.replace(/^["'](.+)["']$/, '$1');
             const isSetOrKit = key.startsWith("KIT") || key.startsWith("SET");
             const searchIsSetOrKit = kitType !== null;
