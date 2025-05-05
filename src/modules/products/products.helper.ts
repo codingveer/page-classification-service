@@ -119,6 +119,8 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
     // Remove AnticipatedShipOutTime and AutoExtending fields
     delete attr["AnticipatedShipOutTime"];
     delete attr["AutoExtending"];
+    delete attr["SpecialtyPart"];
+    delete attr["EcommLandingPage"];
 
     // Remove "-" values from Location
     Location = (Location || []).filter(item => item !== "-");
