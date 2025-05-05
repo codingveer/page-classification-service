@@ -132,8 +132,21 @@ export default class PdpController extends BaseController {
                     (result as any).productDetails.fitNotes = result?.vehicleFitments?.fitNotes;
                     (result as any).productDetails.selectedVehicle = result?.selectedAttributes;
 
+
                     if (result?.vehicleFitments?.fitNotes?.length) {
-                        (result as any).productDetails.isVehicleFit = true
+                        (result as any).productDetails.isVehicleFit = true;
+                        (result as any).productDetails.productAttributes.forEach((item) => {
+                            if (item.label === 'Location' && result?.vehicleFitments?.fitNotes?.[0]?.location) {
+                                item.value = result?.vehicleFitments?.fitNotes[0].location;
+                            }
+                        });
+
+                        if (result?.vehicleFitments?.fitNotes[0].fnotes) {
+                            (result as any).productDetails.productAttributes.push({
+                                label: 'Fitnotes',
+                                value: result?.vehicleFitments?.fitNotes[0].fnotes
+                            })
+                        }
                     }
 
                     if (result['kitData'] != undefined)
