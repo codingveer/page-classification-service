@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
 import connectToDatabase from "../../database";
 import { QueryType } from "./products.type";
-import { formatProductUri, getVehicleDetails } from "./products.helper";
+import { formatProductUri, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails } from "./products.helper";
 import { Products } from "../../database/models";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
@@ -18,24 +18,29 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
     if (query?.op === "getMultipleProducts" && productIds) {
         const productDetails = await Products.find({
-            'id': { $in: productIds },
+            'p_id': { $in: productIds },
         }, { _id: 0 }).exec();
 
-        return productDetails[0]._doc
+        if (productDetails?.[0]?._doc?.length) {
+            const formattedProducts = getFormattedProducts(productDetails[0]._doc, vehicle);
+            return formattedProducts
+        }
+
+        return []
     }
 
     const sku = query?.sku || pageData?.attributes?.sku?.sku
 
-    const productDetails = await Products.find({
+    const productDetails = await Products.findOne({
         'sku': sku,
     }, { _id: 0 }).exec();
 
-    if (!productDetails[0]?._doc) {
+    if (!productDetails?._doc) {
         throw Error("No Product was found")
     }
 
-    const brand = productDetails[0]._doc.brand
-    const part = productDetails[0]._doc.part
+    const brand = productDetails._doc.brand
+    const part = productDetails._doc.part
 
     const productUri = formatProductUri(
         vehicle,
@@ -43,10 +48,19 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         part,
         sku
     )
+    const productImageUrl = getImageUrl(sku);
+    const pricing = getProductPricing(productDetails._doc);
+    const skuTitle = getSkuTitle(productDetails._doc);
+    const setKitProductIds = getSetKitProductIds(productDetails._doc)
 
     const response = {
-        ...productDetails[0]._doc,
-        productUri
+        ...productDetails._doc,
+        productUri,
+        productImageUrl,
+        pricing,
+        skuTitle,
+        id: productDetails._doc.p_id,
+        setKitProductIds
     }
 
     return response

@@ -4,7 +4,7 @@ import connectToDatabase from '../database';
 
 async function mongoosePlugin(fastify, options) {
     await connectToDatabase()
-    fastify.decorate('mongoose', { mongoose });
+    fastify.decorate('mongoose', { mongoose })
 }
 
 export default fp(mongoosePlugin);

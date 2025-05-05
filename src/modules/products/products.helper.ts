@@ -2,6 +2,8 @@ import { encode } from "../../utils/shared/core/helpers";
 import decode from "../../utils/shared/decode";
 import { seoEncode } from "../../utils/shared/seoEncode";
 import { Vehicle } from "./products.type";
+import CONSTANTS from "../../utils/shared/configs/services/constant";
+import _ from "lodash"
 
 const formatProductUri = (
     vehicle: Vehicle,
@@ -46,7 +48,185 @@ const getVehicleDetails = (queryVehicle: Vehicle, urlVehicle: Vehicle) => {
     return vehicleDetails
 }
 
+const getImageUrl = (sku: string) => {
+    const url = `${CONSTANTS.IMAGE_URL}${sku.toLowerCase()}_1.jpg`
+
+    return url
+}
+
+const getFormattedProducts = (products: any, vehicle: Vehicle) => {
+    const formattedProducts = products.map(product => {
+        const brand = product.brand;
+        const part = product.part;
+        const sku = product.sku;
+
+        const productUri = formatProductUri(
+            vehicle,
+            brand,
+            part,
+            sku
+        )
+
+        const productImageUrl = getImageUrl(product.sku)
+        const pricing = getProductPricing(product);
+        const skuTitle = getSkuTitle(product)
+
+        return {
+            ...product,
+            productUri,
+            productImageUrl,
+            id: product.p_id,
+            pricing,
+            skuTitle
+        }
+    })
+
+    return formattedProducts
+}
+
+const transformProductAttributes = (attributes) => {
+    const productAttributes = [];
+
+    Object.entries(attributes).forEach(([key, attribute]) => {
+        productAttributes.push({
+            label: key,
+            value: attribute,
+        });
+    });
+
+    return productAttributes;
+}
+
+const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnotes }) => {
+    let productAttr = {};
+
+    // Replace "&58;" with ":" (INS-351)
+    if (attr.hasOwnProperty("Prop65Warning")) {
+        attr["Prop65Warning"] = attr["Prop65Warning"].replace(/&58;/g, ":");
+    }
+
+    if (attr.hasOwnProperty("RebateAvailable")) {
+        // UPWA-4503
+        attr["RebateAvailable"] = attr["RebateAvailable"].replace(/&58;/g, ":");
+    }
+
+    // Add fit note in product attributes
+    if (fitnote && allFnotes && Object.keys(fitnote).length > 0 && Object.keys(allFnotes).length > 0) {
+        attr.fitnotes = allFnotes;
+    }
+
+    // Remove AnticipatedShipOutTime and AutoExtending fields
+    delete attr["AnticipatedShipOutTime"];
+    delete attr["AutoExtending"];
+
+    // Remove "-" values from Location
+    Location = (Location || []).filter(item => item !== "-");
+
+    // Add location field in product attributes object
+    if (Location.length > 0) {
+        productAttr["Location"] = Location.join(", ");
+    }
+
+    // Remove attributes with "other" value (case-insensitive)
+    attr = Object.entries(attr).reduce((res, [key, value]) => {
+        return String(value).toLowerCase() !== "other"
+            ? { ...res, [key]: value }
+            : res;
+    }, {});
+
+    // Convert keys to Start Case
+    const toStartCase = (str) =>
+        str
+            .replace(/([a-z])([A-Z])/g, "$1 $2") // camelCase to space-separated
+            .replace(/[_-]/g, " ")              // underscore/dash to space
+            .replace(/\s+/g, " ")               // remove extra spaces
+            .replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+
+    const productAttrWithoutOther = Object.fromEntries(
+        Object.entries(attr).map(([key, value]) => [toStartCase(key), value])
+    );
+
+    // Add part and brand links
+    productAttr = {
+        Part: `<a href="/${seoEncode(part)}" target="_blank">${part}</a>`,
+        Brand: `<a href="/${seoEncode(brand)}" target="_blank">${brand}</a>`,
+        ...productAttr,
+        ...productAttrWithoutOther,
+    };
+
+    return transformProductAttributes(productAttr);
+};
+
+const config = {
+    name: "carparts.com",
+    title: "cp",
+    shipping: "sh",
+    handling: "han",
+    warranty: "wp4",
+    listPrice: "lp4",
+    warrantyProductPrice: "wpp4",
+    price: "p4",
+}
+
+const getProductPricing = (product) => {
+    const savePrice = product.listprice[config.listPrice] - product.price[config.price];
+    const map = 0.00
+    return {
+        regularPrice: _.toString(_.round(product.price[config.price], 2).toFixed(2)),
+        saveAmount:
+            product.listprice[config.listPrice] > product.price[config.price]
+                ? _.toString(
+                    _.round(
+                        product.listprice[config.listPrice] - product.price[config.price],
+                        2
+                    ).toFixed(2)
+                )
+                : "0.00",
+        savePercent:
+            savePrice > 0
+                ? _.toString(
+                    _.round(
+                        (savePrice / product.listprice[config.listPrice]) * 100,
+                        2
+                    ).toFixed(2)
+                )
+                : "0.00",
+        listPrice:
+            map > product.listprice[config.listPrice]
+                ? _.toString(_.round(map, 2).toFixed(2))
+                : _.toString(_.round(product.listprice[config.listPrice], 2).toFixed(2)),
+        shipping: _.toString(_.round(product.shipping[config.shipping], 2).toFixed(2)),
+        handling: _.toString(_.round(product.handling[config.handling], 2).toFixed(2)),
+        specialPrice:
+            map > product.listprice[config.listPrice]
+                ? 1
+                : product?.specialPrice ? _.toString(_.round(product.specialPrice, 2).toFixed(2)) : 0, // Need to update once field added in elastic
+        corePrice: product?.core ? _.toString(_.round(product.core, 2).toFixed(2)) : 0, // Need to update once field added in elastic
+        shippingFactor: product?.shipFactor ? _.toString(_.round(product.shipFactor, 2).toFixed(2)) : 0,
+    };
+}
+
+const getSkuTitle = (product) => {
+    const skuTitle = product.title[0]["cp"];
+
+    return skuTitle
+}
+
+const getSetKitProductIds = (product) => {
+    const setKitProductIds = Object.values(product?.setKitProductIds || {})
+
+    return setKitProductIds
+}
+
+
 export {
     formatProductUri,
-    getVehicleDetails
+    getVehicleDetails,
+    getImageUrl,
+    getFormattedProducts,
+    transformProductAttributes,
+    formatProductAttributes,
+    getProductPricing,
+    getSkuTitle,
+    getSetKitProductIds
 }
