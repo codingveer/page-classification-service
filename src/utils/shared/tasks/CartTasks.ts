@@ -4,12 +4,12 @@ import Meta from '../Meta';
 import StrapiWidget from '../StrapiWidget';
 
 export default class CartTasks extends CommonTasks {
-  
+
     constructor(fields, params) {
         super(fields, params);
 
         this.srvcs = {
-            strapi: new StrapiWidget(),
+            strapi: new StrapiWidget() as any,
             meta: new Meta(),
         };
 
@@ -34,7 +34,7 @@ export default class CartTasks extends CommonTasks {
         const strapi = this.srvcs.strapi.setDomain(domain);
 
         return strapi.getByPage(pageType)
-            .then((result:[]) => {
+            .then((result: []) => {
                 const trimmed = result.map((widget) => {
                     unset(widget, 'aboveFold');
                     unset(widget, 'apiDetails.fields');

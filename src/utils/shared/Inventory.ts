@@ -13,12 +13,12 @@ export default class Inventory extends ApiService {
         this.config = this._getConfig();
     }
 
-    getInventoryByIdBatch(items: number[]): Promise<InventoryResponse> {
+    getInventoryByIdBatch(items: number[]): Promise<InventoryDetails> {
         const result = this.getInventoryById(items);
         return result;
     }
 
-    getInventoryById(items: number[]): Promise<InventoryResponse> {
+    getInventoryById(items: number[]): Promise<InventoryDetails> {
         const clientId = process.env.INVENTORY_SERVICE_CLIENT_ID ?? ''
         const maxBatchSize = process.env.INVENTORY_MAX_BATCH_SIZE ?? 15
 

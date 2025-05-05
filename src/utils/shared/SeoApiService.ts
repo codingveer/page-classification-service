@@ -3,7 +3,6 @@ import { ApiError } from './errors';
 import errors from './configs/errors';
 import { makeError } from './errors/make';
 import ApiService from './ApiService';
-import { SeoData, StaticContent } from '../../modules/seo/seo.type';
 
 export default class SeoApiService extends ApiService {
     /**
@@ -84,7 +83,7 @@ export default class SeoApiService extends ApiService {
     _extractStaticContentData(results) {
         // Get Static Pages
         if (typeof results.data.PolicyDescription !== 'undefined') {
-            const staticContents: StaticContent = {
+            const staticContents: any = {
                 text: results.data.PolicyDescription,
             };
 
@@ -102,7 +101,7 @@ export default class SeoApiService extends ApiService {
 
         // Get Contents
         if (typeof results.data.block !== 'undefined') {
-            const data: SeoData = {
+            const data: any = {
                 makes: null,
                 brands: null,
                 parts: null,

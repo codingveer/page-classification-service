@@ -32,8 +32,8 @@ export const redisGetCacheMiddleware = async (
 
 export const redisSetCacheMiddleware = async (
     req: FastifyRequest<{
-        Querystring: IRecommendationRequestQS,
-        Params: IRecommendationRequestParams
+        Querystring: any,
+        Params: any
     }>,
     reply: FastifyReply,
     payload: unknown

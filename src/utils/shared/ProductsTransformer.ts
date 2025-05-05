@@ -1,10 +1,8 @@
-import { ItemResponse } from "../../modules/search/search.type";
-
 export interface ProductsTransformerInterface {
-    getLowestPrice(products: ItemResponse[]): number
+    getLowestPrice(products: any[]): number
 }
 
-export default class ProductsTransformer implements ProductsTransformerInterface  {
+export default class ProductsTransformer implements ProductsTransformerInterface {
 
     transformElsProductResults(data, sortOrder, prices = {}) {
         if (typeof data !== 'object' || data === null) {
@@ -43,7 +41,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         const refinements = data;
         const result = [];
         let ctr = 1;
-        let products: {items?}
+        let products: { items?}
         for (products of Object.values(refinements)) {
             if (ctr <= 6 && products !== undefined) {
                 result.push({
@@ -62,7 +60,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
             }
             ctr += 1;
         }
-  
+
         return result;
     }
 
@@ -71,9 +69,9 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         if (products === null || Object.keys(products).length === 0) {
             return products;
         }
-    
+
         const results = [];
-    
+
         products.forEach((value) => {
             const updatedPrices = this._transformPricing(value.pricing, prices[value.id]);
             results.push({
@@ -81,18 +79,18 @@ export default class ProductsTransformer implements ProductsTransformerInterface
                 pricing: updatedPrices,
             });
         });
-    
+
         const sortedResult = this.sortProducts(results, orderBy);
-    
+
         return sortedResult;
-    
+
     }
 
     sortProducts(products, orderBy) {
         if (Object.keys(orderBy).length === 0) {
             return products;
         }
-    
+
 
         const result = products;
 
@@ -113,11 +111,11 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         return result;
     }
 
-    _transformPricing(pricing, newPrice: {regular_price?,save_amount?,list_price?,save_percent?} = {}) {
+    _transformPricing(pricing, newPrice: { regular_price?, save_amount?, list_price?, save_percent?} = {}) {
         if (Object.keys(pricing).length === 0) {
             return {};
         }
-  
+
         const defaultPrices = {
             regularPrice: pricing.regular_price || 0,
             saveAmount: pricing.save_amount || 0,
@@ -129,16 +127,16 @@ export default class ProductsTransformer implements ProductsTransformerInterface
             corePrice: pricing.core_price || 0,
             shippingFactor: pricing.shipping_factor || 0,
         };
-  
+
         const updatedPrices = {
             regularPrice: newPrice.regular_price,
             saveAmount: newPrice.save_amount,
             savePercent: newPrice.save_percent,
             listPrice: newPrice.list_price,
         };
-  
+
         const finalPrice = { ...defaultPrices };
-  
+
         Object.entries(defaultPrices).forEach(([key, value]) => {
             const defaultValue = parseFloat(value);
             const newValue = parseFloat(updatedPrices[key]) || null;
@@ -146,10 +144,10 @@ export default class ProductsTransformer implements ProductsTransformerInterface
             if (newValue && newValue > 0) {
                 finalValue = newValue;
             }
-  
+
             finalPrice[key] = finalValue.toFixed(2);
         });
-  
+
         return finalPrice;
     }
 
@@ -169,18 +167,18 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         if (details === null) {
             return {};
         }
-  
+
         let productDetails = details;
         let productOptionsEnabled = false;
-  
+
         const updatedPrices = this._transformPricing(details.pricing, prices[details.id]);
-  
+
         const strpartnames = String(process.env.PRODUCTS_OPTIONS_PARTS_NAME);
         const partnames = strpartnames.replace(/_/g, ' ');
         const parts = partnames.split(',');
-  
+
         productOptionsEnabled = parts.includes(details.part);
-  
+
         productDetails = {
             ...productDetails,
             productOptionsEnabled,
@@ -188,7 +186,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
             pricing: updatedPrices,
             repairTools: repairToolsData,
         };
-  
+
         return productDetails;
     }
 
@@ -197,14 +195,14 @@ export default class ProductsTransformer implements ProductsTransformerInterface
             return [];
         }
         const transformedAttributes = [];
-  
+
         Object.entries(attributes).forEach(([attrKey, attrValue]) => {
             transformedAttributes.push({
                 label: attrKey,
                 value: attrValue,
             });
         });
-  
+
         return transformedAttributes;
     }
 
@@ -215,7 +213,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
 
 
 
-    getLowestPrice(products: ItemResponse[] = []): number {
+    getLowestPrice(products: any[] = []): number {
         const lowestPrice = Math.min(...products.map(product => parseFloat(String(product.pricing?.regularPrice || Infinity))));
 
         return !isNaN(lowestPrice) && isFinite(lowestPrice) ? lowestPrice : 0;

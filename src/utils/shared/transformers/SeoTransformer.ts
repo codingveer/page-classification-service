@@ -9,8 +9,6 @@ import Image from '../core/Image';
 import Formatter from '../core/library/seo/url/formatter';
 import PageTransformer from './PageTransformer';
 import ArticleTransformer from './ArticleTransformer';
-import { Product } from '../../../modules/search/search.type';
-
 export default class SeoTransformer {
 
     formatter: Formatter;
@@ -103,7 +101,7 @@ export default class SeoTransformer {
     }
 
     /**
-   * Aggregate All years from Product collection.
+   * Aggregate All years from any collection.
    *
    * @param {Object} collection
    * @param {Object} products
@@ -393,7 +391,7 @@ export default class SeoTransformer {
    * @return {Array<Object>}
    */
     _transformProducts(collection, domain) {
-        const products: Product = {} as Product;
+        const products: any = {} as any;
 
         // products.refinements = this._transformRefinements(collection.value.getRefinements.value);
         products.items = this._transformItems(
