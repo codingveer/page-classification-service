@@ -2,20 +2,19 @@ import {
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
-import { IRecommendationRequestParams, IRecommendationRequestQS } from '../../../modules/recommendation/recommendation.type';
 import { getCache, setCache } from "./redis.service";
 import { routeToRedisFlagMapping } from "./routeToRedisMapping";
 
 export const redisGetCacheMiddleware = async (
-    req: FastifyRequest<{ 
-        Querystring: IRecommendationRequestQS, 
-        Params: IRecommendationRequestParams
+    req: FastifyRequest<{
+        Querystring: any,
+        Params: any
     }>,
     reply: FastifyReply,
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
 
-    if(isRedisCachingEnabled){
+    if (isRedisCachingEnabled) {
         try {
             const redisCacheKey = req.url
             const cachedResponse = await getCache(redisCacheKey);
@@ -32,7 +31,7 @@ export const redisGetCacheMiddleware = async (
 };
 
 export const redisSetCacheMiddleware = async (
-    req: FastifyRequest<{ 
+    req: FastifyRequest<{
         Querystring: IRecommendationRequestQS,
         Params: IRecommendationRequestParams
     }>,
@@ -54,10 +53,10 @@ export const redisSetCacheMiddleware = async (
 };
 
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
-const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
+const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
     try {
         let path = req.routeOptions.url
-        if(path.startsWith('/v3/nav-categories'))  path = '/v3/nav-categories'
+        if (path.startsWith('/v3/nav-categories')) path = '/v3/nav-categories'
 
         return req.method === 'GET' && process.env[routeToRedisFlagMapping[path]] === 'true'
     } catch (error) {

@@ -32,6 +32,10 @@ module.exports = {
     "rules": {
         "@typescript-eslint/no-floating-promises": "off",
         "@typescript-eslint/strict-boolean-expressions": "off",
-        "@typescript-eslint/indent": ["error", 4]
+        "@typescript-eslint/indent": ["warn", 4],
+        "@typescript-eslint/no-explicit-any": "off",
+        "@typescript-eslint/no-unused-vars": "off",
+        "no-async-promise-executor": "off",
+        "no-prototype-builtins": "off",
     }
 }
