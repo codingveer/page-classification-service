@@ -15,7 +15,7 @@ async function connectToDatabase() {
         isConnected = true;
         console.info('Data base connected', isConnected)
     } catch (error) {
-        console.error('Database issue', JSON.stringify(error))
+        console.error('Database issues', JSON.stringify(error))
     }
 }
 
