@@ -7,7 +7,7 @@ const PageTypeSchema = new Schema(
         type: { type: String, required: true, enum : ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine'] },
         key: { type: String, required: true },
         make_key: { type: String },
-        make_id: { type: String },
+        make_id: { type: Number },
     }
 );
 
