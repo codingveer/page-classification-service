@@ -3,13 +3,10 @@ import {
     type FastifyRequest,
 } from "fastify";
 import { getCache, setCache } from "./redis.service";
-import { routeToRedisFlagMapping } from "./routeToRedisMapping";
+// import { routeToRedisFlagMapping } from "./routeToRedisMapping";
 
 export const redisGetCacheMiddleware = async (
-    req: FastifyRequest<{
-        Querystring: any,
-        Params: any
-    }>,
+    req: FastifyRequest,
     reply: FastifyReply,
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
@@ -31,10 +28,7 @@ export const redisGetCacheMiddleware = async (
 };
 
 export const redisSetCacheMiddleware = async (
-    req: FastifyRequest<{
-        Querystring: any,
-        Params: any
-    }>,
+    req: FastifyRequest,
     reply: FastifyReply,
     payload: unknown
 ) => {
@@ -55,10 +49,7 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
     try {
-        let path = req.routeOptions.url
-        if (path.startsWith('/v3/nav-categories')) path = '/v3/nav-categories'
-
-        return req.method === 'GET' && process.env[routeToRedisFlagMapping[path]] === 'true'
+        return false
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false

@@ -18,7 +18,16 @@ const getFitmentModel = () => {
     return null;
 }
 
+const getPageTypeModel = () => {
+    const { fitmentName } = getLiveData();
+    if (fitmentName) {
+        return getModelForCollection(VehicleFitmentSchema, fitmentName, 'Fitments');
+    }
+    return null;
+}
+
 export {
     getProductModel,
     getFitmentModel,
+    getPageTypeModel
 }
