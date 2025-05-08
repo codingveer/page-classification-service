@@ -10,7 +10,7 @@ import productsRoute from './modules/products/products.route'
 import fitmentRoute from './modules/fitment/fitment.route'
 import mongoosePlugin from './plugins/mongoose'
 import pageTypeRoute from './modules/pageType/pageType.route'
-// import connectToDatabase from './database'
+// import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -25,7 +25,6 @@ declare module 'fastify' {
 }
 
 async function buildApp(): Promise<FastifyInstance> {
-    // await connectToDatabase();
     const envFile = `.env.${process.env.NODE_ENV ?? 'development'}`
     configDotenv({ path: envFile })
 
@@ -74,6 +73,12 @@ async function buildApp(): Promise<FastifyInstance> {
         }
         done();
     })
+
+    // CHECKING IF RESPONSE DATA IS IN REDIS
+    // app.addHook('preHandler', redisGetCacheMiddleware)
+
+    // SAVING THE RESPONSE IN REDIS IF ENABLED
+    // app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
     const swaggerOptions = {
