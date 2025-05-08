@@ -1,12 +1,33 @@
-import mongoose from "mongoose";
-import { ProductSchema, VehicleFitmentSchema, PageTypeSchema } from "../schema";
+import { ProductSchema, VehicleFitmentSchema } from "../schema";
+import { getLiveData } from "../lib/liveStore";
+import { getModelForCollection } from "../utils/getModelCollection";
 
-const Products = mongoose.models.Products || mongoose.model('catalog_2025-04-24', ProductSchema);
-const VehicleFitments = mongoose.models.Fitments || mongoose.model('Fitments', VehicleFitmentSchema);
-const PageType = mongoose.model('pagetypes_2025-04-24', PageTypeSchema);
+const getProductModel = () => {
+    const { catalogName } = getLiveData();
+    if (catalogName) {
+        return getModelForCollection(ProductSchema, catalogName, 'Products');
+    }
+    return null;
+}
+
+const getFitmentModel = () => {
+    const { fitmentName } = getLiveData();
+    if (fitmentName) {
+        return getModelForCollection(VehicleFitmentSchema, fitmentName, 'Fitments');
+    }
+    return null;
+}
+
+const getPageTypeModel = () => {
+    const { fitmentName } = getLiveData();
+    if (fitmentName) {
+        return getModelForCollection(VehicleFitmentSchema, fitmentName, 'Fitments');
+    }
+    return null;
+}
 
 export {
-    Products,
-    VehicleFitments,
-    PageType
+    getProductModel,
+    getFitmentModel,
+    getPageTypeModel
 }

@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
 import { /* paramsTypeItem, */ QueryType } from "./pageType.type";
 import patternPriority from "./pattern.priority";
-import { Products as ProductsModel, PageType as PageTypeModel, /* VehicleFitments */ } from "../../database/models/index";
+import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 
 // const noencodelist = ["/jc_whitney"];
@@ -10,6 +10,9 @@ const pageTypeHandler = async (
     req: FastifyRequest<{ Querystring: QueryType }>
 ) => {
     try {
+        const ProductsModel = getProductModel()
+        const PageTypeModel = getPageTypeModel()
+
         // const pdppla = false
         const { request_url } = req.query;
         const requestUrl = request_url;

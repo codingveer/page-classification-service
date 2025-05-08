@@ -11,6 +11,9 @@ import fitmentRoute from './modules/fitment/fitment.route'
 import mongoosePlugin from './plugins/mongoose'
 import pageTypeRoute from './modules/pageType/pageType.route'
 // import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+import { getLiveData, setLiveData } from './database/lib/liveStore'
+import { LiveCollectionSchema } from './database/schema'
+import mongoose from 'mongoose'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -116,6 +119,26 @@ async function buildApp(): Promise<FastifyInstance> {
     // Register routes
     app.get('/', { logLevel: 'silent', }, (req, reply) => {
         reply.code(201).send({ message: 'Hello world' })
+    })
+
+    app.get('/live-config', async () => {
+        return getLiveData()
+    })
+
+    app.post('/refresh-live-config', async (req, reply) => {
+        const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema)
+        const doc = await LiveCollection.findOne();
+        if (!doc) {
+            return reply.code(404).send({ error: 'Live config not found' });
+        }
+
+        setLiveData({
+            catalogName: doc.catalog,
+            fitmentName: doc.fitment,
+            pageTypeName: doc.pagetypes
+        });
+
+        reply.send({ status: 'refreshed', data: doc })
     })
 
     app.register(pagesRoute);

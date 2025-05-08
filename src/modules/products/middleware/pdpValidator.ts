@@ -36,7 +36,7 @@ const pdpValidator: FastifyPluginCallback = (fastify, options, done) => {
                 });
             }
         } else if (op === 'getMultipleProducts') {
-            let { productIds = '[]', skus = '[]' } = request.query;
+            const { productIds = '[]', skus = '[]' } = request.query;
 
             try {
                 if (productIds && typeof productIds === 'string') {

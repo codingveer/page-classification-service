@@ -18,8 +18,7 @@ import { InventoryError } from '../errors/classes/api/index';
 import metaConfig from '../configs/services/metas';
 import breadcrumbsConfig from '../configs/services/breadcrumbs';
 import decode from '../decode';
-import { formatProductAttributes, transformProductAttributes } from '../../../modules/products/products.helper';
-import productsHandler from '../../../modules/products/products.service';
+import { formatProductAttributes } from '../../../modules/products/products.helper';
 export default class PdpTasks extends CommonTasks {
 
     srvcs = this.initSrvcs({
@@ -343,7 +342,7 @@ export default class PdpTasks extends CommonTasks {
 
     productDetails() {
         const {
-            product, domain, br, cloudinaryAssets: cldAssetsParam,
+            product, domain, cloudinaryAssets: cldAssetsParam,
         } = this.params;
         const { sku, part } = product;
         const enabledAssets = (cldAssetsParam || '').split(',');
@@ -394,7 +393,7 @@ export default class PdpTasks extends CommonTasks {
         // When searched product sku is component type sku then return its SET or KIT sku's.
         // When searched product sku is neither a component sku nor a SET or KIT sku then return empty array
 
-        const productIds = Object.entries(product.setKitProductIds).filter(([rawKey, value]) => {
+        const productIds = Object.entries(JSON.parse(product.setKitProductId || "{}")).filter(([rawKey, value]) => {
             const key = rawKey.replace(/^["'](.+)["']$/, '$1');
             const isSetOrKit = key.startsWith("KIT") || key.startsWith("SET");
             const searchIsSetOrKit = kitType !== null;
@@ -409,7 +408,7 @@ export default class PdpTasks extends CommonTasks {
             }
 
             return false;
-        }).map(([_, value]) => value);
+        }).map(([, value]) => value);
 
         const hasSetKitProductIds = Boolean(
             productIds
@@ -418,7 +417,7 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (hasSetKitProductIds) {
-            elsKitData = new Promise(async (resolve, reject) => {
+            elsKitData = new Promise((resolve) => {
                 const kitData = [];
 
                 productIds.forEach((id) => {
@@ -451,7 +450,7 @@ export default class PdpTasks extends CommonTasks {
             : false;
 
         if (abCrossSell === '1' && !product.isPlBrand && shouldFetchCrossSellData) {
-            elsCrossSellData = new Promise((resolve, reject) => {
+            elsCrossSellData = new Promise((resolve) => {
                 const crossSellData = [];
 
                 product.upsellProductIds.forEach((id) => {
@@ -476,7 +475,7 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (hasUpsellSetKitProductIds) {
-            setKitData = new Promise((resolve, reject) => {
+            setKitData = new Promise((resolve) => {
                 const setKitData = [];
 
                 product.upsellSetKitProductIds.forEach((id) => {
@@ -501,7 +500,7 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (abSkuMapping === '1' && hasRecommendedProductIds) {
-            skuMappingData = new Promise((resolve, reject) => {
+            skuMappingData = new Promise((resolve) => {
                 const skuMapping = [];
 
                 product.recommendedProductId.forEach((id) => {

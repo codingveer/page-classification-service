@@ -2,8 +2,6 @@ import axios, { AxiosInstance } from 'axios';
 import { DOMAIN_MAPPINGS } from './domains';
 import Stopwatch from './Stopwatch';
 import isUrl from 'is-url';
-import connectToDatabase from '../../database';
-import VehicleFitment from '../../modules/products/model/vehicleFitment';
 
 interface Opts {
     headers: object,
@@ -209,53 +207,6 @@ export default class ApiService {
                 })
                 .catch(error => reject(Error(error)));
         });
-    }
-
-    async getVehicleFitment(operation, query, limit = 5) {
-        return new Promise(async (resolve, reject) => {
-            await connectToDatabase();
-
-            const { sku, year, make, model, submodel, engine } = query
-
-            const promises = [
-                VehicleFitment.find({
-                    sku,
-                })
-                    .sort({ make: 1 })
-                    .limit(limit),
-                VehicleFitment.countDocuments({ sku }),
-            ]
-
-            if (year && make && model) {
-                promises.push(VehicleFitment.find({
-                    sku,
-                    year,
-                    make,
-                    model,
-                    ...(submodel ? { submodel } : {}),
-                    ...(engine ? { engine } : {})
-                }))
-            }
-
-
-            const fitmentDetails = await Promise.all(promises)
-
-            console.log(fitmentDetails);
-
-            if (fitmentDetails[0]?.length) {
-                return resolve({
-                    vehicleFitments: fitmentDetails[0],
-                    totalVehicleFitments: fitmentDetails[1] ?? 0,
-                    fitNotes: fitmentDetails[2] ? fitmentDetails[2] : []
-                })
-            }
-
-            return resolve({
-                vehicleFitments: [],
-                totalVehicleFitments: 0,
-                fitNotes: []
-            })
-        })
     }
 
     /**

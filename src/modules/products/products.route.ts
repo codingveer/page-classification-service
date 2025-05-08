@@ -6,7 +6,7 @@ const productsRoute = (
     options: RouteOptions,
     done: () => void
 ): void => {
-    fastify.get("/v2/products", ProductsOptions);
+    fastify.get("/v2/product", ProductsOptions);
     done();
 };
 

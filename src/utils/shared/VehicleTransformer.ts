@@ -1,10 +1,9 @@
-import { VehicleResponse } from "../../modules/vehicle/vehicle.types";
 import _ from 'lodash';
 import Image from './core/Image';
 import { decode, getLinkByPageAttr, getTextByPageAttr } from './core/helpers';
 
 export interface VehicleTransformerInterface {
-    elsYears(result: VehicleResponse): number[]
+    elsYears(result: any): number[]
 }
 export default class VehicleTransformer implements VehicleTransformerInterface {
 
@@ -53,7 +52,7 @@ export default class VehicleTransformer implements VehicleTransformerInterface {
    *
    * @returns {Object}
    */
-    elsYears(result: VehicleResponse): number[] {
+    elsYears(result: any): number[] {
         const data = result?.data?._payload?.result?.getYears?.value || '';
         const years = data ? (data as string).split('|').map(year => parseInt(year, 10)) : [];
         return years;
@@ -165,7 +164,7 @@ export default class VehicleTransformer implements VehicleTransformerInterface {
                 if (headerData.subKey && index < vsDataRecord.length - 1) {
                     // Check if next data is still the same
                     if (vsData[headerData.key][headerData.subKey]
-              === vsDataRecord[index + 1][headerData.key][headerData.subKey]) {
+                        === vsDataRecord[index + 1][headerData.key][headerData.subKey]) {
                         iteration += 1;
                         // Determine first index to encounter same value
                         if (indexFound === '') {
@@ -179,7 +178,7 @@ export default class VehicleTransformer implements VehicleTransformerInterface {
                 if (!headerData.subKey && index < vsDataRecord.length - 1) {
                     // Check if next data is still the same
                     if (vsData[headerData.key]
-              === vsDataRecord[index + 1][headerData.key]) {
+                        === vsDataRecord[index + 1][headerData.key]) {
                         iteration += 1;
                         // Determine first index to encounter same value
                         if (indexFound === '') {
@@ -212,7 +211,7 @@ export default class VehicleTransformer implements VehicleTransformerInterface {
     }
 
     _transformVehicleSpecs(vsData, headerData) {
-    // Remove duplicate data
+        // Remove duplicate data
         const distinctData = _.uniqWith(vsData.data, _.isEqual);
 
         return this._determineSucceedingData(distinctData, headerData);
@@ -318,7 +317,7 @@ export default class VehicleTransformer implements VehicleTransformerInterface {
             vehicle_info: data,
         };
     }
-    
-  
+
+
 
 }

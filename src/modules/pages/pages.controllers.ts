@@ -1,6 +1,6 @@
 import Page from "../../utils/shared/Page";
 import PageNotFound from "./PagenotfoundController.controller";
-import PageRedirect from "./PageredirectController.controller";;
+import PageRedirect from "./PageredirectController.controller";
 import NonStandardController from "./NonStandardController.controller";
 import PdpControllerV2 from "./PdpController";
 import Config from "../../utils/shared/configs/pages";
@@ -38,7 +38,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
         return reply.code(400).send({ message: "Missing URI parameter" });
     }
 
-    let pageType;
     let result;
     let pages: { status?; status_code?; attributes?; page_type?};
 
@@ -61,7 +60,7 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
         case 200:
         default:
     }
-    pageType = _get(pages, "page_type", "");
+    const pageType = _get(pages, "page_type", "");
 
     try {
         switch (pageType) {

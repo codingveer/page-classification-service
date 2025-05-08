@@ -11,7 +11,7 @@ export const redisGetCacheMiddleware = async (
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
 
-    if(isRedisCachingEnabled){
+    if (isRedisCachingEnabled) {
         try {
             const redisCacheKey = req.url
             const cachedResponse = await getCache(redisCacheKey);
@@ -47,9 +47,9 @@ export const redisSetCacheMiddleware = async (
 };
 
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
-const isCurrentRouteCachingEnabled = (req: FastifyRequest):boolean => {
+const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
     try {
-        return true
+        return false
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false

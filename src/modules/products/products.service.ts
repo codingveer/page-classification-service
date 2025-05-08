@@ -1,8 +1,6 @@
-import { FastifyRequest } from "fastify";
-import connectToDatabase from "../../database";
 import { QueryType } from "./products.type";
 import { formatProductUri, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails } from "./products.helper";
-import { Products } from "../../database/models";
+import { getProductModel } from "../../database/models";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
     const productIds = query?.productIds ? JSON.parse(query.productIds) : null
@@ -17,6 +15,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
     const vehicle = getVehicleDetails(query?.vehicle, urlVehicle)
 
     if (query?.op === "getMultipleProducts" && productIds) {
+        const Products = getProductModel()
         const productDetails = await Products.find({
             'p_id': { $in: productIds },
         }, { _id: 0 }).exec();
@@ -31,6 +30,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
     const sku = query?.sku || pageData?.attributes?.sku?.sku
 
+    const Products = getProductModel()
     const productDetails = await Products.findOne({
         'sku': sku,
     }, { _id: 0 }).exec();
@@ -60,7 +60,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         pricing,
         skuTitle,
         id: productDetails._doc.p_id,
-        setKitProductIds
+        setKitProductIds,
+        isUniversal: !!productDetails._doc.isUniversal
     }
 
     return response
