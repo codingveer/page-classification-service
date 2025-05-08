@@ -1,4 +1,4 @@
-import { ProductSchema, VehicleFitmentSchema } from "../schema";
+import { ProductSchema, VehicleFitmentSchema, PageTypeSchema } from "../schema";
 import { getLiveData } from "../lib/liveStore";
 import { getModelForCollection } from "../utils/getModelCollection";
 
@@ -19,9 +19,9 @@ const getFitmentModel = () => {
 }
 
 const getPageTypeModel = () => {
-    const { fitmentName } = getLiveData();
-    if (fitmentName) {
-        return getModelForCollection(VehicleFitmentSchema, fitmentName, 'Fitments');
+    const { pageTypeName } = getLiveData();
+    if (pageTypeName) {
+        return getModelForCollection(PageTypeSchema, pageTypeName, 'pageType');
     }
     return null;
 }
