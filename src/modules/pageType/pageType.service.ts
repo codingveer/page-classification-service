@@ -4,8 +4,6 @@ import patternPriority from "./pattern.priority";
 import { getProductModel, getPageTypeModel, getFitmentModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 
-// const noencodelist = ["/jc_whitney"];
-
 const pageTypeHandler = async (
     req: FastifyRequest<{ Querystring: QueryType }>
 ) => {
@@ -28,11 +26,6 @@ const pageTypeHandler = async (
         ) {
             throw new Error("bad request_url");
         } 
-        // else {
-        //     requestUrl = noencodelist.includes(requestUrl)
-        //         ? requestUrl
-        //         : requestUrl.replace(/_/g, " ");
-        // }
 
         const urlParams = requestUrl.split("/").filter(Boolean).map(param => decodeForPageType(param || ""));
 
@@ -42,13 +35,6 @@ const pageTypeHandler = async (
         if(urlParams[0] === "details") urlParams.shift();
 
         const urlParamsLength = urlParams.length;
-
-
-        // const testDetails = (request_url.includes("/details") || request_url.includes(".html")) && !pdppla;
-        // if (urlParamsLength > 9 || (testDetails && urlParamsLength !== 3)) {
-        //     throw new Error("BadRequest 1");
-        // }
-
 
         if (urlParamsLength > 8) return construct404Response()
 
