@@ -20,6 +20,7 @@ export default function decode(text = '') {
 export function decodeForPageType(text = '') {
     let src = text.toString().toLowerCase().trim();
     src = src.replace(/_/g, '-');
+    src = src.replace(/-dot-/g, '.');
     src = src.replace(".html", "")
   
     return src;

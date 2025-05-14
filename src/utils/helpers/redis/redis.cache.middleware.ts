@@ -3,17 +3,17 @@ import {
     type FastifyRequest,
 } from "fastify";
 import { getCache, setCache } from "./redis.service";
-// import { routeToRedisFlagMapping } from "./routeToRedisMapping";
+import { QueryType } from "../../../modules/pageType/pageType.type";
 
 export const redisGetCacheMiddleware = async (
-    req: FastifyRequest,
+    req: FastifyRequest<{ Querystring: QueryType }>,
     reply: FastifyReply,
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
 
     if (isRedisCachingEnabled) {
         try {
-            const redisCacheKey = req.url
+            const redisCacheKey = req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : req.url
             const cachedResponse = await getCache(redisCacheKey);
             reply.locals.redisCacheKey = redisCacheKey
 
@@ -55,3 +55,14 @@ const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
         return false
     }
 }
+
+const getPageTypeCacheKey = (req: FastifyRequest<{ Querystring: QueryType }>): string => {
+    try {
+        const requestUrl = req.query.request_url;
+        if (!requestUrl) throw new Error("request_url is required");
+
+        return requestUrl;
+    } catch (error) {
+        throw new Error("Error in getPageTypeCacheKey: " + error.message);
+    }
+};
