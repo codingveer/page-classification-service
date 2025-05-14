@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
-import { /* paramsTypeItem, */ QueryType } from "./pageType.type";
+import { QueryType } from "./pageType.type";
 import patternPriority from "./pattern.priority";
-import { getProductModel, getPageTypeModel } from "../../database/models/index";
+import { getProductModel, getPageTypeModel, getFitmentModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 
 // const noencodelist = ["/jc_whitney"];
@@ -13,7 +13,6 @@ const pageTypeHandler = async (
         const ProductsModel = getProductModel()
         const PageTypeModel = getPageTypeModel()
 
-        // const pdppla = false
         const { request_url } = req.query;
         const requestUrl = request_url;
         const validRequestUrlRegEx = /^[/][a-zA-Z0-9\-_.](.*[a-zA-Z0-9/])?$/;
@@ -65,8 +64,8 @@ const pageTypeHandler = async (
                 // if the paramType.type is "model", verify if the make is present and make_id is same from the make paramTypeData
                 if (paramType.type === "model") {
                     const make = paramsTypeData.find((item) => item.type === "make");
-                    if (make && make.id !== paramType.make_id) {
-                        return construct404Response();
+                    if (make && paramType?.make_id && make.id !== paramType.make_id) {
+                        return construct404Response('make id not present in model docuemnt');
                     }
                 }
                 paramTypes.push(paramType.type);
@@ -97,7 +96,7 @@ const pageTypeHandler = async (
             }
         }
 
-        // Join the key parts with underscores to form the final key string
+        // Joining the key parts with underscores to form the final key string
         const pageTypeMapingKey = paramTypes.join("_");
 
         const page_type = patternPriority[pageTypeMapingKey];
@@ -115,11 +114,11 @@ const pageTypeHandler = async (
     }
 };
 
-const construct404Response = (): object => {
+const construct404Response = (errorMessage: string = ''): object => {
     return {
         results: {
             error: {
-                message: "Data Not Found",
+                message: errorMessage || "Data Not Found",
                 status_code: 404,
             },
         },
@@ -140,14 +139,13 @@ const constructPDPRedirectResponse = (request_url: string, part): object => {
 };
 
 const constructResponse = (paramsTypeData, request_url: string, page_type: string): object => {
-    // Map input items by their type for easier access
+    // Mapping input items by their type
     const mappedItems = paramsTypeData.reduce((acc, item) => {
         if(item.type) acc[item.type] = item;
         else if(item.sku) acc["sku"] = item;
         return acc;
     }, {});
 
-    // Dynamically construct the attributes object based on available data
     const attributes: Record<string, any> = {};
 
     if (mappedItems["make"]) {
@@ -186,7 +184,7 @@ const constructResponse = (paramsTypeData, request_url: string, page_type: strin
         attributes.brand = {
             brand_id: mappedItems["brand"].id.toString(),
             brand_name: mappedItems["brand"].value,
-            brand: mappedItems["brand"].key, // Replace spaces with dashes
+            brand: mappedItems["brand"].key,
         };
     }
 
@@ -221,17 +219,13 @@ const constructResponse = (paramsTypeData, request_url: string, page_type: strin
     }
 
     if (mappedItems["category"]) {
-        attributes.tlc = {
-            tlc_id: "5",
-            tlc_category_name: "Auto Body Parts & Mirrors",
-            tlc_name: "auto-body-parts-and-mirrors",
+        attributes.cat = {
             cat_id: mappedItems["category"].id.toString(),
             cat_category_name: mappedItems["category"].value,
             cat_name: mappedItems["category"].key,
         };
     }
 
-    // Construct the final response object
     return {
         results: {
             status_code: 200,
@@ -239,8 +233,6 @@ const constructResponse = (paramsTypeData, request_url: string, page_type: strin
             page_type,
             request_url,
             attributes,
-            // skipcache: 0,
-            append: 1,
         },
     };
 };
