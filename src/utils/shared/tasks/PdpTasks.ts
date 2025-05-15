@@ -97,7 +97,7 @@ export default class PdpTasks extends CommonTasks {
 
         _.set(tasks, 'locals.meta', meta);
         product.productAttributes = formatProductAttributes({
-            attr: JSON.parse(product?.productAttributes || "{}"),
+            attr: JSON.parse(product?.attr || "{}"),
             Location: product.Location,
             part: product.part,
             brand: product.brand,
