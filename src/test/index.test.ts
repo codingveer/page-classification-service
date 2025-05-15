@@ -22,6 +22,7 @@ import {
     testSize,
     testOffset
 } from '../modules/fitment/__tests__/fitment.test'
+import pageTypeTests from '../modules/pageType/__tests__/index.test'
 (async () => {
 
     const app = await buildApp()
@@ -41,5 +42,6 @@ import {
         // fitmentTestFields(app),
         // testSize(app),
         // testOffset(app)
+        pageTypeTests(app)
     ])
 })()

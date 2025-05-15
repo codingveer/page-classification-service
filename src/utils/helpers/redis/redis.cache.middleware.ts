@@ -3,20 +3,17 @@ import {
     type FastifyRequest,
 } from "fastify";
 import { getCache, setCache } from "./redis.service";
-import { routeToRedisFlagMapping } from "./routeToRedisMapping";
+import { QueryType } from "../../../modules/pageType/pageType.type";
 
 export const redisGetCacheMiddleware = async (
-    req: FastifyRequest<{
-        Querystring: any,
-        Params: any
-    }>,
+    req: FastifyRequest<{ Querystring: QueryType }>,
     reply: FastifyReply,
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
 
     if (isRedisCachingEnabled) {
         try {
-            const redisCacheKey = req.url
+            const redisCacheKey = req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : req.url
             const cachedResponse = await getCache(redisCacheKey);
             reply.locals.redisCacheKey = redisCacheKey
 
@@ -31,10 +28,7 @@ export const redisGetCacheMiddleware = async (
 };
 
 export const redisSetCacheMiddleware = async (
-    req: FastifyRequest<{
-        Querystring: any,
-        Params: any
-    }>,
+    req: FastifyRequest,
     reply: FastifyReply,
     payload: unknown
 ) => {
@@ -55,12 +49,20 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
     try {
-        let path = req.routeOptions.url
-        if (path.startsWith('/v3/nav-categories')) path = '/v3/nav-categories'
-
-        return req.method === 'GET' && process.env[routeToRedisFlagMapping[path]] === 'true'
+        return false
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false
     }
 }
+
+const getPageTypeCacheKey = (req: FastifyRequest<{ Querystring: QueryType }>): string => {
+    try {
+        const requestUrl = req.query.request_url;
+        if (!requestUrl) throw new Error("request_url is required");
+
+        return requestUrl;
+    } catch (error) {
+        throw new Error("Error in getPageTypeCacheKey: " + error.message);
+    }
+};
