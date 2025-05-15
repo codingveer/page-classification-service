@@ -1,7 +1,7 @@
 const liveData = {
     catalogName: "catalog_2025-04-29",
     fitmentName: "",
-    pageTypeName: ""
+    pageTypeName: "pagetypes_2025-05-12"
 };
 
 export function setLiveData(data) {
