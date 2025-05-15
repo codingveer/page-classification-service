@@ -20,8 +20,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             'p_id': { $in: productIds },
         }, { _id: 0 }).exec();
 
-        if (productDetails?.[0]?._doc?.length) {
-            const formattedProducts = getFormattedProducts(productDetails[0]._doc, vehicle);
+        if (productDetails?.length) {
+            const formattedProducts = getFormattedProducts(productDetails, vehicle);
             return formattedProducts
         }
 
@@ -36,7 +36,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
     }, { _id: 0 }).exec();
 
     if (!productDetails?._doc) {
-        throw Error("No Product was found")
+        console.error("No Product was found");
+        return []
     }
 
     const brand = productDetails._doc.brand
@@ -61,7 +62,10 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         skuTitle,
         id: productDetails._doc.p_id,
         setKitProductIds,
-        isUniversal: !!productDetails._doc.isUniversal
+        isUniversal: !!productDetails._doc.isUniversal,
+        ...(vehicle ? { selectedVehicle: vehicle } : {}),
+        upsellProductIds: productDetails._doc.upsell_productid,
+        componentSkuQuantity: productDetails._doc?.kitQuantity || {},
     }
 
     return response

@@ -19,13 +19,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
+            }/${vehicle.submodel
+                ? encode(vehicle.submodel) + "/"
+                : ""
+            }${vehicle.cylinders
+                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+                : ""
+            }${sku.toUpperCase()}.html`
 
         return productUri
     }
@@ -45,7 +45,7 @@ const getVehicleDetails = (queryVehicle: Vehicle, urlVehicle: Vehicle) => {
         liter: decode(queryVehicle?.liter || urlVehicle?.liter),
     }
 
-    return vehicleDetails
+    return vehicleDetails.year && vehicleDetails.make && vehicleDetails.model ? vehicleDetails : null
 }
 
 const getImageUrl = (sku: string) => {
@@ -72,13 +72,16 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
         const skuTitle = getSkuTitle(product)
 
         return {
-            ...product,
+            ...product._doc,
             productUri,
             productImageUrl,
             id: product.p_id,
             pricing,
             skuTitle,
-            isUniversal: !!product.isUniversal
+            isUniversal: !!product.isUniversal,
+            ...(vehicle ? { selectedVehicle: vehicle } : {}),
+            upsellProductIds: product.upsell_productid,
+            componentSkuQuantity: product.kitQuantity || {},
         }
     })
 
@@ -199,7 +202,7 @@ const getProductPricing = (product) => {
                 ? _.toString(_.round(map, 2).toFixed(2))
                 : _.toString(_.round(product.listprice[config.listPrice], 2).toFixed(2)),
         shipping: _.toString(_.round(product.shipping[config.shipping], 2).toFixed(2)),
-        handling: _.toString(_.round(product.handling[config.handling], 2).toFixed(2)),
+        handling: product?.handling?.[config.handling] ? _.toString(_.round(product.handling[config.handling], 2).toFixed(2)) : "0.00",
         specialPrice:
             map > product.listprice[config.listPrice]
                 ? 1
