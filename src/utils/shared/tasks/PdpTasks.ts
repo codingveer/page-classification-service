@@ -233,7 +233,7 @@ export default class PdpTasks extends CommonTasks {
                 year: decode(pageData?.attributes?.year?.year || vehicle?.year || ""),
                 submodel: decode(pageData?.attributes?.submodel?.submodelName || pageData?.attributes?.submodel?.submodel_name || vehicle?.submodel || ""),
                 ...(pageData?.attributes?.engine?.cylinders || vehicle?.cylinders ?
-                    { engine: `${pageData?.attributes?.engine?.cylinders} Cyl ${pageData?.attributes?.engine?.liter}L` || `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` || "" } :
+                    { engine: `${pageData?.attributes?.engine?.cylinders || vehicle?.cylinders} Cyl ${pageData?.attributes?.engine?.liter || vehicle?.liter}L` } :
                     {})
             }
         };
