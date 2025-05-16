@@ -39,9 +39,9 @@ import pageTypeTests from '../modules/pageType/__tests__/index.test'
         testMultiPartName(app),
         testCrosssellSkus(app),
         testLifetimeWarranty(app),
-        // fitmentTestFields(app),
-        // testSize(app),
-        // testOffset(app)
+        fitmentTestFields(app),
+        testSize(app),
+        testOffset(app),
         pageTypeTests(app)
     ])
 })()
