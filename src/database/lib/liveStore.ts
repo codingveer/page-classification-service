@@ -1,7 +1,7 @@
 let liveData = {
     catalogName: "",
     fitmentName: "",
-    pageTypeName: ""
+    pageTypeName: "pagetypes_2025-05-12"
 };
 
 export function setLiveData(data) {
