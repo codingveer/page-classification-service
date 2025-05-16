@@ -51,7 +51,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
     )
     const productImageUrl = getImageUrl(sku);
     const pricing = getProductPricing(productDetails._doc);
-    const skuTitle = getSkuTitle(productDetails._doc);
+    const skuTitle = getSkuTitle(productDetails._doc, vehicle);
     const setKitProductIds = getSetKitProductIds(productDetails._doc)
 
     const response = {
@@ -62,7 +62,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         skuTitle,
         id: productDetails._doc.p_id,
         setKitProductIds,
-        isUniversal: !!productDetails._doc.isUniversal,
+        isUniversal: +productDetails._doc.universal,
         ...(vehicle ? { selectedVehicle: vehicle } : {}),
         upsellProductIds: productDetails._doc.upsell_productid,
         componentSkuQuantity: productDetails._doc?.kitQuantity || {},

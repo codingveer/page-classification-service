@@ -149,7 +149,12 @@ export default class PdpController extends BaseController {
                         }
 
                         if (result?.vehicleFitments?.fitNotes[0]?.vehicleTitle) {
-                            (result as any).productDetails.skuTitle = result?.vehicleFitments.fitNotes[0].vehicleTitle;
+                            const noPositionOnTitle = result.productDetails.has_position_on_title.cp === "0";
+                            if (noPositionOnTitle) {
+                                (result as any).productDetails.skuTitle = result?.vehicleFitments?.fitNotes[0].location + ' ' + result?.vehicleFitments?.fitNotes[0].vehicleTitle;
+                            } else {
+                                (result as any).productDetails.skuTitle = result?.vehicleFitments?.fitNotes[0].vehicleTitle
+                            }
                         }
                     }
 

@@ -11,7 +11,7 @@ const ProductSchema = new mongoose.Schema({
     publishChannelId: String,
     mfrNumber: String,
     description: String,
-    isUniversal: Boolean,
+    universal: String,
     tools: [String],
     pricing: {
         shipping: String,

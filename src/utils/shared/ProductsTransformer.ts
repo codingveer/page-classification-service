@@ -155,7 +155,7 @@ export default class ProductsTransformer implements ProductsTransformerInterface
         let allUniv = true;
 
         items.forEach((product) => {
-            if (!product.isUniversal) {
+            if (+product.universal) {
                 allUniv = false;
             }
         });
