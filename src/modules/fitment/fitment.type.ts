@@ -24,6 +24,7 @@ export interface VehicleData {
     years: string[];
     ids: { [year: string]: string }; // Object where keys are years and values are fitNoteIds
     locations: { [year: string]: string };
+    vehicleTitles: { [year: string]: string };
 }
 
 export interface FitmentResponse {

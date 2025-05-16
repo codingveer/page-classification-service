@@ -17,6 +17,8 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             $project: {
                 _id: 0,
                 sku: 1,
+                fnote: 1,
+                titles: 1,
                 fitments: {
                     $filter: {
                         input: "$fitments",
@@ -47,8 +49,9 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                 // Ensure the split resulted in enough parts before accessing indices
                 if (splitResp.length >= 5) {
                     const year = splitResp[0];
-                    const fitNote = curr.fitnote;
+                    const fitNote = curr.fnotes;
                     const location = curr.location;
+                    const vehicleTitle = curr.vehicle_title;
 
                     // Create a copy before splicing to avoid modifying the original split array if needed elsewhere
                     const yearLessParts = [...splitResp];
@@ -65,7 +68,8 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                         result[yearLessString] = {
                             years: [],
                             ids: {},
-                            locations: {}
+                            locations: {},
+                            vehicleTitles: {}
                         };
                     }
 
@@ -74,11 +78,15 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
 
                     // Add the fitnote if it's not empty
                     if (fitNote) {
-                        result[yearLessString].ids[year] = fitNote;
+                        result[yearLessString].ids[year] = fitments.fnote[fitNote];
                     }
 
                     if (location) {
                         result[yearLessString].locations[year] = location;
+                    }
+
+                    if (vehicleTitle) {
+                        result[yearLessString].vehicleTitles[year] = fitments.titles[vehicleTitle];
                     }
                 } else {
                     console.warn(`Skipping invalid vehicle ID format: ${value}`);
@@ -91,7 +99,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
 
     const fitmentData = Object.entries(arr).reduce((prev, [key, curr]) => {
         const [make, model, submodel, engine] = key.split("_")
-        const { years = [], ids = {}, locations = {} } = curr as VehicleData;
+        const { years = [], ids = {}, locations = {}, vehicleTitles } = curr as VehicleData;
         const {
             year: selectedYear = "",
             make: selectedMake = "",
@@ -122,6 +130,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                             : engine,
                 fitnote: ids[selectedYear] || "",
                 location: locations[selectedYear] || "",
+                vehicleTitle: vehicleTitles[selectedYear] || "",
             });
 
             return prev;
@@ -184,7 +193,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     }
 
     if (isServerCall && fitmentData?.withVehicleFilter?.length) {
-        fitNotes = fitmentData.withVehicleFilter.map(({ year, make, model, submodel, engine, fitnote, location }) => ({
+        fitNotes = fitmentData.withVehicleFilter.map(({ year, make, model, submodel, engine, fitnote, location, vehicleTitle }) => ({
             year,
             make,
             model,
@@ -192,6 +201,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             engine,
             fnotes: fitnote,
             location,
+            vehicleTitle
         }))
     }
 

@@ -147,6 +147,10 @@ export default class PdpController extends BaseController {
                                 value: result?.vehicleFitments?.fitNotes[0].fnotes
                             })
                         }
+
+                        if (result?.vehicleFitments?.fitNotes[0]?.vehicleTitle) {
+                            (result as any).productDetails.skuTitle = result?.vehicleFitments.fitNotes[0].vehicleTitle;
+                        }
                     }
 
                     if (result['kitData'] != undefined)
