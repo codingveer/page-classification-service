@@ -1,11 +1,11 @@
-const liveData = {
-    catalogName: "catalog_2025-04-29",
+let liveData = {
+    catalogName: "",
     fitmentName: "",
     pageTypeName: ""
 };
 
 export function setLiveData(data) {
-    // liveData = data;
+    liveData = data;
 }
 
 export function getLiveData() {
