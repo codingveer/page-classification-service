@@ -1,5 +1,5 @@
 const liveData = {
-    catalogName: "catalog_2025-04-29",
+    catalogName: "catalog_2025-05-12",
     fitmentName: "",
     pageTypeName: "pagetypes_2025-05-12"
 };
