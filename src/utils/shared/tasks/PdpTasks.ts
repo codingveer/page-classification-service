@@ -19,6 +19,7 @@ import metaConfig from '../configs/services/metas';
 import breadcrumbsConfig from '../configs/services/breadcrumbs';
 import decode from '../decode';
 import { formatProductAttributes } from '../../../modules/products/products.helper';
+import { _get } from '../../../modules/pages/pages.controllers';
 export default class PdpTasks extends CommonTasks {
 
     srvcs = this.initSrvcs({
@@ -233,7 +234,7 @@ export default class PdpTasks extends CommonTasks {
                 year: decode(pageData?.attributes?.year?.year || vehicle?.year || ""),
                 submodel: decode(pageData?.attributes?.submodel?.submodelName || pageData?.attributes?.submodel?.submodel_name || vehicle?.submodel || ""),
                 ...(pageData?.attributes?.engine?.cylinders || vehicle?.cylinders ?
-                    { engine: `${pageData?.attributes?.engine?.cylinders} Cyl ${pageData?.attributes?.engine?.liter}L` || `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` || "" } :
+                    { engine: `${pageData?.attributes?.engine?.cylinders || vehicle?.cylinders} Cyl ${pageData?.attributes?.engine?.liter || vehicle?.liter}L` } :
                     {})
             }
         };
@@ -304,40 +305,58 @@ export default class PdpTasks extends CommonTasks {
         return articles;
     }
 
+
     selectedAttributes() {
         const { vehicle, pageData } = this.params;
         const { attributes } = pageData;
-        const selectedAttributes: { make?, model?} = {};
-        const vehicleParams = _.merge({}, vehicle);
+        const selectedAttributes: { make?; model?; brand?; year?; sku?; submode?; engine?; } = {};
+        const vehicleParams = { ...{}, ...vehicle };
 
-        if ('make' in attributes || 'make' in vehicleParams) {
-            selectedAttributes.make = _.get(attributes, 'make.make_name',
-                _.get(attributes, 'make.makeName',
-                    _.get(vehicleParams, 'make', '')));
+        if ("make" in attributes || "make" in vehicleParams) {
+            selectedAttributes.make = _get(
+                attributes,
+                "make.make_name",
+                _get(attributes, "make.makeName", _get(vehicleParams, "make", ""))
+            );
         }
 
-        if ('model' in attributes || 'model' in vehicleParams) {
-            selectedAttributes.model = _.get(attributes, 'model.model_name',
-                _.get(attributes, 'model.modelName',
-                    _.get(vehicleParams, 'model', '')));
+        if ("model" in attributes || "model" in vehicleParams) {
+            selectedAttributes.model = _get(
+                attributes,
+                "model.model_name",
+                _get(attributes, "model.modelName", _get(vehicleParams, "model", ""))
+            );
         }
 
-        if ('year' in attributes || 'year' in vehicleParams) {
-            selectedAttributes['year'] = _.get(attributes, 'year.year',
-                _.get(vehicleParams, 'year', ''));
+        if ("year" in attributes || "year" in vehicleParams) {
+            selectedAttributes.year = _get(
+                attributes,
+                "year.year",
+                _get(vehicleParams, "year", "")
+            );
         }
 
-        if ('brand' in attributes || 'brand' in vehicleParams) {
-            selectedAttributes['brand'] = _.get(attributes, 'brand.brand_name',
-                _.get(attributes, 'brand.brandName',
-                    _.get(vehicleParams, 'brand', '')));
+        if ("brand" in attributes || "brand" in vehicleParams) {
+            selectedAttributes.brand = _get(
+                attributes,
+                "brand.brand_name",
+                _get(attributes, "brand.brandName", _get(vehicleParams, "brand", ""))
+            );
         }
 
-        if ('sku' in attributes) {
-            selectedAttributes['sku'] = _.get(attributes, 'sku.sku', '');
+        if ("sku" in attributes) {
+            selectedAttributes.sku = _get(attributes, "sku.sku", "");
         }
 
-        return Promise.resolve(selectedAttributes);
+        const allSelectedAttributes = {
+            ...selectedAttributes,
+            submodel: decode(attributes?.submodel?.submodelName || attributes?.submodel?.submodel_name || vehicleParams?.submodel || ""),
+            ...(attributes?.engine?.cylinders || vehicleParams?.cylinders ?
+                { engine: `${attributes?.engine?.cylinders || vehicleParams?.cylinders} Cyl ${attributes?.engine?.liter || vehicleParams?.liter}L` } :
+                {})
+        }
+
+        return Promise.resolve(allSelectedAttributes);
     }
 
     productDetails() {

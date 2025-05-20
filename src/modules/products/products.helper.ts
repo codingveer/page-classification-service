@@ -19,13 +19,13 @@ const formatProductUri = (
         )}/${encode(vehicle.model)}/${encode(
             brand
         )}/${encode(part)}/${vehicle.year
-            }/${vehicle.submodel
-                ? encode(vehicle.submodel) + "/"
-                : ""
-            }${vehicle.cylinders
-                ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-                : ""
-            }${sku.toUpperCase()}.html`
+        }/${vehicle.submodel
+            ? encode(vehicle.submodel) + "/"
+            : ""
+        }${vehicle.cylinders
+            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
+            : ""
+        }${sku.toUpperCase()}.html`
 
         return productUri
     }
@@ -69,7 +69,7 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
 
         const productImageUrl = getImageUrl(product.sku)
         const pricing = getProductPricing(product);
-        const skuTitle = getSkuTitle(product)
+        const skuTitle = getSkuTitle(product, vehicle)
 
         return {
             ...product._doc,
@@ -78,7 +78,7 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
             id: product.p_id,
             pricing,
             skuTitle,
-            isUniversal: !!product.isUniversal,
+            isUniversal: !!+product.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
             componentSkuQuantity: product.kitQuantity || {},
@@ -212,8 +212,11 @@ const getProductPricing = (product) => {
     };
 }
 
-const getSkuTitle = (product) => {
+const getSkuTitle = (product, vehicle) => {
     const skuTitle = product.title.cp;
+    if (+product.isUniversal === 1 || (product.isPlBrand === false && !vehicle)) {
+        return product.mfrNumber + ' ' + skuTitle
+    }
 
     return skuTitle
 }

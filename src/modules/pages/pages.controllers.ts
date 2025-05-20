@@ -8,6 +8,7 @@ import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
+import decode from "../../utils/shared/decode";
 
 const page = new Page();
 const pageNotFound = new PageNotFound();
@@ -131,7 +132,7 @@ const _getPageTypeData = async (domain, uri, tid) => {
 };
 
 const _getSelectedAttributes = async (attributes, queryParams) => {
-    const selectedAttributes: { make?; model?; brand?; year?; sku?} = {};
+    const selectedAttributes: { make?; model?; brand?; year?; sku?; submode?; engine?; } = {};
     const vehicleParams = { ...{}, ...queryParams.vehicle };
 
     if ("make" in attributes || "make" in vehicleParams) {
@@ -170,7 +171,13 @@ const _getSelectedAttributes = async (attributes, queryParams) => {
         selectedAttributes.sku = _get(attributes, "sku.sku", "");
     }
 
-    return selectedAttributes;
+    return {
+        ...selectedAttributes,
+        submodel: decode(attributes?.submodel?.submodelName || attributes?.submodel?.submodel_name || vehicleParams?.submodel || ""),
+        ...(attributes?.engine?.cylinders || vehicleParams?.cylinders ?
+            { engine: `${attributes?.engine?.cylinders || vehicleParams?.cylinders} Cyl ${attributes?.engine?.liter || vehicleParams?.liter}L` } :
+            {})
+    }
 };
 
 const _addCanonicalUri = async (result, query, tid) => {
@@ -187,7 +194,7 @@ const _addCanonicalUri = async (result, query, tid) => {
     );
 };
 
-const _get = (object, path, defaultValue?) => {
+export const _get = (object, path, defaultValue?) => {
     const keys = path.split(".");
     let result = object;
 

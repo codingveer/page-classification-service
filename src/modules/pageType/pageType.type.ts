@@ -17,8 +17,8 @@ export type paramsTypeItem =
       value: string;
       type: string;
       key: string;
-    //   cylinder: string;
-    //   liter: string;
+      //   cylinder: string;
+      //   liter: string;
       sku?: never;
       p_id?: never;
   })
@@ -29,6 +29,6 @@ export type paramsTypeItem =
       value?: never;
       type?: never;
       key?: never;
-    //   cylinder?: never;
-    //   liter?: never;
+      //   cylinder?: never;
+      //   liter?: never;
   })
