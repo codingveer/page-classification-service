@@ -8,6 +8,8 @@ const PageTypeSchema = new Schema(
         key: { type: String, required: true },
         make_key: { type: String },
         make_id: { type: Number },
+        cylinder: { type: String },
+        liter: { type: String }
     }
 );
 

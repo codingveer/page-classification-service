@@ -1,9 +1,11 @@
-import { encode } from "../../utils/shared/core/helpers";
+import { encode, getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/core/helpers";
 import decode from "../../utils/shared/decode";
 import { seoEncode } from "../../utils/shared/seoEncode";
 import { Vehicle } from "./products.type";
 import CONSTANTS from "../../utils/shared/configs/services/constant";
 import _ from "lodash"
+import stkProducts from "../../utils/helpers/stkProducts";
+import stkVariants from "../../utils/helpers/stkVariants";
 
 const formatProductUri = (
     vehicle: Vehicle,
@@ -82,6 +84,29 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
             componentSkuQuantity: product.kitQuantity || {},
+        }
+    })
+
+    return formattedProducts
+}
+
+const updateProductsRealtimePricing = (products, realtimePricings = [], query) => {
+    const formattedProducts = products.map(product => {
+
+        const realtimePrice = realtimePricings[product.p_id];
+        const existingPricingModel = getUpdatedPricing(product.pricing, realtimePrice);
+        
+        const updatedPriceStk = getStaticSavingAmount(
+            existingPricingModel,
+            product,
+            query?.stk,
+            stkProducts,
+            stkVariants,
+        );
+
+        return {
+            ...product,
+            pricing: updatedPriceStk,
         }
     })
 
@@ -237,5 +262,6 @@ export {
     formatProductAttributes,
     getProductPricing,
     getSkuTitle,
-    getSetKitProductIds
+    getSetKitProductIds,
+    updateProductsRealtimePricing
 }

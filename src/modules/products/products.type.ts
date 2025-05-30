@@ -8,6 +8,7 @@ export interface QueryType {
     force_index?: string
     vehicle?: Vehicle;
     productIds?: string;
+    stk?: string;
 }
 
 export interface Vehicle {

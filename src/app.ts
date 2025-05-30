@@ -10,7 +10,7 @@ import productsRoute from './modules/products/products.route'
 import fitmentRoute from './modules/fitment/fitment.route'
 import mongoosePlugin from './plugins/mongoose'
 import pageTypeRoute from './modules/pageType/pageType.route'
-// import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
+import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import { getLiveData, setLiveData } from './database/lib/liveStore'
 import { LiveCollectionSchema } from './database/schema'
 import mongoose from 'mongoose'
@@ -78,10 +78,10 @@ async function buildApp(): Promise<FastifyInstance> {
     })
 
     // CHECKING IF RESPONSE DATA IS IN REDIS
-    // app.addHook('preHandler', redisGetCacheMiddleware)
+    app.addHook('preHandler', redisGetCacheMiddleware)
 
     // SAVING THE RESPONSE IN REDIS IF ENABLED
-    // app.addHook('onSend', redisSetCacheMiddleware)
+    app.addHook('onSend', redisSetCacheMiddleware)
 
     // Swagger Options
     const swaggerOptions = {

@@ -1,6 +1,10 @@
 import { QueryType } from "./products.type";
-import { formatProductUri, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails } from "./products.helper";
+import { formatProductUri, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails, updateProductsRealtimePricing } from "./products.helper";
 import { getProductModel } from "../../database/models";
+import { getRealTimePricing, prepareIds } from "../../utils/shared/realTimePricing";
+import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/core/helpers";
+import stkProducts from "../../utils/helpers/stkProducts";
+import stkVariants from "../../utils/helpers/stkVariants";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
     const productIds = query?.productIds ? JSON.parse(query.productIds) : null
@@ -20,8 +24,15 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             'p_id': { $in: productIds },
         }, { _id: 0 }).exec();
 
+        const idsString = prepareIds(productIds)
+        const realtimePricings = await getRealTimePricing(idsString);
+
         if (productDetails?.length) {
-            const formattedProducts = getFormattedProducts(productDetails, vehicle);
+            let formattedProducts = getFormattedProducts(productDetails, vehicle);
+
+            if(realtimePricings.length){
+                formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query)
+            }
             return formattedProducts
         }
 
@@ -51,6 +62,17 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
     )
     const productImageUrl = getImageUrl(sku);
     const pricing = getProductPricing(productDetails._doc);
+    const realtimePrice = await getRealTimePricing(productDetails._doc.p_id);
+    const existingPricingModel = getUpdatedPricing(pricing, realtimePrice);
+
+    const updatedPriceStk = getStaticSavingAmount(
+        existingPricingModel,
+        productDetails,
+        query?.stk,
+        stkProducts,
+        stkVariants,
+    );
+
     const skuTitle = getSkuTitle(productDetails._doc, vehicle);
     const setKitProductIds = getSetKitProductIds(productDetails._doc)
 
@@ -58,7 +80,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         ...productDetails._doc,
         productUri,
         productImageUrl,
-        pricing,
+        pricing: updatedPriceStk,
         skuTitle,
         id: productDetails._doc.p_id,
         setKitProductIds,
