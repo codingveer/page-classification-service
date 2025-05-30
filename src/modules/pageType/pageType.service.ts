@@ -25,7 +25,7 @@ const pageTypeHandler = async (
       ["/Classics", "/RoadTests"].includes(requestUrl)
         ) {
             throw new Error("bad request_url");
-        } 
+        }
 
         const urlParams = requestUrl.split("/").filter(Boolean).map(param => decodeForPageType(param || ""));
 
@@ -42,6 +42,9 @@ const pageTypeHandler = async (
         const paramsTypeData = await PageTypeModel.find(paramsTypeQuery);
 
         const paramTypes = []
+        console.log('====================================');
+        console.log({paramsTypeData});
+        console.log('====================================');
         
         for (const [i, param] of urlParams.entries()) {
             const paramType = paramsTypeData.find((item) => item.key === param);
