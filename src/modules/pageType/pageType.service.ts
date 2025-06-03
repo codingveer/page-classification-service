@@ -42,9 +42,6 @@ const pageTypeHandler = async (
         const paramsTypeData = await PageTypeModel.find(paramsTypeQuery);
 
         const paramTypes = []
-        console.log('====================================');
-        console.log({paramsTypeData});
-        console.log('====================================');
         
         for (const [i, param] of urlParams.entries()) {
             const paramType = paramsTypeData.find((item) => item.key === param);
