@@ -1,7 +1,7 @@
 import { FastifyRequest } from "fastify";
 import { QueryType } from "./pageType.type";
 import patternPriority from "./pattern.priority";
-import { getProductModel, getPageTypeModel, getFitmentModel } from "../../database/models/index";
+import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 
 const pageTypeHandler = async (
@@ -25,7 +25,7 @@ const pageTypeHandler = async (
       ["/Classics", "/RoadTests"].includes(requestUrl)
         ) {
             throw new Error("bad request_url");
-        } 
+        }
 
         const urlParams = requestUrl.split("/").filter(Boolean).map(param => decodeForPageType(param || ""));
 
