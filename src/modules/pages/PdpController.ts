@@ -129,31 +129,31 @@ export default class PdpController extends BaseController {
                     (result as any).productDetails.setKitData = setKitData;
                     (result as any).productDetails.upsellProducts = upsellProducts;
                     (result as any).productDetails.recommendedProducts = recommendedProducts;
-                    (result as any).productDetails.fitNotes = result?.vehicleFitments?.fitNotes;
+                    (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;
                     (result as any).productDetails.selectedVehicle = result?.selectedAttributes;
 
 
-                    if (result?.vehicleFitments?.fitNotes?.length) {
+                    if (result?.productDetails?.fitNotes?.length) {
                         (result as any).productDetails.isVehicleFit = true;
                         (result as any).productDetails.productAttributes.forEach((item) => {
-                            if (item.label === 'Location' && result?.vehicleFitments?.fitNotes?.[0]?.location) {
-                                item.value = result?.vehicleFitments?.fitNotes[0].location;
+                            if (item.label === 'Location' && result?.productDetails?.fitNotes?.[0]?.location) {
+                                item.value = result?.productDetails?.fitNotes[0].location;
                             }
                         });
 
-                        if (result?.vehicleFitments?.fitNotes[0].fnotes) {
+                        if (result?.productDetails?.fitNotes[0].fnotes) {
                             (result as any).productDetails.productAttributes.push({
                                 label: 'Fitnotes',
-                                value: result?.vehicleFitments?.fitNotes[0].fnotes
+                                value: result?.productDetails?.fitNotes[0].fnotes
                             })
                         }
 
-                        if (result?.vehicleFitments?.fitNotes[0]?.vehicleTitle) {
+                        if (result?.productDetails?.fitNotes[0]?.vehicleTitle) {
                             const noPositionOnTitle = result.productDetails.has_position_on_title.cp === "0";
                             if (noPositionOnTitle) {
-                                (result as any).productDetails.skuTitle = result?.vehicleFitments?.fitNotes[0].location + ' ' + result?.vehicleFitments?.fitNotes[0].vehicleTitle;
+                                (result as any).productDetails.skuTitle = result?.productDetails?.fitNotes[0].location + ' ' + result?.productDetails?.fitNotes[0].vehicleTitle;
                             } else {
-                                (result as any).productDetails.skuTitle = result?.vehicleFitments?.fitNotes[0].vehicleTitle
+                                (result as any).productDetails.skuTitle = result?.productDetails?.fitNotes[0].vehicleTitle
                             }
                         }
                     }

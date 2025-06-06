@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 export interface QueryType {
     site: string;
     request_url: string;
-    apikey: string;
+    apikey?: string;
 }
 
 

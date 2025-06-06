@@ -1,5 +1,5 @@
 export interface QueryType {
-    op: string;
+    op?: string;
     sku?: string;
     brand?: string;
     skus?: string;

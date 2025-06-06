@@ -9,6 +9,7 @@ import BaseController from "../../utils/shared/BaseController";
 import PagesRequest from "./pages.type";
 import { FastifyReply, FastifyRequest } from "fastify";
 import decode from "../../utils/shared/decode";
+import pageTypeHandler from "../pageType/pageType.service";
 
 const page = new Page();
 const pageNotFound = new PageNotFound();
@@ -43,7 +44,9 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     let pages: { status?; status_code?; attributes?; page_type?};
 
     try {
-        pages = await _getPageTypeData(domain, uri, tid);
+        const query = {request_url: uri, site: domain}
+        const pagesResponse = await pageTypeHandler(query);
+        pages = (pagesResponse as any)?.results 
     } catch (error) {
         return reply.code(500).send("Error fetching page data");
     }
