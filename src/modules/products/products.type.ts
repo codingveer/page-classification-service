@@ -9,6 +9,7 @@ export interface QueryType {
     vehicle?: Vehicle;
     productIds?: string;
     stk?: string;
+    section?: string;
 }
 
 export interface Vehicle {

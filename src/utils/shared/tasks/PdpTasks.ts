@@ -60,7 +60,6 @@ export default class PdpTasks extends CommonTasks {
             headings: ['header', 'meta'],
             selectedAttributes: 'selectedAttributes',
             productDetails: ['productDetails', 'kitData', 'setKitData', 'upsellProducts', 'recommendedProducts'],
-            vehicleFitments: 'vehicleFitments',
             videos: 'videos',
             questions: 'questions',
             reviews: 'reviews',

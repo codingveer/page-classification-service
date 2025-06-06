@@ -5,13 +5,13 @@ import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 
 const pageTypeHandler = async (
-    req: FastifyRequest<{ Querystring: QueryType }>
+    query:  QueryType 
 ) => {
     try {
         const ProductsModel = getProductModel()
         const PageTypeModel = getPageTypeModel()
 
-        const { request_url } = req.query;
+        const { request_url } = query;
         const requestUrl = request_url;
         const validRequestUrlRegEx = /^[/][a-zA-Z0-9\-_.](.*[a-zA-Z0-9/])?$/;
         if (!requestUrl) throw new Error("request_url is required");
