@@ -22,7 +22,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const Products = getProductModel()
         const productDetails = await Products.find({
             'p_id': { $in: productIds },
-        }, { _id: 0 }).exec();
+        }, { _id: 0 }).lean().exec();
 
         const idsString = prepareIds(productIds)
         const realtimePricings = await getRealTimePricing(idsString);
@@ -46,7 +46,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
     promises.push(
         Products.findOne({
             'sku': sku,
-        }, { _id: 0 }).exec()
+        }, { _id: 0 }).lean().exec()
     )
 
     if (query?.section === "above" && vehicle) {
@@ -96,13 +96,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         vehicleTitle: productFitment[0].titles[vehicle_title]
     }))
 
-    if (!productDetails?._doc) {
+    if (!productDetails) {
         console.error("No Product was found");
         return []
     }
 
-    const brand = productDetails._doc.brand
-    const part = productDetails._doc.part
+    const brand = productDetails.brand
+    const part = productDetails.part
 
     const productUri = formatProductUri(
         vehicle,
@@ -111,8 +111,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         sku
     )
     const productImageUrl = getImageUrl(sku);
-    const pricing = getProductPricing(productDetails._doc);
-    const realtimePrice = await getRealTimePricing(productDetails._doc.p_id);
+    const pricing = getProductPricing(productDetails);
+    const realtimePrice = await getRealTimePricing(productDetails.p_id);
     const existingPricingModel = getUpdatedPricing(pricing, realtimePrice);
 
     const updatedPriceStk = getStaticSavingAmount(
@@ -123,21 +123,21 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         stkVariants,
     );
 
-    const skuTitle = getSkuTitle(productDetails._doc, vehicle);
-    const setKitProductIds = getSetKitProductIds(productDetails._doc)
+    const skuTitle = getSkuTitle(productDetails, vehicle);
+    const setKitProductIds = getSetKitProductIds(productDetails)
 
     const response = {
-        ...productDetails._doc,
+        ...productDetails,
         productUri,
         productImageUrl,
         pricing: updatedPriceStk,
         skuTitle,
-        id: productDetails._doc.p_id,
+        id: productDetails.p_id,
         setKitProductIds,
-        isUniversal: +productDetails._doc.universal,
+        isUniversal: +productDetails.universal,
         ...(vehicle ? { selectedVehicle: vehicle } : {}),
-        upsellProductIds: productDetails._doc.upsell_productid,
-        componentSkuQuantity: productDetails._doc?.kitQuantity || {},
+        upsellProductIds: productDetails.upsell_productid,
+        componentSkuQuantity: productDetails?.kitQuantity || {},
         ...(fitNotes?.length ? { fitNotes } : {}),
     }
 

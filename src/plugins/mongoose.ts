@@ -13,7 +13,7 @@ async function mongoosePlugin(fastify) {
         setLiveData({ catalogName: "catalog", fitmentName: "fitment", pageTypeName: "pagetypes" });
 
         // const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema);
-        // const doc = await LiveCollection.findOne();
+        // const doc = await LiveCollection.findOne().lean();
 
         // if (doc) {
         // fastify.log.info('Live config loaded into memory.');

@@ -4,6 +4,8 @@ import patternPriority from "./pattern.priority";
 import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 
+type ProductLeanDoc = { p_id?: string; sku?: string; _id?: unknown } | null;
+
 const pageTypeHandler = async (
     query:  QueryType 
 ) => {
@@ -39,7 +41,7 @@ const pageTypeHandler = async (
         if (urlParamsLength > 8) return construct404Response()
 
         const paramsTypeQuery = { key: { $in: urlParams } };
-        const paramsTypeData = await PageTypeModel.find(paramsTypeQuery);
+        const paramsTypeData: Array<Record<string, any>> = await PageTypeModel.find(paramsTypeQuery).lean();
 
         const paramTypes = []
         
@@ -62,7 +64,7 @@ const pageTypeHandler = async (
                     const product = await ProductsModel.findOne(
                         { sku },
                         { p_id: 1, sku: 1, _id: 1 }
-                    );
+                    ).lean() as ProductLeanDoc;
                     if (product?.p_id) {
                         paramTypes.push("sku");
                         paramsTypeData.push(product)
