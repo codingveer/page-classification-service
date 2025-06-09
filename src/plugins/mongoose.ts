@@ -2,7 +2,7 @@ import fp from 'fastify-plugin';
 import mongoose from 'mongoose';
 import connectToDatabase from '../database';
 import { setLiveData } from '../database/lib/liveStore';
-import { LiveCollectionSchema } from '../database/schema';
+// import { LiveCollectionSchema } from '../database/schema';
 
 async function mongoosePlugin(fastify) {
     try {
@@ -10,16 +10,16 @@ async function mongoosePlugin(fastify) {
         await connectToDatabase()
 
         fastify.decorate('mongoose', { mongoose });
+        setLiveData({ catalogName: "catalog", fitmentName: "fitment", pageTypeName: "pagetypes" });
 
-        const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema);
-        const doc = await LiveCollection.findOne();
+        // const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema);
+        // const doc = await LiveCollection.findOne();
 
-        if (doc) {
-            setLiveData({ catalogName: doc.catalog, fitmentName: doc.fitment, pageTypeName: doc.pagetypes });
-            fastify.log.info('Live config loaded into memory.');
-        } else {
-            fastify.log.warn('No live config found in live_collections.');
-        }
+        // if (doc) {
+        // fastify.log.info('Live config loaded into memory.');
+        // } else {
+        //     fastify.log.warn('No live config found in live_collections.');
+        // }
     } catch (error) {
         fastify.log.error({
             plugin: 'mongoosePlugin',
