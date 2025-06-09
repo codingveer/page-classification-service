@@ -127,17 +127,15 @@ async function buildApp(): Promise<FastifyInstance> {
 
     // app.post('/refresh-live-config', async (req, reply) => {
     //     const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema)
-    //     const doc = await LiveCollection.findOne();
+    //     const doc = await LiveCollection.findOne().lean();
     //     if (!doc) {
     //         return reply.code(404).send({ error: 'Live config not found' });
     //     }
-
     //     setLiveData({
     //         catalogName: doc.catalog,
     //         fitmentName: doc.fitment,
     //         pageTypeName: doc.pagetypes
     //     });
-
     //     reply.send({ status: 'refreshed', data: doc })
     // })
 
