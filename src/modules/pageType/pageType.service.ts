@@ -212,6 +212,13 @@ const constructResponse = (paramsTypeData, request_url: string, page_type: strin
             cat_category_name: mappedItems["category"].value,
             cat_name: mappedItems["category"].key,
         };
+
+        const tlc = mappedItems["category"]?.tlc[0];
+        if (tlc) {
+            attributes.cat.tlc_id = tlc.tlc_id.toString();
+            attributes.cat.tlc_category_name = tlc.tlc_value;
+            attributes.cat.tlc_name = tlc.tlc_key;
+        }
     }
 
     return {
