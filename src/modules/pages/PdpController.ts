@@ -106,6 +106,18 @@ export default class PdpController extends BaseController {
                     result.meta.tags.push(metaSrvc.noIndexNoFollow());
                 }
 
+                if (result.meta && result.meta.title) {
+                    result.meta.title = result.meta.title.replace(
+                        /{sku_title}/g,
+                        productDetails?.skuTitle || ''
+                    );
+
+                    result.meta.title = result.meta.title.replace(
+                        /{manufacturer_num}/g,
+                        productDetails?.mfrNumber || ''
+                    );
+                }
+
                 if (this.inFields(fields, 'productDetails')) {
                     const kitData = this._get(result, 'kitData');
                     const setKitData = this._get(result, 'setKitData');
@@ -122,6 +134,7 @@ export default class PdpController extends BaseController {
                         stkProducts,
                         stkVariants,
                     );
+
 
                     (result as any).productDetails.pricing = updatedPriceStk;
                     (result as any).productDetails.repairTools = productTools;
@@ -146,15 +159,6 @@ export default class PdpController extends BaseController {
                                 label: 'Fitnotes',
                                 value: result?.productDetails?.fitNotes[0].fnotes
                             })
-                        }
-
-                        if (result?.productDetails?.fitNotes[0]?.vehicleTitle) {
-                            const noPositionOnTitle = result.productDetails.has_position_on_title.cp === "0";
-                            if (noPositionOnTitle) {
-                                (result as any).productDetails.skuTitle = result?.productDetails?.fitNotes[0].location + ' ' + result?.productDetails?.fitNotes[0].vehicleTitle;
-                            } else {
-                                (result as any).productDetails.skuTitle = result?.productDetails?.fitNotes[0].vehicleTitle
-                            }
                         }
                     }
 

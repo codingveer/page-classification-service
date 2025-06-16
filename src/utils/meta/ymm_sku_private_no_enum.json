@@ -1,0 +1,14 @@
+{
+  "title": "{sku_title} {manufacturer_num} by {{brand}}® ",
+  "charset": "utf-8",
+  "name": [
+    {
+      "name": "description",
+      "content": "Best price for {{brand}}® {manufacturer_num} {{part}}. Fits {{year}} {{make}} {{model}}. Fast Shipping and Free 60-Day Returns. Buy now!"
+    },
+    {
+      "name": "robots",
+      "content": "noindex, nofollow, noarchive, nosnippet"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 export interface MetaTransformerInterface {
-    collection(item: MetaItem): object
+    collection(item: any): object
 }
 
 export interface MetaItem {

@@ -1,0 +1,10 @@
+{
+  "title": "{{brand}}® {sku_title} {manufacturer_num}",
+  "charset": "utf-8",
+  "name": [
+    {
+      "name": "description",
+      "content": "Lowest Price Guarantee on {{brand}}® {{part}} {manufacturer_num}. This product replaces OE number {oe_num}. Buy now!"
+    }
+  ]
+}
