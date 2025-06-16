@@ -14,7 +14,7 @@ const productSchema = {
         skuMoverRank: { type: ['string', 'null'] },
         isUniversal: { type: ['boolean', 'null'] },
         isNew: { type: ['integer', 'number', 'boolean', 'null'] },
-        publishChannelId: { type: ['string', 'number', 'null'] },
+        publishChannelId: { type: ['string', 'null'] },
         tools: {
             type: 'array',
             items: { type: ['string', 'number'] }
@@ -61,14 +61,17 @@ const productSchema = {
         isVehicleFit: { type: ['boolean', 'null'] },
         questionCount: { type: ['string', 'number', 'null'] },
         answerCount: { type: ['string', 'number', 'null'] },
-        isKit: { type: ['integer', 'number', 'boolean', 'null'] },
+        isKit: { type: ['integer', 'string', 'number', 'boolean', 'null'] },
         kitType: { type: ['string', 'null'] },
         upsellProductIds: {
             type: 'array',
             items: { type: ['integer', 'number', 'string'] }
         },
         upsellSetKitProductIds: { type: ['array', 'null'] },
-        componentSkuQuantity: { type: ['object', 'null'] },
+        componentSkuQuantity: {
+            type: ['object', 'null'],
+            additionalProperties: true
+        },
         setKitProductIds: {
             type: 'array',
             items: { type: ['string', 'number'] }
@@ -162,7 +165,7 @@ const productSchema = {
             }
         },
         kitData: { type: 'array' },
-        setKitData: { type: ['null', 'object'] },
+        setKitData: { type: ['null', 'array'], additionalProperties: true },
         upsellProducts: { type: ['null', 'object'] },
         recommendedProducts: { type: ['null', 'object'] },
     }

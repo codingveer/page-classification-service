@@ -84,7 +84,7 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
             isUniversal: !!+product.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
-            componentSkuQuantity: product.kitQuantity || {},
+            componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
         }
     })
 
@@ -297,6 +297,20 @@ const getConditionsForFitments = (vehicle: Vehicle) => {
     return conditions;
 }
 
+const getTools = (toolsInfo) => {
+    if (!toolsInfo) {
+        return null
+    }
+
+    const tools = [];
+    toolsInfo.forEach(tool => {
+        const data = tool.split(":")[1];
+        tools.push(data)
+    })
+
+    return tools
+}
+
 
 export {
     formatProductUri,
@@ -309,5 +323,6 @@ export {
     getSkuTitle,
     getSetKitProductIds,
     updateProductsRealtimePricing,
-    getConditionsForFitments
+    getConditionsForFitments,
+    getTools
 }

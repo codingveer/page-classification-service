@@ -368,7 +368,7 @@ export default class StructuredData extends ApiService {
         result['@type'] = 'Offer';
         result["url"] = this.siteProtocol + this.getDomain(operationKeys.GET_TURNTO_RATING)
       + param.productUri;
-        result["price"] = _.get(param, 'pricing.regularPrice');
+        result["price"] = _.get(param, 'pricing.regularPrice').toString();
 
         return result;
     }

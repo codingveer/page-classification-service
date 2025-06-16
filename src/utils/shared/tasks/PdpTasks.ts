@@ -79,7 +79,6 @@ export default class PdpTasks extends CommonTasks {
     }
 
     async meta() {
-        let tasks;
         const { domain, product, pageData, br } = this.params;
         const meta = this.srvcs.meta.setDomain(domain);
         const skuTitle = _.get(product, 'skuTitle', '');
@@ -95,7 +94,7 @@ export default class PdpTasks extends CommonTasks {
         let skuType = product.isPlBrand ? 'SKU_PRIVATE' : 'SKU_BRANDED';
         let OENumber = '';
 
-        _.set(tasks, 'locals.meta', meta);
+        this.locals.meta =  meta;
         product.productAttributes = formatProductAttributes({
             attr: JSON.parse(product?.attr || "{}"),
             Location: product.Location,
@@ -121,9 +120,7 @@ export default class PdpTasks extends CommonTasks {
                 skuType = 'SKU_YMM_PRIVATE_NO_ENUM';
             }
 
-            /* For Shoping Pages We will replace dash separator YMM_SKU  SEO-5086 */
-            const currentTitle = `${year} ${make} ${model}`;
-            skuFormmated = `${currentTitle} ${skuTitle}`
+            skuFormmated = skuTitle
         }
         const requestParams = {
             brand,
