@@ -38,7 +38,7 @@ const pageTypeHandler = async (
 
         const urlParamsLength = urlParams.length;
 
-        if (urlParamsLength > 8) return construct404Response()
+        if (urlParamsLength > 8) return construct404Response("Too many URL parameters");
 
         const paramsTypeQuery = { key: { $in: urlParams } };
         const paramsTypeData: Array<Record<string, any>> = await PageTypeModel.find(paramsTypeQuery).lean();
@@ -46,17 +46,16 @@ const pageTypeHandler = async (
         const paramTypes = []
         
         for (const [i, param] of urlParams.entries()) {
-            const paramType = paramsTypeData.find((item) => item.key === param);
-            if (paramType) {
-
-                // if the paramType.type is "model", verify if the make is present and make_id is same from the make paramTypeData
-                if (paramType.type === "model") {
+            const matchingParamTypes = paramsTypeData.filter((item) => item.key === param);
+            if (matchingParamTypes && matchingParamTypes.length > 0) {
+                // for model paramType, verify if the make is present and make_id is same from the make paramTypeData
+                if (matchingParamTypes[0].type === "model") {
                     const make = paramsTypeData.find((item) => item.type === "make");
-                    if (make && paramType?.make_id && make.id !== paramType.make_id) {
-                        return construct404Response('make id not present in model docuemnt');
-                    }
-                }
-                paramTypes.push(paramType.type);
+                    const matchingModel = paramsTypeData.find((item) => item.type === "model" && item.key === param && item.make_id === make?.id);
+                    if(make && matchingModel) {
+                        paramTypes.push(matchingModel.type);
+                    } else return construct404Response('make id not present in model document');
+                } else paramTypes.push(matchingParamTypes[0].type);
             } else {
                 if (urlParamsLength > 2 && i === urlParamsLength - 1) {
                     // PDP page
@@ -76,11 +75,10 @@ const pageTypeHandler = async (
                         if(part && brand) {
                             return constructPDPRedirectResponse(request_url, part);
                         }
-                        else return construct404Response()
+                        else return construct404Response("Part or brand not found for PDP redirect");
                     }
-                    else return construct404Response()
-                } else return construct404Response()
-
+                    else return construct404Response(`Product not found for SKU: ${sku}`);
+                } else return construct404Response(`Parameter not found: ${param}`);
             }
         }
 
@@ -88,7 +86,7 @@ const pageTypeHandler = async (
         const pageTypeMapingKey = paramTypes.join("_");
 
         const page_type = patternPriority[pageTypeMapingKey];
-        if (!page_type) return construct404Response()
+        if (!page_type) return construct404Response(`No page_type found for key: ${pageTypeMapingKey}`);
 
         const response = constructResponse(paramsTypeData, request_url, page_type);
 
