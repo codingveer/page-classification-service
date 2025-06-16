@@ -13,7 +13,7 @@ const productSchema = {
         part: { type: ['string', 'null'] },
         pricingStatusId: { type: ['integer', 'number', 'null'] },
         skuMoverRank: { type: ['string', 'null'] },
-        isUniversal: { type: ['number', 'null'] },
+        isUniversal: { type: ['boolean', 'null'] },
         isNew: { type: ['integer', 'number', 'boolean', 'null'] },
         publishChannelId: { type: ['string', 'number', 'null'] },
         tools: {
