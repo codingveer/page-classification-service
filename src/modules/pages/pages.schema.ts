@@ -115,7 +115,6 @@ const pagesSchema = {
         }
     },
     response: {
-        // additionalProperties: false,
         200: productDetailsSchema
     }
 }
