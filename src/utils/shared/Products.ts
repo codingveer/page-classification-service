@@ -171,7 +171,10 @@ export default class Products extends ApiService implements ProductsInterface {
             .then((response) => {
                 const images = response?.data.resources || [];
                 const filterAndTyped = images
-                    .filter(resource => resource?.metadata || []).some(meta => meta.external_id.includes('video'))
+                    .filter(resource => {
+                        const metadata = resource.metadata || [];
+                        return metadata.some(meta => meta.external_id.includes('video'));
+                    })
                     .map(resource => ({
                         ...resource,
                         asset_type: 'externalVideo',

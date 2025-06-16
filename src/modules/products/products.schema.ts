@@ -112,57 +112,11 @@ const productSchema = {
         cloudinaryAssets: {
             type: 'object',
             properties: {
-                images: {
-                    type: 'array',
-                    items: {
-                        type: 'object',
-                        properties: {
-                            asset_id: { type: ['string', 'null'] },
-                            public_id: { type: ['string', 'null'] },
-                            version: { type: ['integer', 'number', 'null'] },
-                            format: { type: ['string', 'null'] },
-                            width: { type: ['integer', 'number', 'null'] },
-                            height: { type: ['integer', 'number', 'null'] },
-                            type: { type: ['string', 'null'] },
-                            created_at: { type: ['string', 'null'] },
-                            metadata: {
-                                type: 'array',
-                                items: {
-                                    type: 'object',
-                                    properties: {
-                                        external_id: { type: ['string', 'null'] },
-                                        label: { type: ['string', 'null'] },
-                                        type: { type: ['string', 'null'] },
-                                        value: {
-                                            type: 'object',
-                                            properties: {
-                                                external_id: { type: ['string', 'null'] },
-                                                value: { type: ['string', 'null'] }
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                            resource_type: { type: ['string', 'null'] },
-                            asset_type: { type: ['string', 'null'] },
-                            context: {
-                                type: 'object',
-                                properties: {
-                                    custom: {
-                                        type: 'object',
-                                        properties: {
-                                            'mp-primary': { type: ['string', 'boolean', 'null'] }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                spinImages: { type: 'array' },
-                externalVideos: { type: 'array' },
-                internalVideos: { type: 'array' },
-                documents: { type: 'array' }
+                images: { type: 'array', additionalProperties: true },
+                spinImages: { type: 'array', additionalProperties: true },
+                externalVideos: { type: 'array', additionalProperties: true },
+                internalVideos: { type: 'array', additionalProperties: true },
+                documents: { type: 'array', additionalProperties: true }
             }
         },
         kitData: { type: 'array' },
