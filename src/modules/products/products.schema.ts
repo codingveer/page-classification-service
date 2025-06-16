@@ -15,7 +15,7 @@ const productSchema = {
         skuMoverRank: { type: ['string', 'null'] },
         isUniversal: { type: ['boolean', 'null'] },
         isNew: { type: ['integer', 'number', 'boolean', 'null'] },
-        publishChannelId: { type: ['string', 'number', 'null'] },
+        publishChannelId: { type: ['string', 'null'] },
         tools: {
             type: 'array',
             items: { type: ['string', 'number'] }
@@ -69,7 +69,10 @@ const productSchema = {
             items: { type: ['integer', 'number', 'string'] }
         },
         upsellSetKitProductIds: { type: ['array', 'null'] },
-        componentSkuQuantity: { type: ['object', 'null'] },
+        componentSkuQuantity: {
+            type: ['object', 'null'],
+            additionalProperties: true
+        },
         setKitProductIds: {
             type: 'array',
             items: { type: ['string', 'number'] }
@@ -163,7 +166,7 @@ const productSchema = {
             }
         },
         kitData: { type: 'array' },
-        setKitData: { type: ['null', 'object'] },
+        setKitData: { type: ['null', 'array'], additionalProperties: true },
         upsellProducts: { type: ['null', 'object'] },
         recommendedProducts: { type: ['null', 'object'] },
     }

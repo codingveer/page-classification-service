@@ -18,6 +18,11 @@ const productConstants = {
     pid: "",
     productId: "",
     isNew: 0,
+    skuStatus: "",
+    team_id: 0,
+    merchPart: [],
+    recommendedProductId: [],
+    interchangeProductId: [],
 }
 
 export {

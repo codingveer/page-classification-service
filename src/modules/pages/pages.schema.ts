@@ -37,10 +37,7 @@ const productDetailsSchema = {
                 canonicalUri: { type: ['string', 'null'] },
                 structuredData: {
                     type: 'array',
-                    items: {
-                        type: 'object',
-                        // Allow any properties for structured data since it varies
-                    }
+                    items: true 
                 },
                 pageType: { type: ['string', 'null'] },
                 breadcrumbs: {

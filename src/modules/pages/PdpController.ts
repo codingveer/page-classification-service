@@ -139,7 +139,7 @@ export default class PdpController extends BaseController {
                     (result as any).productDetails.pricing = updatedPriceStk;
                     (result as any).productDetails.repairTools = productTools;
                     (result as any).productDetails.kitData = kitData;
-                    (result as any).productDetails.setKitData = setKitData;
+                    (result as any).productDetails.setKitData = setKitData?.length > 0 ? setKitData : [];
                     (result as any).productDetails.upsellProducts = upsellProducts;
                     (result as any).productDetails.recommendedProducts = recommendedProducts;
                     (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;

@@ -1,5 +1,5 @@
 import { QueryType } from "./products.type";
-import { formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails, updateProductsRealtimePricing } from "./products.helper";
+import { formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getTools, getVehicleDetails, updateProductsRealtimePricing } from "./products.helper";
 import { getFitmentModel, getProductModel } from "../../database/models";
 import { getRealTimePricing, prepareIds } from "../../utils/shared/realTimePricing";
 import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/core/helpers";
@@ -26,7 +26,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             let productDetails;
             try {
                 productDetails = await Products.find({
-                    'p_id': { $in: productIds },
+                    '_id': { $in: productIds },
                 }, { _id: 0 }).lean().exec();
             } catch (dbErr) {
                 console.error(`[${new Date().toISOString()}] DB Error (getMultipleProducts):`, dbErr);
@@ -120,7 +120,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         const fitNotes = productFitment[0]?.fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => ({
-            year,
+            year: year.toString(),
             make,
             model,
             submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
@@ -165,11 +165,14 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
         const skuTitle = getSkuTitle(productDetails, vehicle, fitNotes);
                         
-        const setKitProductIds = getSetKitProductIds(productDetails)
+        const setKitProductIds = getSetKitProductIds(productDetails);
+        const tools = getTools(productDetails?.tools)
 
         const response = {
             ...productDetails,
             productUri,
+            publishChannelId: (productDetails.publishChannelId ?? 0).toString(),
+            isKit: +productDetails.isKit,
             productImageUrl,
             pricing: updatedPriceStk,
             skuTitle,
@@ -178,9 +181,11 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             isUniversal: !!+productDetails.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: productDetails.upsell_productid,
-            componentSkuQuantity: productDetails?.kitQuantity || {},
+            componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
             ...(fitNotes?.length ? { fitNotes } : {}),
+            hasFitNote: fitNotes?.length > 0,
             topLevelCategory: productDetails?.topLevelCategory[0] || '',
+            tools,
             ...productConstants
         }
 
