@@ -6,6 +6,7 @@ import CONSTANTS from "../../utils/shared/configs/services/constant";
 import _ from "lodash"
 import stkProducts from "../../utils/helpers/stkProducts";
 import stkVariants from "../../utils/helpers/stkVariants";
+import { getProductVehicleTitle } from "../pages/pages.helper";
 
 const formatProductUri = (
     vehicle: Vehicle,
@@ -95,7 +96,7 @@ const updateProductsRealtimePricing = (products, realtimePricings = [], query) =
 
         const realtimePrice = realtimePricings[product.p_id];
         const existingPricingModel = getUpdatedPricing(product.pricing, realtimePrice);
-        
+
         const updatedPriceStk = getStaticSavingAmount(
             existingPricingModel,
             product,
@@ -139,6 +140,11 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
         attr["RebateAvailable"] = attr["RebateAvailable"].replace(/&58;/g, ":");
     }
 
+    if (attr.hasOwnProperty("ReplacesOENumber")) {
+        attr["Replaces OE Number"] = attr["ReplacesOENumber"];
+        delete attr["ReplacesOENumber"];
+    }
+
     // Add fit note in product attributes
     if (fitnote && allFnotes && Object.keys(fitnote).length > 0 && Object.keys(allFnotes).length > 0) {
         attr.fitnotes = allFnotes;
@@ -174,13 +180,19 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
             .replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
 
     const productAttrWithoutOther = Object.fromEntries(
-        Object.entries(attr).map(([key, value]) => [toStartCase(key), value])
+        Object.entries(attr).map(([key, value]) => {
+            if (key === "Replaces OE Number") {
+                return [key, value]
+            }
+            return [toStartCase(key), value]
+        })
     );
 
     // Add part and brand links
     productAttr = {
         Part: `<a href="/${seoEncode(part)}" target="_blank">${part}</a>`,
         Brand: `<a href="/${seoEncode(brand)}" target="_blank">${brand}</a>`,
+
         ...productAttr,
         ...productAttrWithoutOther,
     };
@@ -237,10 +249,14 @@ const getProductPricing = (product) => {
     };
 }
 
-const getSkuTitle = (product, vehicle) => {
+const getSkuTitle = (product, vehicle, fitNotes?: any) => {
     const skuTitle = product.title.cp;
     if (+product.isUniversal === 1 || (product.isPlBrand === false && !vehicle)) {
         return product.mfrNumber + ' ' + skuTitle
+    }
+
+    if (vehicle) {
+        return getProductVehicleTitle(vehicle) + " - " + fitNotes?.[0]?.vehicleTitle
     }
 
     return skuTitle
@@ -250,6 +266,35 @@ const getSetKitProductIds = (product) => {
     const setKitProductIds = Object.values(JSON.parse(product?.setKitProductId || "{}"))
 
     return setKitProductIds
+}
+
+const getConditionsForFitments = (vehicle: Vehicle) => {
+    const conditions: any[] = [
+        { $eq: ["$$fitment.year", +vehicle.year] },
+        { $eq: ["$$fitment.make", vehicle.make] },
+        { $eq: ["$$fitment.model", vehicle.model] }
+    ];
+
+    if (vehicle?.submodel) {
+        conditions.push({
+            $or: [
+                { $eq: ["$$fitment.submodel_name", vehicle.submodel] },
+                { $eq: ["$$fitment.submodel_name", "*"] }
+            ]
+        });
+    }
+
+    if (vehicle?.cylinders && vehicle?.liter) {
+        const engineText = `${vehicle.cylinders} Cyl ${vehicle.liter}L`;
+        conditions.push({
+            $or: [
+                { $eq: ["$$fitment.engine_text", engineText] },
+                { $eq: ["$$fitment.engine_text", "*"] }
+            ]
+        });
+    }
+
+    return conditions;
 }
 
 
@@ -263,5 +308,6 @@ export {
     getProductPricing,
     getSkuTitle,
     getSetKitProductIds,
-    updateProductsRealtimePricing
+    updateProductsRealtimePricing,
+    getConditionsForFitments
 }

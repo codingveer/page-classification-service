@@ -80,7 +80,7 @@ export default class PdpTasks extends CommonTasks {
 
     async meta() {
         let tasks;
-        const { domain, product, pageData } = this.params;
+        const { domain, product, pageData, br } = this.params;
         const meta = this.srvcs.meta.setDomain(domain);
         const skuTitle = _.get(product, 'skuTitle', '');
         let skuFormmated = skuTitle;
@@ -123,7 +123,7 @@ export default class PdpTasks extends CommonTasks {
 
             /* For Shoping Pages We will replace dash separator YMM_SKU  SEO-5086 */
             const currentTitle = `${year} ${make} ${model}`;
-            skuFormmated = _.replace(skuTitle, `${currentTitle} - `, `${currentTitle} `);
+            skuFormmated = `${currentTitle} ${skuTitle}`
         }
         const requestParams = {
             brand,
@@ -134,7 +134,8 @@ export default class PdpTasks extends CommonTasks {
             sku,
         };
 
-        const metaData: { title?, tags?} = await meta.getByPage(metaConfig[skuType], requestParams);
+        const metaData = !br ? await meta.getByPage(metaConfig[skuType], requestParams, '')
+            : meta.getByPageStatic(metaConfig[skuType], requestParams);
         let { title } = metaData;
         let metaDesc = '';
 
@@ -184,17 +185,17 @@ export default class PdpTasks extends CommonTasks {
 
         if (br) {
             return breadcrumbSrvc.getByPageStatic(breadcrumbsConfig.PDP, {
-                first_level_category: product.topLevelCategory[0],
+                first_level_category: product.topLevelCategory,
                 second_level_category: product.category,
                 part: product.part,
             });
         }
 
-        return breadcrumbSrvc.getByPage(breadcrumbsConfig.PDP, {
-            first_level_category: product.topLevelCategory,
-            second_level_category: product.category,
-            part: product.part,
-        });
+        // return breadcrumbSrvc.getByPage(breadcrumbsConfig.PDP, {
+        //     first_level_category: product.topLevelCategory,
+        //     second_level_category: product.category,
+        //     part: product.part,
+        // });
     }
 
     ratings() {

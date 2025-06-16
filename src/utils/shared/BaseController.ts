@@ -1,10 +1,7 @@
 import overrides from './overrides';
-import StrapiWidget from './StrapiWidget';
 
 export default class BaseController {
-    strapi: StrapiWidget;
     constructor() {
-        this.strapi = new StrapiWidget();
     }
 
     async getFields(request, pageType?) {
@@ -14,12 +11,9 @@ export default class BaseController {
         let fieldList = [];
 
         if (section === 'above') {
-            return await this._aboveFields(fields);
+            return this._aboveFields(fields);
         }
 
-        if (fields == undefined) {
-            return await this._allFields(request, pageType);
-        }
 
         if (typeof (fields) === 'string' && fields) {
             fieldList = fieldList.concat(fields.split(',').map(e => e.trim()));
@@ -46,41 +40,6 @@ export default class BaseController {
 
         return fieldList
     }
-
-    /**
-   * Used for getting all fields from apiDetails.mapping.
-   * Returns fields and widgets
-   *
-   *
-   * @param {String} domain
-   * @param {String} pageType
-   *
-   * @returns {Object}
-   */
-    async _allFields(request, pageType) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let widgets: any = await this._strapiWidgets(request, pageType);
-        let fields = ['widgets'];
-
-        widgets = widgets.map((widget) => {
-            fields = fields.concat(this._fieldList(widget, 'mapping'));
-
-            delete (widget['aboveFold']);
-            delete (widget['apiDetails.fields']);
-
-            return widget;
-        });
-
-        return [...new Set(fields), widgets];
-    }
-
-    _strapiWidgets(request, pageType) {
-        const domain = this.getDomain(request);
-        const strapi = this.strapi.setDomain(domain);
-
-        return strapi.getByPage(pageType);
-    }
-
 
     /**
    * Extract the domain from the request object.

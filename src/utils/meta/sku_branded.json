@@ -1,0 +1,10 @@
+{
+  "title": "{{brand}}® {sku_title}",
+  "charset": "utf-8",
+  "name": [
+    {
+      "name": "description",
+      "content": "Best price for {{brand}}® {manufacturer_num} {{part}}. Lifetime Replacement Guarantee and Free 60-Day Returns. Buy now!"
+    }
+  ]
+}

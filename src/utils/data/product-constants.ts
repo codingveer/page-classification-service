@@ -1,0 +1,25 @@
+const productConstants = {
+    bestSeller: true,
+    averageRating: "0.00",
+    reviewCount: "0",
+    isClearance: 0,
+    isMadeToOrder: false,
+    isVendor: false,
+    questionCount: "0",
+    answerCount: "0",
+    seRequired: true,
+    productOptionsEnabled: false,
+    isPla: false,
+    repairTools: null,
+    reviews: [],
+    questions: [],
+    preload: [],
+    uid: "",
+    pid: "",
+    productId: "",
+    isNew: 0,
+}
+
+export {
+    productConstants
+}

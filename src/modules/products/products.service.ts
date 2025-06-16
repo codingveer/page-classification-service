@@ -1,10 +1,11 @@
 import { QueryType } from "./products.type";
-import { formatProductUri, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails, updateProductsRealtimePricing } from "./products.helper";
+import { formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getVehicleDetails, updateProductsRealtimePricing } from "./products.helper";
 import { getFitmentModel, getProductModel } from "../../database/models";
 import { getRealTimePricing, prepareIds } from "../../utils/shared/realTimePricing";
 import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/core/helpers";
 import stkProducts from "../../utils/helpers/stkProducts";
 import stkVariants from "../../utils/helpers/stkVariants";
+import { productConstants } from "../../utils/data/product-constants";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
     const startTime = Date.now();
@@ -93,13 +94,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                                     input: "$fitments",
                                     as: "fitment",
                                     cond: {
-                                        $and: [
-                                            { $eq: ["$$fitment.year", +vehicle.year] },
-                                            { $eq: ["$$fitment.make", vehicle.make] },
-                                            { $eq: ["$$fitment.model", vehicle.model] },
-                                            (vehicle?.submodel && { $eq: ["$$fitment.submodel_name", vehicle.submodel] }),
-                                            (vehicle?.cylinders && { $eq: ["$$fitment.engine_text", `${vehicle.cylinders} Cyl ${vehicle.liter}L`] }),
-                                        ]
+                                        $and: getConditionsForFitments(vehicle)
                                     }
                                 }
                             }
@@ -110,7 +105,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
         let productDetails, productFitment;
         try {
-            [productDetails, productFitment = [{fitments:[]}]] = await Promise.all(promises);
+            [productDetails, productFitment = [{ fitments: [] }]] = await Promise.all(promises);
         } catch (dbErr) {
             console.error(`[${new Date().toISOString()}] DB Error (findOne/aggregate):`, dbErr);
             if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
@@ -128,8 +123,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             year,
             make,
             model,
-            submodel: submodel_name,
-            engine: engine_text,
+            submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
+            engine: engine_text !== "*" ? engine_text :  vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines", 
             fnotes: productFitment[0].fnote[fnotes],
             location,
             vehicleTitle: productFitment[0].titles[vehicle_title]
@@ -168,7 +163,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             stkVariants,
         );
 
-        const skuTitle = getSkuTitle(productDetails, vehicle);
+        const skuTitle = getSkuTitle(productDetails, vehicle, fitNotes);
+                        
         const setKitProductIds = getSetKitProductIds(productDetails)
 
         const response = {
@@ -179,11 +175,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             skuTitle,
             id: productDetails.p_id,
             setKitProductIds,
-            isUniversal: +productDetails.universal,
+            isUniversal: !!+productDetails.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: productDetails.upsell_productid,
             componentSkuQuantity: productDetails?.kitQuantity || {},
             ...(fitNotes?.length ? { fitNotes } : {}),
+            topLevelCategory: productDetails?.topLevelCategory[0] || '',
+            ...productConstants
         }
 
         const responseTime = Date.now() - startTime;

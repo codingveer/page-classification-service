@@ -1,0 +1,11 @@
+{
+  "title": "{{brand}} {{part}} {{sku}} | CarParts.com",
+  "charset": "utf-8",
+  "name": [
+    {
+      "name": "description",
+      "content": "Lowest price guarantee on {{brand}} {{part}} {{sku}}. At CarParts.com you always get the right part at the right price. Buy now!"
+    }
+  ]
+  
+}

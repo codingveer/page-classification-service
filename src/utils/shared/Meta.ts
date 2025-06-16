@@ -3,6 +3,8 @@ import { plural } from 'pluralize';
 import TIMEOUTS from './timeouts';
 import urls  from './urls';
 import MetaTransformer, { MetaItem, MetaTransformerInterface } from './MetaTransformer';
+import path from 'node:path';
+import fs from 'node:fs';
 
 export interface MetaInterface extends ApiService {
     getByPage(page: string, params: object, content?: {title: string}): Promise<object>
@@ -13,7 +15,7 @@ export default class Meta extends ApiService implements MetaInterface {
     constructor() {
         super();
 
-        this.transformers = new MetaTransformer();
+        this.transformer = new MetaTransformer();
     }
 
     getByPage(page: string, params?: object, content?: {title: string}): Promise<object> {
@@ -146,6 +148,58 @@ export default class Meta extends ApiService implements MetaInterface {
         formattedTitle = formattedTitle.replace('Car Car', 'Car');
 
         return formattedTitle;
+    }
+
+    getByPageStatic(page, params, formatted = true) {
+        const filePath = path.join(__dirname, '../../../src/utils/meta', `${page}.json`);
+        const rawData = fs.readFileSync(filePath, 'utf-8');
+        const template = JSON.parse(rawData);
+        const {
+            brand, part, sku, make, model, year,
+        } = params;
+        const title = template.title
+            .replace('{{brand}}', brand)
+            .replace('{{part}}', part)
+            .replace('{{sku}}', sku)
+            .replace('{{make}}', make)
+            .replace('{{model}}', model)
+            .replace('{{year}}', year);
+        const description = template.name[0].content
+            .replace('{{brand}}', brand)
+            .replace('{{part}}', part)
+            .replace('{{sku}}', sku)
+            .replace('{{make}}', make)
+            .replace('{{model}}', model)
+            .replace('{{year}}', year);
+
+        const result = {
+            data: {
+                tags: {
+                    title,
+                    meta: [
+                        [
+                            {
+                                key: 'charset',
+                                value: 'utf-8',
+                            },
+                        ],
+                        [
+                            {
+                                key: 'name',
+                                value: 'description',
+                            },
+                            {
+                                key: 'content',
+                                value: description,
+                            },
+                        ],
+                    ],
+                },
+            },
+        };
+
+
+        return formatted ? this.transformer.collection(result.data) : result;
     }
 }
 
