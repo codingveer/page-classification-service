@@ -1,5 +1,6 @@
 const productSchema = {
     type: 'object',
+    additionalProperties: false,
     properties: {
         id: { type: ['string', 'number'] }, // Allow multiple types
         uid: { type: ['string', 'null'] },
@@ -61,7 +62,7 @@ const productSchema = {
         isVehicleFit: { type: ['boolean', 'null'] },
         questionCount: { type: ['string', 'number', 'null'] },
         answerCount: { type: ['string', 'number', 'null'] },
-        isKit: { type: ['integer', 'number', 'boolean', 'null'] },
+        isKit: { type: ['integer', 'string','number', 'boolean', 'null'] },
         kitType: { type: ['string', 'null'] },
         upsellProductIds: {
             type: 'array',
@@ -181,5 +182,6 @@ const productsSchema = {
 }
 
 export {
-    productsSchema
+    productsSchema,
+    productSchema
 }

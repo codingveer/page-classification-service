@@ -1,13 +1,15 @@
-import { productsSchema } from "../products/products.schema";
+import { productSchema } from "../products/products.schema";
 
 const productDetailsSchema = {
     $id: 'productDetailsResponse',
     type: 'object',
+    additionalProperties: false,
     properties: {
         data: {
             type: 'object',
+            additionalProperties: false,
             properties: {
-                productDetails: productsSchema,
+                productDetails: productSchema,
                 meta: {
                     type: 'object',
                     properties: {
