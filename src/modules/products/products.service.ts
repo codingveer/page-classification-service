@@ -220,7 +220,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             upsellProductIds: productDetails.upsell_productid,
             componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
             ...(fitNotes?.length ? { fitNotes } : {}),
-            hasFitNote: fitNotes?.length > 0,
+            hasFitNote: fitNotes?.length > 0 ? true : false,
             topLevelCategory: productDetails?.topLevelCategory[0] || '',
             tools,
             ...productConstants
