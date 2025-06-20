@@ -57,8 +57,8 @@ const getImageUrl = (sku: string) => {
     return url
 }
 
-const getFormattedProducts = (products: any, vehicle: Vehicle) => {
-    const formattedProducts = products.map(product => {
+const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
+    const formattedProducts = products.map((product, index) => {
         const brand = product.brand;
         const part = product.part;
         const sku = product.sku;
@@ -75,7 +75,7 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
         const skuTitle = getSkuTitle(product, vehicle)
 
         return {
-            ...product._doc,
+            ...product,
             productUri,
             productImageUrl,
             id: product.p_id,
@@ -255,7 +255,7 @@ const getSkuTitle = (product, vehicle, fitNotes?: any) => {
         return product.mfrNumber + ' ' + skuTitle
     }
 
-    if (vehicle) {
+    if (vehicle && fitNotes?.length) {
         return getProductVehicleTitle(vehicle) + " - " + fitNotes?.[0]?.vehicleTitle
     }
 

@@ -119,7 +119,7 @@ const productSchema = {
                 documents: { type: 'array', additionalProperties: true }
             }
         },
-        kitData: { type: 'array' },
+        kitData: { type: ['null', 'array'], additionalProperties: true },
         setKitData: { type: ['null', 'array'], additionalProperties: true },
         upsellProducts: { type: ['null', 'object'] },
         recommendedProducts: { type: ['null', 'object'] },

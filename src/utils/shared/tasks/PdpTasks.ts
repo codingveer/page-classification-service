@@ -64,6 +64,7 @@ export default class PdpTasks extends CommonTasks {
             questions: 'questions',
             reviews: 'reviews',
             articles: 'articles',
+            ...(fields.includes('vehicleFitments') ? { vehicleFitments: 'vehicleFitments' } : {}),
             structuredData: [
                 'breadcrumbs',
                 'productDetails',
@@ -133,12 +134,9 @@ export default class PdpTasks extends CommonTasks {
 
         const metaData = !br ? await meta.getByPage(metaConfig[skuType], requestParams, '')
             : meta.getByPageStatic(metaConfig[skuType], requestParams);
-        let { title } = metaData;
+        const { title } = metaData;
         let metaDesc = '';
 
-
-        title = _.replace(title, '{sku_title}', skuFormmated);
-        title = _.replace(title, '{manufacturer_num}', _.get(product, 'mfrNumber', ''));
         metaData.title = title;
 
         _.some(product.productAttributes, (attr) => {

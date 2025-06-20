@@ -15,6 +15,7 @@ import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Logger from '../../utils/shared/core/Logger';
 import PdpTasks from '../../utils/shared/tasks/PdpTasks';
 import productsHandler from '../products/products.service';
+import { getSkuTitle } from '../products/products.helper';
 
 export default class PdpController extends BaseController {
     structuredData: StructuredData;
@@ -106,18 +107,6 @@ export default class PdpController extends BaseController {
                     result.meta.tags.push(metaSrvc.noIndexNoFollow());
                 }
 
-                if (result.meta && result.meta.title) {
-                    result.meta.title = result.meta.title.replace(
-                        /{sku_title}/g,
-                        productDetails?.skuTitle || ''
-                    );
-
-                    result.meta.title = result.meta.title.replace(
-                        /{manufacturer_num}/g,
-                        productDetails?.mfrNumber || ''
-                    );
-                }
-
                 if (this.inFields(fields, 'productDetails')) {
                     const kitData = this._get(result, 'kitData');
                     const setKitData = this._get(result, 'setKitData');
@@ -135,15 +124,28 @@ export default class PdpController extends BaseController {
                         stkVariants,
                     );
 
+                    const {year, make, model, submodel, engine, cylinders, liter} = result?.selectedAttributes || {};
+
+                    const selectedVehicle = {
+                        ...(year ? { year: year } : {}),
+                        ...(make ? { make: make } : {}),
+                        ...(model ? { model: model } : {}),
+                        ...(submodel ? { submodel: submodel } : {}),
+                        ...(engine ? { engine: engine } : {}),
+                        ...(cylinders ? { cylinders: cylinders } : {}),
+                        ...(liter ? { liter: liter } : {}),
+                    };
+
 
                     (result as any).productDetails.pricing = updatedPriceStk;
                     (result as any).productDetails.repairTools = productTools;
-                    (result as any).productDetails.kitData = kitData;
-                    (result as any).productDetails.setKitData = setKitData?.length > 0 ? setKitData : [];
+                    (result as any).productDetails.kitData = kitData?.length > 0 ? kitData : null;
+                    (result as any).productDetails.setKitData = setKitData?.length > 0 ? setKitData : null;
                     (result as any).productDetails.upsellProducts = upsellProducts;
+                    (result as any).productDetails.upsellSetKitProductIds = result?.productDetails?.upsellSetKitProductIds ?? [];
                     (result as any).productDetails.recommendedProducts = recommendedProducts;
                     (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;
-                    (result as any).productDetails.selectedVehicle = result?.selectedAttributes;
+                    (result as any).productDetails.selectedVehicle = selectedVehicle;
 
 
                     if (result?.productDetails?.fitNotes?.length) {
@@ -154,12 +156,33 @@ export default class PdpController extends BaseController {
                             }
                         });
 
+                        const { selectedVehicle, fitNotes } = result.productDetails;
+                        (result as any).productDetails.skuTitle = getSkuTitle(result.productDetails, selectedVehicle, fitNotes)
+
                         if (result?.productDetails?.fitNotes[0].fnotes) {
                             (result as any).productDetails.productAttributes.push({
                                 label: 'Fitnotes',
                                 value: result?.productDetails?.fitNotes[0].fnotes
                             })
                         }
+                    }
+
+                    if (result.meta && result.meta.title) {
+                        result.meta.title = result.meta.title.replace(
+                            /{sku_title}/g,
+                            result.productDetails.skuTitle || ''
+                        );
+                     
+                        result.meta.title = result.meta.title.replace(
+                            /{manufacturer_num}/g,
+                            result.productDetails?.mfrNumber || ''
+                        );
+
+                        result.structuredData.forEach(item => {
+                            if (item['@type'] === 'Product') {
+                                item.name = result.productDetails.skuTitle
+                            }
+                        });
                     }
 
                     if (result['kitData'] != undefined)
