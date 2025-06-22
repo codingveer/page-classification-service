@@ -58,7 +58,30 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     productDetails = productDetails.filter((product, idx) => {
                         const fitment = fitmentResults[idx]?.[0]?.fitments;
                         return Array.isArray(fitment) && fitment.length > 0;
-                    });
+                    })
+
+                    productDetails = productDetails.map((product, idx) => {
+                        const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
+
+                        const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => ({
+                            year: year.toString(),
+                            make,
+                            model,
+                            submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
+                            engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
+                            fnotes: fitNotes[0].fnote[fnotes],
+                            location,
+                            vehicleTitle: fitNotes[0].titles[vehicle_title]
+
+                        }))
+
+                        return {
+                            ...product,
+                            fitNotes: notes,
+                        }
+                    })
+
+
 
                     productIds = productDetails.map(product => product.p_id.toString());
                 }
@@ -87,7 +110,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             }
 
             if (productDetails?.length) {
-                let formattedProducts = getFormattedProducts(productDetails);
+                let formattedProducts = getFormattedProducts(productDetails, vehicle);
 
                 if (realtimePricings.length) {
                     formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query)

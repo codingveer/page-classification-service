@@ -38,14 +38,10 @@ const productSchema = {
         productUri: { type: ['string', 'null'] },
         productImageUrl: { type: ['string', 'null'] },
         productAttributes: {
-            type: 'array',
-            items: {
-                type: 'object',
-                properties: {
-                    label: { type: ['string', 'null'] },
-                    value: { type: ['string', 'null'] }
-                }
-            }
+            oneOf: [
+                { type: 'object', additionalProperties: true },
+                { type: 'array', items: {} }
+            ]
         },
         skuStatus: { type: ['string', 'null'] },
         bestSeller: { type: ['boolean', 'null'] },
@@ -62,7 +58,7 @@ const productSchema = {
         isVehicleFit: { type: ['boolean', 'null'] },
         questionCount: { type: ['string', 'number', 'null'] },
         answerCount: { type: ['string', 'number', 'null'] },
-        isKit: { type: ['integer', 'string','number', 'boolean', 'null'] },
+        isKit: { type: ['integer', 'string', 'number', 'boolean', 'null'] },
         kitType: { type: ['string', 'null'] },
         upsellProductIds: {
             type: 'array',
@@ -112,29 +108,37 @@ const productSchema = {
         cloudinaryAssets: {
             type: 'object',
             properties: {
-                images: { type: 'array', additionalProperties: true },
-                spinImages: { type: 'array', additionalProperties: true },
-                externalVideos: { type: 'array', additionalProperties: true },
-                internalVideos: { type: 'array', additionalProperties: true },
-                documents: { type: 'array', additionalProperties: true }
-            }
+                images: { type: 'array', items: {} },
+                spinImages: { type: 'array', items: {} },
+                externalVideos: { type: 'array', items: {} },
+                internalVideos: { type: 'array', items: {} },
+                documents: { type: 'array', items: {} }
+            },
+            additionalProperties: true
         },
-        kitData: { type: ['null', 'array'], additionalProperties: true },
-        setKitData: { type: ['null', 'array'], additionalProperties: true },
+        kitData: { type: ['null', 'array'], items: {} },
+        setKitData: { type: ['null', 'array'], items: {} },
         upsellProducts: { type: ['null', 'object'] },
         recommendedProducts: { type: ['null', 'object'] },
     }
 };
 
 const productsSchema = {
-    querystring: {
-        type: 'object',
-        properties: {
-            q: { type: 'string' },
-        }
-    },
     response: {
-        200: productSchema
+        200: {
+            type: 'object',
+            properties: {
+                data: {
+                    type: 'object',
+                    properties: {
+                        products: {
+                            type: 'array',
+                            items: productSchema
+                        }
+                    },
+                }
+            },
+        }
     }
 }
 

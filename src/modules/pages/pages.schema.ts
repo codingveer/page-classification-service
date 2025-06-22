@@ -79,7 +79,8 @@ const productDetailsSchema = {
                             }
                         },
                         totalVehicleFitments: { type: ['integer', 'number', 'null'] }
-                    }
+                    },
+                    additionalProperties: true
                 },
                 relatedLinks: { type: ['null', 'object'] }
             }

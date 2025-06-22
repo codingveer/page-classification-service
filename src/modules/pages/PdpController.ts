@@ -4,7 +4,6 @@ import {
     getUpdatedPricing,
     getProductsForStkPricing,
     getStaticSavingAmount,
-    isFalsy,
 } from '../../utils/shared/core/helpers';
 import ProductDetailsError from '../../utils/shared/errors/classes/api/ProductDetailsError';
 import Products from '../../utils/shared/Products';
@@ -97,10 +96,6 @@ export default class PdpController extends BaseController {
             productToolsPromise,
         ])
             .then(([realtimePrice, productTools]) => {
-                if (this.inFields(fields, 'structuredData')) {
-                    result['structuredData'] = this._structuredData(result, domain);
-                }
-
                 if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
                     const metaSrvc = tasks.locals['meta'];
                     result['canonicalUri'] = '';
@@ -127,7 +122,7 @@ export default class PdpController extends BaseController {
                     const {year, make, model, submodel, engine, cylinders, liter} = result?.selectedAttributes || {};
 
                     const selectedVehicle = {
-                        ...(year ? { year: year } : {}),
+                        ...(year && year.indexOf("-") === -1 ? { year: year } : {}),
                         ...(make ? { make: make } : {}),
                         ...(model ? { model: model } : {}),
                         ...(submodel ? { submodel: submodel } : {}),
@@ -151,6 +146,7 @@ export default class PdpController extends BaseController {
                     (result as any).productDetails.isVehicleFit = false;
                     (result as any).productDetails.kitType = result?.productDetails?.kitType ?? 'null';
                     (result as any).productDetails.hasFitNote = (result as any).productDetails.fitNotes?.length > 0 || null;
+
 
 
                     if (result?.productDetails?.fitNotes?.length) {
@@ -183,11 +179,6 @@ export default class PdpController extends BaseController {
                             result.productDetails?.mfrNumber || ''
                         );
 
-                        result.structuredData.forEach(item => {
-                            if (item['@type'] === 'Product') {
-                                item.name = result.productDetails.skuTitle
-                            }
-                        });
                     }
 
                     if (result['kitData'] != undefined)
@@ -196,6 +187,15 @@ export default class PdpController extends BaseController {
                     delete (result['upsellProducts']);
                     delete (result['recommendedProducts']);
                     delete (result?.vehicleFitments?.fitNotes);
+                }
+
+                if (this.inFields(fields, 'structuredData')) {
+                    result['structuredData'] = this._structuredData(result, domain);
+                    result.structuredData.forEach(item => {
+                        if (item['@type'] === 'Product') {
+                            item.name = result?.meta?.title ?? result.productDetails?.skuTitle;
+                        }
+                    });
                 }
 
                 if (this.inFields(fields, 'header', 'headings')) {
