@@ -52,7 +52,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                     result[yearLessString].years.push(year);
 
                     // Add the fitnote if it's not empty
-                    if (fitNote) {
+                    if (fitments.fnote[fitNote]) {
                         result[yearLessString].ids[year] = fitments.fnote[fitNote];
                     }
 
@@ -141,9 +141,9 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                     year: yearRange,
                     make: decode(make),
                     model: decode(model),
-                    submodel: decode(submodel),
-                    engine: engine,
-                    fitnote: Object.values(ids)[0] || "",
+                    submodel: submodel === "*" ? "All Submodels" : decode(submodel),
+                    engine: engine === "*" ? "All Engines" : decode(engine),
+                    fitnote: ids[yearRange?.split("-")?.[0]] || "",
                 });
             });
             return prev
