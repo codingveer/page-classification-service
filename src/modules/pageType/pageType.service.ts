@@ -67,16 +67,43 @@ const pageTypeHandler = async (
         const paramTypes = [];
 
         for (const [i, param] of urlParams.entries()) {
-            const matchingParamTypes = paramsTypeData.filter((item) => item.key === param);
+            let matchingParamTypes = paramsTypeData.filter((item) => item.key === param);
             if (matchingParamTypes && matchingParamTypes.length > 0) {
+
+                // Sort if multiple and contains make/model/submodel
+                if (matchingParamTypes.length > 1) {
+                    const priority = ["make", "model", "submodel"];
+                    matchingParamTypes = matchingParamTypes.sort((a, b) => {
+                        const aIdx = priority.indexOf(a.type);
+                        const bIdx = priority.indexOf(b.type);
+                        if (aIdx === -1 && bIdx === -1) return 0; // neither is prioritized
+                        if (aIdx === -1) return 1; // b is prioritized
+                        if (bIdx === -1) return -1; // a is prioritized
+                        return aIdx - bIdx; // both are prioritized, sort by priority
+                    });
+                }
+
+                let type
                 // for model paramType, verify if the make is present and make_id is same from the make paramTypeData
                 if (matchingParamTypes[0].type === "model") {
                     const make = paramsTypeData.find((item) => item.type === "make");
                     const matchingModel = paramsTypeData.find((item) => item.type === "model" && item.key === param && item.make_id === make?.id);
                     if (make && matchingModel) {
                         paramTypes.push(matchingModel.type);
+                        type = matchingModel.type
                     } else return construct404Response('make id not present in model document');
-                } else paramTypes.push(matchingParamTypes[0].type);
+                } else {
+                    paramTypes.push(matchingParamTypes[0].type);
+                    type = matchingParamTypes[0].type
+                }
+
+                // once paramTypes updated, remove all the other values from paramsTypeData with same type
+                paramsTypeData.forEach((item, index) => {
+                    if (item.type === type && item.key !== param) {
+                        paramsTypeData.splice(index, 1);
+                    }
+                });
+
             } else {
                 if((param || '').toLowerCase() === 'univ') paramTypes.push("univ");
                 else if (urlParamsLength > 2 && i === urlParamsLength - 1) {
