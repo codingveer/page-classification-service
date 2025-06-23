@@ -338,6 +338,7 @@ sku,
             bot: this._get(request, 'query.bot'),
             br: this._get(request, 'query.br') === '1',
             cloudinaryAssets: this._get(request, 'query.cld'),
+            section: this._get(request, 'query.section', null),
         };
     }
 

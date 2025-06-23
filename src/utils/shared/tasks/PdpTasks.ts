@@ -20,6 +20,7 @@ import breadcrumbsConfig from '../configs/services/breadcrumbs';
 import decode from '../decode';
 import { formatProductAttributes } from '../../../modules/products/products.helper';
 import { _get } from '../../../modules/pages/pages.controllers';
+import productsHandler from '../../../modules/products/products.service';
 export default class PdpTasks extends CommonTasks {
 
     srvcs = this.initSrvcs({
@@ -95,7 +96,7 @@ export default class PdpTasks extends CommonTasks {
         let skuType = product.isPlBrand ? 'SKU_PRIVATE' : 'SKU_BRANDED';
         let OENumber = '';
 
-        this.locals.meta =  meta;
+        this.locals.meta = meta;
         product.productAttributes = formatProductAttributes({
             attr: JSON.parse(product?.attr || "{}"),
             Location: product.Location,
@@ -398,8 +399,8 @@ export default class PdpTasks extends CommonTasks {
             });
     }
 
-    kitData() {
-        const { product } = this.params;
+    async kitData() {
+        const { product, section } = this.params;
         let elsKitData = null;
         const kitType = product?.kitType === "null" ? null : product?.kitType;
 
@@ -431,16 +432,20 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (hasSetKitProductIds) {
-            elsKitData = new Promise((resolve) => {
-                const kitData = [];
+            elsKitData = new Promise(async (resolve) => {
+                let kitData = [];
 
                 productIds.forEach((id) => {
                     kitData.push({ id })
                 })
-                // const kitData = await productsHandler({
-                //     op: "getMultipleProducts",
-                //     productIds: JSON.stringify(productIds)
-                // })
+
+                if (!section) {
+                    kitData = await productsHandler({
+                        op: "getMultipleProducts",
+                        productIds: JSON.stringify(productIds)
+                    })
+                }
+
 
                 resolve(kitData);
             })
@@ -479,7 +484,7 @@ export default class PdpTasks extends CommonTasks {
     }
 
     setKitData() {
-        const { product } = this.params;
+        const { product, section } = this.params;
         let setKitData = null;
 
         const hasUpsellSetKitProductIds = Boolean(
@@ -489,12 +494,19 @@ export default class PdpTasks extends CommonTasks {
         );
 
         if (hasUpsellSetKitProductIds) {
-            setKitData = new Promise((resolve) => {
-                const setKitData = [];
+            setKitData = new Promise(async (resolve) => {
+                let setKitData = [];
 
                 product.upsellSetKitProductIds.forEach((id) => {
                     setKitData.push({ id })
                 })
+
+                if (!section) {
+                    setKitData = await productsHandler({
+                        op: "getMultipleProducts",
+                        productIds: JSON.stringify(product.upsellSetKitProductIds)
+                    })
+                }
 
                 resolve(setKitData);
             })

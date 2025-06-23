@@ -94,6 +94,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             }
         }
 
+        deleteExtraAttributes(product)
 
         return {
             ...product,
@@ -338,6 +339,30 @@ const getTools = (toolsInfo) => {
     })
 
     return tools
+}
+
+const deleteExtraAttributes = (product) => {
+    delete product?.attr;
+    delete product?.p_id;
+    delete product?.brandId;
+    delete product?.brandpart;
+    delete product?.dropshipStock;
+    delete product?.handling;
+    delete product?.has_position_on_title;
+    delete product?.interchange_product_id;
+    delete product?.isPrimary;
+    delete product?.merchFilter_part;
+    delete product?.Location;
+    delete product?.pc_body;
+    delete product?.rank;
+    delete product?.recommended_product_id;
+    delete product?.setKitProductId;
+    delete product?.title;
+    delete product?.totalRev;
+    delete product?.price;
+    delete product?.shipping;
+    delete product?.warranty_price;
+    delete product?.listprice;
 }
 
 

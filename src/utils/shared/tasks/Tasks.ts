@@ -7,7 +7,7 @@ import Logger from '../core/Logger';
 
 export default class Tasks {
     fields: string[];
-    params: { domain?, pageType?, widgets?, product?, pageData?, vehicle?, bot?, abCrossSell?, abSkuMapping?, canonicalUri?, uri?, br?, cloudinaryAssets?};
+    params: { domain?, pageType?, widgets?, product?, pageData?, vehicle?, bot?, abCrossSell?, abSkuMapping?, canonicalUri?, uri?, br?, cloudinaryAssets?, section?};
     locals?;
     map: {
         widgets?, featureConfig?, meta?, pageType?, canonicalUri?, breadcrumbs?, header?, headings?, selectedAttributes?,
