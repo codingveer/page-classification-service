@@ -1,6 +1,6 @@
 const productConstants = {
     bestSeller: true,
-    averageRating: "0.00",
+    averageRating: "0.0",
     reviewCount: "0",
     isClearance: 0,
     isMadeToOrder: false,

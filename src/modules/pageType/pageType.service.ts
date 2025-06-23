@@ -7,7 +7,7 @@ import { decodeForPageType } from "../../utils/shared/decode";
 type ProductLeanDoc = { p_id?: string; sku?: string; _id?: unknown } | null;
 
 const pageTypeHandler = async (
-    query:  QueryType 
+    query: QueryType
 ) => {
     try {
         const ProductsModel = getProductModel()
@@ -23,18 +23,31 @@ const pageTypeHandler = async (
 
         if (
             requestUrl.includes("_") &&
-      (requestUrl.indexOf("/details") !== 0 || !requestUrl.includes(".html")) &&
-      ["/Classics", "/RoadTests"].includes(requestUrl)
+            (requestUrl.indexOf("/details") !== 0 || !requestUrl.includes(".html")) &&
+            ["/Classics", "/RoadTests"].includes(requestUrl)
         ) {
             throw new Error("bad request_url");
         }
 
         const urlParams = requestUrl.split("/").filter(Boolean).map(param => decodeForPageType(param || ""));
 
+        // Detect year range (e.g., "2007-2009")
+        let originalYearRange = null;
+        let yearIndex = -1;
+        for (let i = 0; i < urlParams.length; i++) {
+            if (/^\d{4}-\d{4}$/.test(urlParams[i])) {
+                originalYearRange = urlParams[i];
+                yearIndex = i;
+                // Replace with the lowest year for DB query
+                urlParams[i] = urlParams[i].split('-')[0];
+                break;
+            }
+        }
+
         if (urlParams[0] === "details" && urlParams.length <= 4)
             throw new Error("PDP request_url with vehicle is not valid");
 
-        if(urlParams[0] === "details") urlParams.shift();
+        if (urlParams[0] === "details") urlParams.shift();
 
         const urlParamsLength = urlParams.length;
 
@@ -43,8 +56,16 @@ const pageTypeHandler = async (
         const paramsTypeQuery = { key: { $in: urlParams } };
         const paramsTypeData: Array<Record<string, any>> = await PageTypeModel.find(paramsTypeQuery).lean();
 
-        const paramTypes = []
-        
+        // Restore year range in paramsTypeData if it was present
+        if (originalYearRange) {
+            const yearAttr = paramsTypeData.find(item => item.type === "year");
+            if (yearAttr) {
+                yearAttr.value = originalYearRange;
+            }
+        }
+
+        const paramTypes = [];
+
         for (const [i, param] of urlParams.entries()) {
             const matchingParamTypes = paramsTypeData.filter((item) => item.key === param);
             if (matchingParamTypes && matchingParamTypes.length > 0) {
@@ -52,7 +73,7 @@ const pageTypeHandler = async (
                 if (matchingParamTypes[0].type === "model") {
                     const make = paramsTypeData.find((item) => item.type === "make");
                     const matchingModel = paramsTypeData.find((item) => item.type === "model" && item.key === param && item.make_id === make?.id);
-                    if(make && matchingModel) {
+                    if (make && matchingModel) {
                         paramTypes.push(matchingModel.type);
                     } else return construct404Response('make id not present in model document');
                 } else paramTypes.push(matchingParamTypes[0].type);
@@ -73,7 +94,7 @@ const pageTypeHandler = async (
                         const part = await paramsTypeData.find((item) => item.type === "part");
                         const brand = await paramsTypeData.find((item) => item.type === "brand");
 
-                        if(part && brand) {
+                        if (part && brand) {
                             return constructPDPRedirectResponse(request_url, part);
                         }
                         else return construct404Response("Part or brand not found for PDP redirect");
@@ -128,8 +149,8 @@ const constructPDPRedirectResponse = (request_url: string, part): object => {
 const constructResponse = (paramsTypeData, request_url: string, page_type: string): object => {
     // Mapping input items by their type
     const mappedItems = paramsTypeData.reduce((acc, item) => {
-        if(item.type) acc[item.type] = item;
-        else if(item.sku) acc["sku"] = item;
+        if (item.type) acc[item.type] = item;
+        else if (item.sku) acc["sku"] = item;
         return acc;
     }, {});
 

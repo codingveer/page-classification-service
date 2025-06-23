@@ -9,33 +9,8 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     const isClientCallWithVehicle = !isServerCall && Object.keys(vehicle).length;
 
     const VehicleFitments = getFitmentModel();
-    const fitmentResponse = await VehicleFitments.aggregate([
-        {
-            $match: { sku }
-        },
-        {
-            $project: {
-                _id: 0,
-                sku: 1,
-                fnote: 1,
-                titles: 1,
-                fitments: {
-                    $filter: {
-                        input: "$fitments",
-                        as: "fitment",
-                        cond: {
-                            $and: [
-                                { $ne: ["$$fitment.submodel_name", "*"] },
-                                { $ne: ["$$fitment.engine_text", "*"] }
-                            ]
-                        }
-                    }
-                }
-            }
-        }
-    ]);
+    const fitments: any = await VehicleFitments.findOne({sku}).lean();
 
-    const fitments = fitmentResponse[0];
     const allVehicleFitments = fitments.fitments
 
     const arr = allVehicleFitments.reduce(
@@ -77,7 +52,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                     result[yearLessString].years.push(year);
 
                     // Add the fitnote if it's not empty
-                    if (fitNote) {
+                    if (fitments.fnote[fitNote]) {
                         result[yearLessString].ids[year] = fitments.fnote[fitNote];
                     }
 
@@ -117,13 +92,13 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                 make: selectedMake,
                 model: selectedModel,
                 submodel:
-                    submodel === "All Submodels"
+                    submodel === "*"
                         ? "All Submodels"
                         : selectedSubModel
                             ? selectedSubModel
                             : submodel,
                 engine:
-                    engine === "All Engines"
+                    engine === "*"
                         ? "All Engines"
                         : selectedEngine
                             ? selectedEngine
@@ -166,9 +141,9 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                     year: yearRange,
                     make: decode(make),
                     model: decode(model),
-                    submodel: decode(submodel),
-                    engine: engine,
-                    fitnote: Object.values(ids)[0] || "",
+                    submodel: submodel === "*" ? "All Submodels" : decode(submodel),
+                    engine: engine === "*" ? "All Engines" : decode(engine),
+                    fitnote: ids[yearRange?.split("-")?.[0]] || "",
                 });
             });
             return prev

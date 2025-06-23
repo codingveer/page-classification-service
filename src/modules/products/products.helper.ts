@@ -7,6 +7,7 @@ import _ from "lodash"
 import stkProducts from "../../utils/helpers/stkProducts";
 import stkVariants from "../../utils/helpers/stkVariants";
 import { getProductVehicleTitle } from "../pages/pages.helper";
+import { productConstants } from "../../utils/data/product-constants";
 
 const formatProductUri = (
     vehicle: Vehicle,
@@ -57,8 +58,8 @@ const getImageUrl = (sku: string) => {
     return url
 }
 
-const getFormattedProducts = (products: any, vehicle: Vehicle) => {
-    const formattedProducts = products.map(product => {
+const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
+    const formattedProducts = products.map((product, index) => {
         const brand = product.brand;
         const part = product.part;
         const sku = product.sku;
@@ -72,19 +73,48 @@ const getFormattedProducts = (products: any, vehicle: Vehicle) => {
 
         const productImageUrl = getImageUrl(product.sku)
         const pricing = getProductPricing(product);
-        const skuTitle = getSkuTitle(product, vehicle)
+        const skuTitle = getSkuTitle(product, vehicle, product.fitNotes);
+        const setKitProductIds = getSetKitProductIds(product);
+        const tools = getTools(product?.tools);
+        const productAttributes = formatProductAttributes({
+            attr: JSON.parse(product?.attr || "{}"),
+            Location: product.Location,
+            part: product.part,
+            brand: product.brand,
+            fitnote: [],
+            allFnotes: []
+        }, true);
+
+        if (product?.fitNotes?.length) {
+            product.isVehicleFit = true;
+
+            productAttributes["Location"] = product?.fitNotes[0]?.location || productAttributes["Location"];
+            if (product?.fitNotes[0].fnotes) {
+                (productAttributes as any).Fitnotes = product?.fitNotes[0].fnotes;
+            }
+        }
+
+        deleteExtraAttributes(product)
 
         return {
-            ...product._doc,
+            ...product,
             productUri,
             productImageUrl,
+            publishChannelId: (product.publishChannelId ?? 0).toString(),
+            isKit: +product.isKit,
             id: product.p_id,
             pricing,
             skuTitle,
+            setKitProductIds,
             isUniversal: !!+product.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
             componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
+            hasFitNote: product.fitNotes?.length > 0 ? true : false,
+            topLevelCategory: product?.topLevelCategory[0] || '',
+            tools,
+            productAttributes,
+            ...productConstants
         }
     })
 
@@ -127,7 +157,7 @@ const transformProductAttributes = (attributes) => {
     return productAttributes;
 }
 
-const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnotes }) => {
+const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnotes }, isMultipleProductOperation = false) => {
     let productAttr = {};
 
     // Replace "&58;" with ":" (INS-351)
@@ -197,7 +227,7 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
         ...productAttrWithoutOther,
     };
 
-    return transformProductAttributes(productAttr);
+    return isMultipleProductOperation ? productAttr : transformProductAttributes(productAttr);
 };
 
 const config = {
@@ -245,7 +275,7 @@ const getProductPricing = (product) => {
                 ? 1
                 : product?.specialPrice ? _.toString(_.round(product.specialPrice, 2).toFixed(2)) : 0, // Need to update once field added in elastic
         corePrice: product?.core ? _.toString(_.round(product.core, 2).toFixed(2)) : 0, // Need to update once field added in elastic
-        shippingFactor: product?.shipFactor ? _.toString(_.round(product.shipFactor, 2).toFixed(2)) : 0,
+        shippingFactor: product?.shipping_factor ? _.toString(_.round(product.shipping_factor, 2).toFixed(2)) : 0,
     };
 }
 
@@ -255,8 +285,8 @@ const getSkuTitle = (product, vehicle, fitNotes?: any) => {
         return product.mfrNumber + ' ' + skuTitle
     }
 
-    if (vehicle) {
-        return getProductVehicleTitle(vehicle) + " - " + fitNotes?.[0]?.vehicleTitle
+    if (vehicle && (fitNotes?.length || vehicle.year.includes("-"))) {
+        return getProductVehicleTitle(vehicle) + " - " + (fitNotes?.[0]?.vehicleTitle || skuTitle)
     }
 
     return skuTitle
@@ -309,6 +339,30 @@ const getTools = (toolsInfo) => {
     })
 
     return tools
+}
+
+const deleteExtraAttributes = (product) => {
+    delete product?.attr;
+    delete product?.p_id;
+    delete product?.brandId;
+    delete product?.brandpart;
+    delete product?.dropshipStock;
+    delete product?.handling;
+    delete product?.has_position_on_title;
+    delete product?.interchange_product_id;
+    delete product?.isPrimary;
+    delete product?.merchFilter_part;
+    delete product?.Location;
+    delete product?.pc_body;
+    delete product?.rank;
+    delete product?.recommended_product_id;
+    delete product?.setKitProductId;
+    delete product?.title;
+    delete product?.totalRev;
+    delete product?.price;
+    delete product?.shipping;
+    delete product?.warranty_price;
+    delete product?.listprice;
 }
 
 

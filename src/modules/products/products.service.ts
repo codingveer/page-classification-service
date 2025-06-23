@@ -10,7 +10,7 @@ import { productConstants } from "../../utils/data/product-constants";
 const productsHandler = async (query: QueryType, pageData?: any) => {
     const startTime = Date.now();
     try {
-        const productIds = query?.productIds ? JSON.parse(query.productIds) : null
+        let productIds = query?.productIds ? JSON.parse(query.productIds) : null
         const urlVehicle = {
             make: pageData?.attributes?.make?.make_name,
             model: pageData?.attributes?.model?.model_name,
@@ -22,12 +22,72 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const vehicle = getVehicleDetails(query?.vehicle, urlVehicle)
 
         if (query?.op === "getMultipleProducts" && productIds) {
-            const Products = getProductModel()
+            const Products = getProductModel();
+            const VehicleFitments = getFitmentModel();
             let productDetails;
+            let fitmentResults: any[] = [];
             try {
                 productDetails = await Products.find({
-                    '_id': { $in: productIds },
+                    'p_id': { $in: productIds },
                 }, { _id: 0 }).lean().exec();
+
+                if (vehicle) {
+                    fitmentResults = await Promise.all(
+                        productDetails.map(product =>
+                            VehicleFitments.aggregate([
+                                { $match: { sku: product.sku } },
+                                {
+                                    $project: {
+                                        _id: 0,
+                                        sku: 1,
+                                        fnote: 1,
+                                        titles: 1,
+                                        fitments: {
+                                            $filter: {
+                                                input: "$fitments",
+                                                as: "fitment",
+                                                cond: { $and: getConditionsForFitments(vehicle) }
+                                            }
+                                        }
+                                    }
+                                }
+                            ])
+                        )
+                    );
+
+                    productDetails = productDetails.filter((product, idx) => {
+                        const fitment = fitmentResults[idx]?.[0]?.fitments;
+                        return Array.isArray(fitment) && fitment.length > 0;
+                    })
+
+                    productDetails = productDetails.map((product, idx) => {
+                        const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
+
+                        const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => ({
+                            year: year.toString(),
+                            make,
+                            model,
+                            submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
+                            engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
+                            fnotes: fitNotes[0].fnote[fnotes],
+                            location,
+                            vehicleTitle: fitNotes[0].titles[vehicle_title]
+
+                        }))
+
+                        return {
+                            ...product,
+                            fitNotes: notes,
+                        }
+                    })
+
+
+
+                    productIds = productDetails.map(product => product.p_id.toString());
+                }
+
+
+
             } catch (dbErr) {
                 console.error(`[${new Date().toISOString()}] DB Error (getMultipleProducts):`, dbErr);
                 if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
@@ -124,7 +184,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             make,
             model,
             submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
-            engine: engine_text !== "*" ? engine_text :  vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines", 
+            engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
             fnotes: productFitment[0].fnote[fnotes],
             location,
             vehicleTitle: productFitment[0].titles[vehicle_title]
@@ -164,7 +224,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         );
 
         const skuTitle = getSkuTitle(productDetails, vehicle, fitNotes);
-                        
+
         const setKitProductIds = getSetKitProductIds(productDetails);
         const tools = getTools(productDetails?.tools)
 
@@ -183,7 +243,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             upsellProductIds: productDetails.upsell_productid,
             componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
             ...(fitNotes?.length ? { fitNotes } : {}),
-            hasFitNote: fitNotes?.length > 0,
+            hasFitNote: fitNotes?.length > 0 ? true : false,
             topLevelCategory: productDetails?.topLevelCategory[0] || '',
             tools,
             ...productConstants
