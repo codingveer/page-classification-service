@@ -13,6 +13,7 @@ export default {
     part_make_model: 'make_model_part',
     make_model_year: 'year_make_model',
     part_brand_sku: 'sku',
+    univ_brand_part_sku: 'univ_sku',
     part_make_model_year: 'year_make_model_part',
     // univ_part_brand_sku: 'univ_sku_part_brand',
     // univ_brand_part_sku: 'univ_sku_brand_part',

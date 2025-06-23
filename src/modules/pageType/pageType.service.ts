@@ -78,7 +78,8 @@ const pageTypeHandler = async (
                     } else return construct404Response('make id not present in model document');
                 } else paramTypes.push(matchingParamTypes[0].type);
             } else {
-                if (urlParamsLength > 2 && i === urlParamsLength - 1) {
+                if((param || '').toLowerCase() === 'univ') paramTypes.push("univ");
+                else if (urlParamsLength > 2 && i === urlParamsLength - 1) {
                     // PDP page
                     const sku = param.toUpperCase();
                     const product = await ProductsModel.findOne(
