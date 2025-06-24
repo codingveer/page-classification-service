@@ -99,6 +99,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
         deleteExtraAttributes(product)
 
         return {
+            seRequired: null,
             ...product,
             productUri,
             productImageUrl,
@@ -126,7 +127,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
     return formattedProducts
 }
 
-const updateProductsRealtimePricing = (products, realtimePricings = [], query,  pageData) => {
+const updateProductsRealtimePricing = (products, realtimePricings = [], query, pageData) => {
     const formattedProducts = products.map(product => {
 
         const realtimePrice = realtimePricings[product.p_id];
@@ -140,7 +141,7 @@ const updateProductsRealtimePricing = (products, realtimePricings = [], query,  
             stkVariants,
         );
 
-        if(!pageData) {
+        if (!pageData) {
             updatedPriceStk = toSnakeCaseString(updatedPriceStk);
         }
 
@@ -388,6 +389,25 @@ const toSnakeCaseString = (obj: Record<string, any>): Record<string, string> => 
     return result;
 }
 
+const getSeRequiredAttributes = (fitments, product, vehicle, submodel_name, engine_text) => {
+    // Determine seRequired for this fitment
+    if (fitments?.length) {
+        // If vehicle doesn't have submodel and this fitment's submodel is not "*"
+        if (!vehicle.submodel && submodel_name !== "*") {
+            product.seRequired = true;
+        }
+        // If vehicle has year, make, model, cylinders, liter and this fitment's engine is not "*"
+        else if (
+            !vehicle?.cylinders && !vehicle?.liter &&
+            engine_text !== "*"
+        ) {
+            product.seRequired = true;
+        } else if (!product.seRequired) {
+            product.seRequired = false;
+        }
+    }
+}
+
 
 export {
     formatProductUri,
@@ -402,5 +422,6 @@ export {
     updateProductsRealtimePricing,
     getConditionsForFitments,
     getTools,
-    toSnakeCaseString
+    toSnakeCaseString,
+    getSeRequiredAttributes
 }
