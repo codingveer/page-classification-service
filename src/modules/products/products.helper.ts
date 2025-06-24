@@ -76,6 +76,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
         const skuTitle = getSkuTitle(product, vehicle, product.fitNotes);
         const setKitProductIds = getSetKitProductIds(product);
         const tools = getTools(product?.tools);
+        const id = product.p_id;
         const productAttributes = formatProductAttributes({
             attr: JSON.parse(product?.attr || "{}"),
             Location: product.Location,
@@ -84,6 +85,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             fitnote: [],
             allFnotes: []
         }, true);
+        product.isVehicleFit = false;
 
         if (product?.fitNotes?.length) {
             product.isVehicleFit = true;
@@ -102,7 +104,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             productImageUrl,
             publishChannelId: (product.publishChannelId ?? 0).toString(),
             isKit: +product.isKit,
-            id: product.p_id,
+            id,
             pricing,
             skuTitle,
             setKitProductIds,
@@ -110,10 +112,13 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
             componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
-            hasFitNote: product.fitNotes?.length > 0 ? true : false,
+            hasFitNote: product.fitNotes?.length > 0 ? true : null,
             topLevelCategory: product?.topLevelCategory[0] || '',
             tools,
             productAttributes,
+            fitNotes: product.fitNotes || [],
+            kitType: String(product.kitType),
+            upsellSetKitProductIds: product.upsellSetKitProductIds ? product.upsellSetKitProductIds : [],
             ...productConstants
         }
     })
@@ -121,19 +126,23 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
     return formattedProducts
 }
 
-const updateProductsRealtimePricing = (products, realtimePricings = [], query) => {
+const updateProductsRealtimePricing = (products, realtimePricings = [], query,  pageData) => {
     const formattedProducts = products.map(product => {
 
         const realtimePrice = realtimePricings[product.p_id];
         const existingPricingModel = getUpdatedPricing(product.pricing, realtimePrice);
 
-        const updatedPriceStk = getStaticSavingAmount(
+        let updatedPriceStk = getStaticSavingAmount(
             existingPricingModel,
             product,
             query?.stk,
             stkProducts,
             stkVariants,
         );
+
+        if(!pageData) {
+            updatedPriceStk = toSnakeCaseString(updatedPriceStk);
+        }
 
         return {
             ...product,
@@ -365,6 +374,18 @@ const deleteExtraAttributes = (product) => {
     delete product?.listprice;
 }
 
+const toSnakeCaseString = (obj: Record<string, any>): Record<string, string> => {
+    const result: Record<string, string> = {};
+    Object.entries(obj).forEach(([key, value]) => {
+        const snakeKey = key
+            .replace(/([A-Z])/g, '_$1') // insert _ before capitals
+            .replace(/^_/, '')          // remove leading underscore if present
+            .toLowerCase();
+        result[snakeKey] = String(value);
+    });
+    return result;
+}
+
 
 export {
     formatProductUri,
@@ -378,5 +399,6 @@ export {
     getSetKitProductIds,
     updateProductsRealtimePricing,
     getConditionsForFitments,
-    getTools
+    getTools,
+    toSnakeCaseString
 }
