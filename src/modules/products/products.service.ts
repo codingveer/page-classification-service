@@ -1,5 +1,5 @@
 import { QueryType } from "./products.type";
-import { formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getTools, getVehicleDetails, updateProductsRealtimePricing } from "./products.helper";
+import { formatProductAttributes, formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getTools, getVehicleDetails, toSnakeCaseString, updateProductsRealtimePricing } from "./products.helper";
 import { getFitmentModel, getProductModel } from "../../database/models";
 import { getRealTimePricing, prepareIds } from "../../utils/shared/realTimePricing";
 import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/core/helpers";
@@ -102,7 +102,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             }
 
             const idsString = prepareIds(productIds)
-            let realtimePricings = [];
+            let realtimePricings;
             try {
                 realtimePricings = await getRealTimePricing(idsString);
             } catch (rtErr) {
@@ -112,8 +112,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             if (productDetails?.length) {
                 let formattedProducts = getFormattedProducts(productDetails, vehicle);
 
-                if (realtimePricings.length) {
-                    formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query)
+                if (realtimePricings) {
+                    formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
                 }
                 const responseTime = Date.now() - startTime;
                 console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime}ms | Status: 200`);
@@ -215,7 +215,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
         const existingPricingModel = getUpdatedPricing(pricing, realtimePrice);
 
-        const updatedPriceStk = getStaticSavingAmount(
+        let updatedPriceStk = getStaticSavingAmount(
             existingPricingModel,
             productDetails,
             query?.stk,
@@ -223,10 +223,26 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             stkVariants,
         );
 
+        if (!pageData) {
+            updatedPriceStk = toSnakeCaseString(updatedPriceStk);
+        }
+
         const skuTitle = getSkuTitle(productDetails, vehicle, fitNotes);
 
         const setKitProductIds = getSetKitProductIds(productDetails);
-        const tools = getTools(productDetails?.tools)
+        const tools = getTools(productDetails?.tools);
+        let productAttributes;
+
+        if (!pageData) {
+            productAttributes = formatProductAttributes({
+                attr: JSON.parse(productDetails?.attr || "{}"),
+                Location: productDetails.Location,
+                part: productDetails.part,
+                brand: productDetails.brand,
+                fitnote: [],
+                allFnotes: []
+            }, true);
+        }
 
         const response = {
             ...productDetails,
@@ -238,14 +254,18 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             skuTitle,
             id: productDetails.p_id,
             setKitProductIds,
+            kitType: pageData ? productDetails.kitType : String(productDetails.kitType),
             isUniversal: !!+productDetails.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
-            upsellProductIds: productDetails.upsell_productid,
+            upsellProductIds: productDetails.upsell_productid ? productDetails.upsell_productid : pageData ? null: [],
+            upsellSetKitProductIds: productDetails.upsellSetKitProductIds ? productDetails.upsellSetKitProductIds : pageData ? null: [],
             componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
-            ...(fitNotes?.length ? { fitNotes } : {}),
-            hasFitNote: fitNotes?.length > 0 ? true : false,
+            ...(fitNotes?.length ? { fitNotes } : pageData ? {} : { fitNotes: [] }),
+            hasFitNote: fitNotes?.length > 0 ? true : pageData ? false : null,
             topLevelCategory: productDetails?.topLevelCategory[0] || '',
+            ...(fitNotes?.length ? { isVehicleFit: true } : { isVehicleFit: false }),
             tools,
+            ...(productAttributes ? { productAttributes } : {}),
             ...productConstants
         }
 

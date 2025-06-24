@@ -22,6 +22,7 @@ const productSchema = {
         },
         pricing: {
             type: 'object',
+            additionalProperties: true,
             properties: {
                 regularPrice: { type: ['number', 'string', 'null'] },
                 saveAmount: { type: ['number', 'string', 'null'] },
@@ -80,6 +81,7 @@ const productSchema = {
         recommendedProductId: { type: ['array', 'null'] },
         lifetimeReplacement: { type: ['integer', 'number', 'boolean', 'null'] },
         interchangeProductId: { type: ['array', 'null'] },
+        highlights: { type: ['array', 'null'] },
         vKitType: { type: ['string', 'null'] },
         extendedProductProtection: { type: ['boolean', 'null'] },
         ShippingProductProtection: { type: ['boolean', 'null'] },

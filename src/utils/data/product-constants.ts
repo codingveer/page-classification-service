@@ -23,6 +23,7 @@ const productConstants = {
     merchPart: [],
     recommendedProductId: [],
     interchangeProductId: [],
+    highlights: [],
 }
 
 export {
