@@ -172,6 +172,8 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
     // Replace "&58;" with ":" (INS-351)
     if (attr.hasOwnProperty("Prop65Warning")) {
         attr["Prop65Warning"] = attr["Prop65Warning"].replace(/&58;/g, ":");
+        attr["Prop 65 Warning"] = attr["Prop65Warning"];
+        delete attr["Prop65Warning"];
     }
 
     if (attr.hasOwnProperty("RebateAvailable")) {
