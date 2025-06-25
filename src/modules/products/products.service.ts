@@ -12,10 +12,10 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
     try {
         let productIds = query?.productIds ? JSON.parse(query.productIds) : null
         const urlVehicle = {
-            make: pageData?.attributes?.make?.make_name,
-            model: pageData?.attributes?.model?.model_name,
+            make: pageData?.attributes?.make?.makeName ?? pageData?.attributes?.make?.make_name,
+            model: pageData?.attributes?.model?.modelName ?? pageData?.attributes?.model?.model_name,
             year: pageData?.attributes?.year?.year,
-            submodel: pageData?.attributes?.submodel?.submodel_name,
+            submodel: pageData?.attributes?.submodel?.submodelName || pageData?.attributes?.submodel?.submodel_name,
             cylinders: pageData?.attributes?.engine?.cylinders,
             liter: pageData?.attributes?.engine?.liter,
         }

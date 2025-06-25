@@ -400,7 +400,7 @@ export default class PdpTasks extends CommonTasks {
     }
 
     async kitData() {
-        const { product, section } = this.params;
+        const { product, section, vehicle, pageData } = this.params;
         let elsKitData = null;
         const kitType = product?.kitType === "null" ? null : product?.kitType;
 
@@ -442,8 +442,11 @@ export default class PdpTasks extends CommonTasks {
                 if (!section) {
                     kitData = await productsHandler({
                         op: "getMultipleProducts",
-                        productIds: JSON.stringify(productIds)
-                    })
+                        productIds: JSON.stringify(productIds),
+                        vehicle
+                    },
+                    pageData
+                    )
                 }
 
 
@@ -484,7 +487,7 @@ export default class PdpTasks extends CommonTasks {
     }
 
     setKitData() {
-        const { product, section } = this.params;
+        const { product, section, vehicle, pageData } = this.params;
         let setKitData = null;
 
         const hasUpsellSetKitProductIds = Boolean(
@@ -504,8 +507,11 @@ export default class PdpTasks extends CommonTasks {
                 if (!section) {
                     setKitData = await productsHandler({
                         op: "getMultipleProducts",
-                        productIds: JSON.stringify(product.upsellSetKitProductIds)
-                    })
+                        productIds: JSON.stringify(product.upsellSetKitProductIds),
+                        vehicle
+                    },
+                    pageData
+                    )
                 }
 
                 resolve(setKitData);
