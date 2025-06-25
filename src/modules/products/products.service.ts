@@ -1,5 +1,5 @@
 import { QueryType } from "./products.type";
-import { formatProductAttributes, formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSetKitProductIds, getSkuTitle, getTools, getVehicleDetails, toSnakeCaseString, updateProductsRealtimePricing } from "./products.helper";
+import { formatProductAttributes, formatProductUri, getConditionsForFitments, getFormattedProducts, getImageUrl, getProductPricing, getSeRequiredAttributes, getSetKitProductIds, getSkuTitle, getTools, getVehicleDetails, toSnakeCaseString, updateProductsRealtimePricing } from "./products.helper";
 import { getFitmentModel, getProductModel } from "../../database/models";
 import { getRealTimePricing, prepareIds } from "../../utils/shared/realTimePricing";
 import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/core/helpers";
@@ -61,19 +61,23 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     })
 
                     productDetails = productDetails.map((product, idx) => {
+                        product.seRequired = null;
                         const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
+                        const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
+                           
+                            getSeRequiredAttributes(fitNotes[0].fitments, product, vehicle, submodel_name, engine_text)
 
-                        const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => ({
-                            year: year.toString(),
-                            make,
-                            model,
-                            submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
-                            engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
-                            fnotes: fitNotes[0].fnote[fnotes],
-                            location,
-                            vehicleTitle: fitNotes[0].titles[vehicle_title]
-
-                        }))
+                            return {
+                                year: year.toString(),
+                                make,
+                                model,
+                                submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
+                                engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
+                                fnotes: fitNotes[0].fnote[fnotes],
+                                location,
+                                vehicleTitle: fitNotes[0].titles[vehicle_title],
+                            }
+                        });
 
                         return {
                             ...product,
@@ -179,16 +183,20 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             throw dbErr;
         }
 
-        const fitNotes = productFitment[0]?.fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => ({
-            year: year.toString(),
-            make,
-            model,
-            submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
-            engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
-            fnotes: productFitment[0].fnote[fnotes],
-            location,
-            vehicleTitle: productFitment[0].titles[vehicle_title]
-        }))
+        const fitNotes = productFitment[0]?.fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
+            
+            getSeRequiredAttributes(productFitment[0].fitments, productDetails, vehicle, submodel_name, engine_text);
+
+            return ({
+                year: year.toString(),
+                make,
+                model,
+                submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
+                engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
+                fnotes: productFitment[0].fnote[fnotes],
+                location,
+                vehicleTitle: productFitment[0].titles[vehicle_title]
+            })})
 
         if (!productDetails) {
             const responseTime = Date.now() - startTime;
@@ -245,6 +253,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         const response = {
+            seRequired: null,
             ...productDetails,
             productUri,
             publishChannelId: (productDetails.publishChannelId ?? 0).toString(),
@@ -257,8 +266,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             kitType: pageData ? productDetails.kitType : String(productDetails.kitType),
             isUniversal: !!+productDetails.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
-            upsellProductIds: productDetails.upsell_productid ? productDetails.upsell_productid : pageData ? null: [],
-            upsellSetKitProductIds: productDetails.upsellSetKitProductIds ? productDetails.upsellSetKitProductIds : pageData ? null: [],
+            upsellProductIds: productDetails.upsell_productid ? productDetails.upsell_productid : pageData ? null : [],
+            upsellSetKitProductIds: productDetails.upsellSetKitProductIds ? productDetails.upsellSetKitProductIds : pageData ? null : [],
             componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
             ...(fitNotes?.length ? { fitNotes } : pageData ? {} : { fitNotes: [] }),
             hasFitNote: fitNotes?.length > 0 ? true : pageData ? false : null,
