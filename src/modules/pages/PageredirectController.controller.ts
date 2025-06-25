@@ -9,7 +9,7 @@ export default class PageredirectController extends BaseController {
             pageType: 'page_redirect',
             redirectUri: this._get(response, 'page.redirect_url', ''),
             requestUri: this._get(response, 'page.request_url', ''),
-            statusCode: this._get(response, 'page.status_code', 301),
+            statusCode: this._get(response, 'page.status_code', "301"),
             append: this._get(response, 'page.append', ''),
         };
     }

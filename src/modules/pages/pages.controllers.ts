@@ -97,9 +97,9 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
 
                 return reply.code(200).send({ data: result });
             case "page_notfound":
-                return reply.code(200).send(await pageNotFound.index(request));
+                return reply.code(404).send(await pageNotFound.index(request));
             case "page_redirect":
-                return reply.code(200).send(pageRedirect.index(request, reply));
+                return reply.code(301).send(pageRedirect.index(request, reply));
             default:
                 return reply.code(500).send("Unknown page type.");
         }
