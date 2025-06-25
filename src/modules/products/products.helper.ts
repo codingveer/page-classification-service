@@ -86,9 +86,15 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             allFnotes: []
         }, true);
         product.isVehicleFit = false;
+        product.hasFitNote = null;
 
         if (product?.fitNotes?.length) {
             product.isVehicleFit = true;
+            product.hasFitNote = product.fitNotes.some(item => {
+                if (item.fnotes) {
+                    return true;
+                }
+            })
 
             productAttributes["Location"] = product?.fitNotes[0]?.location || productAttributes["Location"];
             if (product?.fitNotes[0].fnotes) {
@@ -113,7 +119,6 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
             componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
-            hasFitNote: product.fitNotes?.length > 0 ? true : null,
             topLevelCategory: product?.topLevelCategory[0] || '',
             tools,
             productAttributes,
