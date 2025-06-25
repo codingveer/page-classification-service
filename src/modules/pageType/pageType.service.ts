@@ -211,7 +211,7 @@ function constructResponse(paramsTypeData: ParamTypeData[], request_url: string,
             model: mappedItems["model"].key,
         };
     }
-    if (mappedItems["submodel"]) {
+    if (mappedItems["submodel"] && (mappedItems["submodel"].value !== mappedItems["model"].value)) {
         attributes.submodel = {
             submodel_id: mappedItems["submodel"].id?.toString(),
             submodel_name: mappedItems["submodel"].value,
