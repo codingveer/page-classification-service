@@ -294,7 +294,7 @@ const getProductPricing = (product) => {
 
 const getSkuTitle = (product, vehicle, fitNotes?: any) => {
     const skuTitle = product.title.cp;
-    if (+product.isUniversal === 1 || (product.isPlBrand === false && !vehicle)) {
+    if (+product.universal === 1 || (product.isPlBrand === false && !vehicle)) {
         return product.mfrNumber + ' ' + skuTitle
     }
 
