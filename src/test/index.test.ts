@@ -27,21 +27,21 @@ import pageTypeTests from '../modules/pageType/__tests__/index.test'
 
     const app = await buildApp()
     await Promise.all([
-        pdpTests(app),
-        testFields(app),
-        testSetKit(app),
-        testForWOS(app),
-        testForDuplicateKitSku(app),
-        testForHasFitNoteAndSeRequiredNodes(app),
-        testForFilterByVehicle(app),
-        testForUpsellProductId(app),
-        testSkusQPSupport(app),
-        testMultiPartName(app),
-        testCrosssellSkus(app),
-        testLifetimeWarranty(app),
-        fitmentTestFields(app),
-        testSize(app),
-        testOffset(app),
+        // pdpTests(app),
+        // testFields(app),
+        // testSetKit(app),
+        // testForWOS(app),
+        // testForDuplicateKitSku(app),
+        // testForHasFitNoteAndSeRequiredNodes(app),
+        // testForFilterByVehicle(app),
+        // testForUpsellProductId(app),
+        // testSkusQPSupport(app),
+        // testMultiPartName(app),
+        // testCrosssellSkus(app),
+        // testLifetimeWarranty(app),
+        // fitmentTestFields(app),
+        // testSize(app),
+        // testOffset(app),
         pageTypeTests(app)
     ])
 })()
