@@ -157,6 +157,10 @@ export default class PdpController extends BaseController {
                             }
                         });
 
+                        if(!(result as any).productDetails.seRequired) {
+                            (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? null;
+                        }
+
                         const { selectedVehicle, fitNotes } = result.productDetails;
                         (result as any).productDetails.skuTitle = getSkuTitle(result.productDetails, selectedVehicle, fitNotes)
 
@@ -187,6 +191,7 @@ export default class PdpController extends BaseController {
                     delete (result['upsellProducts']);
                     delete (result['recommendedProducts']);
                     delete (result?.vehicleFitments?.fitNotes);
+                    delete (result?.vehicleFitments?.seRequired);
                 }
 
                 if (this.inFields(fields, 'structuredData')) {

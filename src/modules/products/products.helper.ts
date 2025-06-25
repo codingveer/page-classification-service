@@ -120,6 +120,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             fitNotes: product.fitNotes || [],
             kitType: String(product.kitType),
             upsellSetKitProductIds: product.upsellSetKitProductIds ? product.upsellSetKitProductIds : [],
+            merchPart: product?.merchFilter_part ? product.merchFilter_part : [],
             ...productConstants
         }
     })
