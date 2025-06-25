@@ -19,7 +19,6 @@ const productConstants = {
     isNew: 0,
     skuStatus: "",
     team_id: 0,
-    merchPart: [],
     recommendedProductId: [],
     interchangeProductId: [],
     highlights: [],

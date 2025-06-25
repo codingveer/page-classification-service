@@ -9,9 +9,10 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     const isClientCallWithVehicle = !isServerCall && Object.keys(vehicle).length;
 
     const VehicleFitments = getFitmentModel();
-    const fitments: any = await VehicleFitments.findOne({sku}).lean();
+    const fitments: any = await VehicleFitments.findOne({ sku }).lean();
 
     const allVehicleFitments = fitments.fitments
+    const seRequiedInfo = { seRequired: null }
 
     const arr = allVehicleFitments.reduce(
         (result, curr) => {
@@ -87,6 +88,16 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             years.includes(selectedYear) &&
             isVehicleMatch(vehicle, make, model, submodel, engine)
         ) {
+            if (!vehicle.submodel && submodel !== "*") {
+                seRequiedInfo.seRequired = true;
+            } else if (
+                !vehicle?.engine &&
+                engine !== "*"
+            ) {
+                seRequiedInfo.seRequired = true;
+            } else if (!seRequiedInfo.seRequired) {
+                seRequiedInfo.seRequired = false;
+            }
             prev.withVehicleFilter.push({
                 year: selectedYear,
                 make: selectedMake,
@@ -108,7 +119,6 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                 vehicleTitle: vehicleTitles[selectedYear] || "",
             });
 
-            return prev;
         }
 
         if (isServerCall || !Object.keys(vehicle).length) {
@@ -183,7 +193,8 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     return {
         total_vehicle_fitments: totalVehicleFitments,
         vehicle_fitments: paginatedFitments,
-        ...(isServerCall ? { fitNotes } : {})
+        ...(isServerCall ?{seRequiedInfo} : {}),
+        ...(isServerCall ? { fitNotes } : {}),
     };
 }
 

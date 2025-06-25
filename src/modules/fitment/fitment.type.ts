@@ -30,5 +30,6 @@ export interface VehicleData {
 export interface FitmentResponse {
     total_vehicle_fitments: any;
     vehicle_fitments: any;
-    fitNotes: any[];
+    seRequired?: boolean | null;
+    fitNotes?: any[];
 }
