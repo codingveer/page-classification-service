@@ -232,7 +232,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             stkVariants,
         );
 
-        if (!pageData) {
+        if (!pageData?.externalCall) {
             updatedPriceStk = toSnakeCaseString(updatedPriceStk);
         }
 
@@ -242,7 +242,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const tools = getTools(productDetails?.tools);
         let productAttributes;
 
-        if (!pageData) {
+        if (!pageData?.externalCall) {
             productAttributes = formatProductAttributes({
                 attr: JSON.parse(productDetails?.attr || "{}"),
                 Location: productDetails.Location,
@@ -276,13 +276,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             skuTitle,
             id: productDetails.p_id,
             setKitProductIds,
-            kitType: pageData ? productDetails.kitType : String(productDetails.kitType),
+            kitType: !pageData?.externalCall ? productDetails.kitType : String(productDetails.kitType),
             isUniversal: !!+productDetails.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: productDetails.upsell_productid ? productDetails.upsell_productid : pageData ? null : [],
             upsellSetKitProductIds: productDetails.upsellSetKitProductIds ? productDetails.upsellSetKitProductIds : pageData ? null : [],
             componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
-            ...(fitNotes?.length ? { fitNotes } : pageData ? {} : { fitNotes: [] }),
+            ...(fitNotes?.length ? { fitNotes } : !pageData?.externalCall ? {} : { fitNotes: [] }),
             topLevelCategory: productDetails?.topLevelCategory[0] || '',
             ...(fitNotes?.length ? { isVehicleFit: true } : { isVehicleFit: false }),
             tools,
