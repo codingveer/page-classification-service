@@ -263,10 +263,6 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 }
             })
 
-            productAttributes["Location"] = productDetails?.fitNotes[0]?.location || productAttributes["Location"];
-            if (productDetails?.fitNotes[0].fnotes) {
-                (productAttributes as any).Fitnotes = productDetails?.fitNotes[0].fnotes;
-            }
         }
 
         const response = {
