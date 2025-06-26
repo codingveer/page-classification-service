@@ -291,7 +291,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             ...(fitNotes?.length ? { isVehicleFit: true } : { isVehicleFit: false }),
             tools,
             ...(productAttributes ? { productAttributes } : {}),
-            merchPart: productDetails.merchFilter_part ? productDetails.merchFilter_part : [],
+            merchPart: productDetails.merch_part ? productDetails.merch_part : [],
             ...productConstants
         }
 

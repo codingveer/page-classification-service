@@ -125,7 +125,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             fitNotes: product.fitNotes || [],
             kitType: String(product.kitType),
             upsellSetKitProductIds: product.upsellSetKitProductIds ? product.upsellSetKitProductIds : [],
-            merchPart: product?.merchFilter_part ? product.merchFilter_part : [],
+            merchPart: product?.merch_part ? product.merch_part : [],
             ...productConstants
         }
     })
@@ -304,7 +304,14 @@ const getSkuTitle = (product, vehicle, fitNotes?: any) => {
     }
 
     if (vehicle && (fitNotes?.length || vehicle.year.includes("-"))) {
-        return getProductVehicleTitle(vehicle) + " - " + (fitNotes?.[0]?.vehicleTitle || skuTitle)
+        let title = getProductVehicleTitle(vehicle) + " - "
+
+        if(vehicle.engine || (vehicle.cylinders && vehicle.liter)) {
+            title += fitNotes?.[0]?.vehicleTitle
+        } else {
+            title += skuTitle
+        }
+        return title
     }
 
     return skuTitle
