@@ -119,7 +119,7 @@ export default class PdpController extends BaseController {
                         stkVariants,
                     );
 
-                    const {year, make, model, submodel, engine, cylinders, liter} = result?.selectedAttributes || {};
+                    const { year, make, model, submodel, engine, cylinders, liter } = result?.selectedAttributes || {};
 
                     const selectedVehicle = {
                         ...(year && year.indexOf("-") === -1 ? { year: year } : {}),
@@ -140,24 +140,28 @@ export default class PdpController extends BaseController {
                     (result as any).productDetails.upsellSetKitProductIds = result?.productDetails?.upsellSetKitProductIds ?? [];
                     (result as any).productDetails.recommendedProducts = recommendedProducts;
                     (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;
-                    if(Object.keys(selectedVehicle).length) {
+                    if (Object.keys(selectedVehicle).length) {
                         (result as any).productDetails.selectedVehicle = selectedVehicle;
                     }
                     (result as any).productDetails.isVehicleFit = false;
                     (result as any).productDetails.kitType = result?.productDetails?.kitType ?? 'null';
-                    (result as any).productDetails.hasFitNote = (result as any).productDetails.fitNotes?.length > 0 || null;
-
-
+                    (result as any).productDetails.hasFitNote = null;
 
                     if (result?.productDetails?.fitNotes?.length) {
                         (result as any).productDetails.isVehicleFit = true;
+                        (result as any).productDetails.hasFitNote = result?.productDetails?.fitNotes.some(item => {
+                            if (item.fnotes) {
+                                return true;
+                            }
+                        });
+
                         (result as any).productDetails.productAttributes.forEach((item) => {
                             if (item.label === 'Location' && result?.productDetails?.fitNotes?.[0]?.location) {
                                 item.value = result?.productDetails?.fitNotes[0].location;
                             }
                         });
 
-                        if(!(result as any).productDetails.seRequired) {
+                        if (!(result as any).productDetails.seRequired) {
                             (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? null;
                         }
 
@@ -177,7 +181,7 @@ export default class PdpController extends BaseController {
                             /{sku_title}/g,
                             result.productDetails.skuTitle || ''
                         );
-                     
+
                         result.meta.title = result.meta.title.replace(
                             /{manufacturer_num}/g,
                             result.productDetails?.mfrNumber || ''

@@ -86,9 +86,15 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             allFnotes: []
         }, true);
         product.isVehicleFit = false;
+        product.hasFitNote = null;
 
         if (product?.fitNotes?.length) {
             product.isVehicleFit = true;
+            product.hasFitNote = product.fitNotes.some(item => {
+                if (item.fnotes) {
+                    return true;
+                }
+            })
 
             productAttributes["Location"] = product?.fitNotes[0]?.location || productAttributes["Location"];
             if (product?.fitNotes[0].fnotes) {
@@ -113,14 +119,13 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
             upsellProductIds: product.upsell_productid,
             componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
-            hasFitNote: product.fitNotes?.length > 0 ? true : null,
             topLevelCategory: product?.topLevelCategory[0] || '',
             tools,
             productAttributes,
             fitNotes: product.fitNotes || [],
             kitType: String(product.kitType),
             upsellSetKitProductIds: product.upsellSetKitProductIds ? product.upsellSetKitProductIds : [],
-            merchPart: product?.merchFilter_part ? product.merchFilter_part : [],
+            merchPart: product?.merch_part ? product.merch_part : [],
             ...productConstants
         }
     })
@@ -299,7 +304,14 @@ const getSkuTitle = (product, vehicle, fitNotes?: any) => {
     }
 
     if (vehicle && (fitNotes?.length || vehicle.year.includes("-"))) {
-        return getProductVehicleTitle(vehicle) + " - " + (fitNotes?.[0]?.vehicleTitle || skuTitle)
+        let title = getProductVehicleTitle(vehicle) + " - "
+
+        if(vehicle.engine || (vehicle.cylinders && vehicle.liter)) {
+            title += fitNotes?.[0]?.vehicleTitle
+        } else {
+            title += skuTitle
+        }
+        return title
     }
 
     return skuTitle

@@ -64,7 +64,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                         product.seRequired = null;
                         const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
                         const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
-                           
+
                             getSeRequiredAttributes(fitNotes[0].fitments, product, vehicle, submodel_name, engine_text)
 
                             return {
@@ -184,7 +184,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         const fitNotes = productFitment[0]?.fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
-            
+
             getSeRequiredAttributes(productFitment[0].fitments, productDetails, vehicle, submodel_name, engine_text);
 
             return ({
@@ -196,7 +196,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 fnotes: productFitment[0].fnote[fnotes],
                 location,
                 vehicleTitle: productFitment[0].titles[vehicle_title]
-            })})
+            })
+        })
 
         if (!productDetails) {
             const responseTime = Date.now() - startTime;
@@ -252,6 +253,18 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             }, true);
         }
 
+        productDetails.isVehicleFit = false;
+        productDetails.hasFitNote = null;
+        if (productDetails?.fitNotes?.length) {
+            productDetails.isVehicleFit = true;
+            productDetails.hasFitNote = productDetails.fitNotes.some(item => {
+                if (item.fnotes) {
+                    return true;
+                }
+            })
+
+        }
+
         const response = {
             seRequired: null,
             ...productDetails,
@@ -270,12 +283,11 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             upsellSetKitProductIds: productDetails.upsellSetKitProductIds ? productDetails.upsellSetKitProductIds : pageData ? null : [],
             componentSkuQuantity: productDetails?.componentSkuQuantity ? JSON.parse(productDetails.componentSkuQuantity) : {},
             ...(fitNotes?.length ? { fitNotes } : pageData ? {} : { fitNotes: [] }),
-            hasFitNote: fitNotes?.length > 0 ? true : pageData ? false : null,
             topLevelCategory: productDetails?.topLevelCategory[0] || '',
             ...(fitNotes?.length ? { isVehicleFit: true } : { isVehicleFit: false }),
             tools,
             ...(productAttributes ? { productAttributes } : {}),
-            merchPart: productDetails.merchFilter_part ? productDetails.merchFilter_part : [],
+            merchPart: productDetails.merch_part ? productDetails.merch_part : [],
             ...productConstants
         }
 
