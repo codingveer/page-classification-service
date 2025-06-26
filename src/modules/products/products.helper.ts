@@ -147,7 +147,7 @@ const updateProductsRealtimePricing = (products, realtimePricings = [], query, p
             stkVariants,
         );
 
-        if (!pageData) {
+        if (!pageData?.externalCall) {
             updatedPriceStk = toSnakeCaseString(updatedPriceStk);
         }
 
@@ -397,7 +397,7 @@ const toSnakeCaseString = (obj: Record<string, any>): Record<string, string> => 
             .replace(/([A-Z])/g, '_$1') // insert _ before capitals
             .replace(/^_/, '')          // remove leading underscore if present
             .toLowerCase();
-        result[snakeKey] = String(value);
+        result[snakeKey] = String(value.toFixed(2));
     });
     return result;
 }

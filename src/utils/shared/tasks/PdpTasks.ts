@@ -445,7 +445,7 @@ export default class PdpTasks extends CommonTasks {
                         productIds: JSON.stringify(productIds),
                         vehicle
                     },
-                    pageData
+                    {...pageData, externalCall: false}
                     )
                 }
 
@@ -510,7 +510,7 @@ export default class PdpTasks extends CommonTasks {
                         productIds: JSON.stringify(product.upsellSetKitProductIds),
                         vehicle
                     },
-                    pageData
+                    {...pageData, externalCall: false}
                     )
                 }
 
