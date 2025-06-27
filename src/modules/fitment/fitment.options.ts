@@ -1,9 +1,9 @@
-import pdpValidator from "./middleware/pdpValidator";
+
 import ProductsController from "./fitment.controller";
+import { uriValiadtion } from "./middleware/fitmentValidator";
 
 const FitmentsOptions = {
-    // schema: PagesSchema,
-    // prehandler: pdpValidator,
+    // prehandler: uriValiadtion,
     handler: ProductsController,
 };
 

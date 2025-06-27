@@ -51,7 +51,7 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     } catch (error) {
         return reply.code(500).send("Error fetching page data");
     }
-    const responseCode = pages.status_code || pages.status || 404;
+    const responseCode = +pages.status_code || pages.status || 404;
 
     switch (responseCode) {
         case 301:
@@ -97,10 +97,14 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
                 }
 
                 return reply.code(200).send({ data: result });
-            case "page_notfound":
-                return reply.code(404).send(await pageNotFound.index(request));
-            case "page_redirect":
-                return reply.code(301).send(pageRedirect.index(request, reply));
+            case "page_notfound": {
+                const pageNotFoundResponse = await pageNotFound.index(request);
+                return reply.code(404).send({ data: pageNotFoundResponse });
+            }
+            case "page_redirect": {
+                const pageRedirectResponse = pageRedirect.index(request, reply)
+                return reply.code(301).send({data: pageRedirectResponse});
+            }
             default:
                 return reply.code(500).send("Unknown page type.");
         }

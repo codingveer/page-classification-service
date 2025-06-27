@@ -138,8 +138,9 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 'sku': sku,
             }, { _id: 0 }).lean().exec()
         )
+        
 
-        if (query?.section === "above" && vehicle) {
+        if ((query?.section === "above" || query?.op === "getProductDetails") && vehicle) {
             const VehicleFitments = getFitmentModel();
 
             promises.push(

@@ -7,7 +7,6 @@ import METAS from '../../utils/shared/configs/services/metas';
 import WIDGETS from '../../utils/shared/configs/services/widgets';
 import BREADCRUMBS from '../../utils/shared/configs/services/breadcrumbs';
 export default class PagenotfoundController extends BaseController {
-    widgets: StrapiWidget;
     breadcrumbs: Breadcrumb;
     metas: Meta;
     /**
@@ -15,7 +14,6 @@ export default class PagenotfoundController extends BaseController {
    */
     constructor() {
         super();
-        this.widgets = new StrapiWidget();
         this.breadcrumbs = new Breadcrumb();
         this.metas = new Meta();
     }
@@ -35,12 +33,10 @@ export default class PagenotfoundController extends BaseController {
     _tasks(domain) {
         const metas = this.metas.setDomain(domain);
         const breadcrumbs = this.breadcrumbs.setDomain(domain);
-        const widgets = this.widgets.setDomain(domain);
 
         return [
             metas.getByPage(METAS.PAGE_NOT_FOUND).catch(compositeErrorHandler),
             breadcrumbs.getByPage(BREADCRUMBS.PAGE_NOT_FOUND).catch(compositeErrorHandler),
-            widgets.getByPage(WIDGETS.PAGE_NOT_FOUND),
         ];
     }
 
@@ -57,14 +53,11 @@ export default class PagenotfoundController extends BaseController {
             .then(([
                 meta,
                 breadcrumbs,
-                widgets,
-                years,
             ]) => Promise.resolve({
                 meta,
                 breadcrumbs,
-                widgets,
-                years,
                 pageType: 'page_notfound',
+                preload: []
             }));
 
         return result;
