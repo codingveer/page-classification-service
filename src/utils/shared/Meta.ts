@@ -34,7 +34,7 @@ export default class Meta extends ApiService implements MetaInterface {
                     if (content && content.title) {
                         newMeta.tags.title = content.title;
                     }
-                    resolve(this.transformers.collection(newMeta));
+                    resolve(this.transformer.collection(newMeta));
                 })
                 .catch(error => reject({
                     code: error.code || 400,
