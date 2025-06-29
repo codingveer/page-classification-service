@@ -7,7 +7,6 @@ const productConstants = {
     isVendor: false,
     questionCount: "0",
     answerCount: "0",
-    productOptionsEnabled: false,
     isPla: false,
     repairTools: null,
     reviews: [],

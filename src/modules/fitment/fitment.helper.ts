@@ -23,12 +23,12 @@ const isVehicleMatch = (vehicle, make, model, submodel, engine) => {
     if (
         selectedMake === make &&
         selectedModel === model &&
-        (submodel === "All Submodels"
+        (submodel === "*"
             ? true
             : selectedSubModel
                 ? selectedSubModel === submodel
                 : true) &&
-        (engine === "All Engines"
+        (engine === "*"
             ? true
             : selectedEngine
                 ? selectedEngine === engine

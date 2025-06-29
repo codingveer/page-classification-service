@@ -61,7 +61,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     })
 
                     productDetails = productDetails.map((product, idx) => {
-                        product.seRequired = null;
+                        product.seRequired = vehicle ? false : null;
                         const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
                         const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
 
@@ -71,8 +71,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                                 year: year.toString(),
                                 make,
                                 model,
-                                submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
-                                engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
+                                submodel: submodel_name !== "*" ? submodel_name : "All Submodels",
+                                engine: engine_text !== "*" ? engine_text : "All Engines",
                                 fnotes: fitNotes[0].fnote[fnotes],
                                 location,
                                 vehicleTitle: fitNotes[0].titles[vehicle_title],
@@ -138,7 +138,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 'sku': sku,
             }, { _id: 0 }).lean().exec()
         )
-        
+
 
         if ((query?.section === "above" || query?.op === "getProductDetails") && vehicle) {
             const VehicleFitments = getFitmentModel();
@@ -192,8 +192,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 year: year.toString(),
                 make,
                 model,
-                submodel: submodel_name !== "*" ? submodel_name : vehicle?.submodel || "All Submodels",
-                engine: engine_text !== "*" ? engine_text : vehicle?.cylinders ? `${vehicle?.cylinders} Cyl ${vehicle?.liter}L` : "All Engines",
+                submodel: submodel_name !== "*" ? submodel_name : "All Submodels",
+                engine: engine_text !== "*" ? engine_text : "All Engines",
                 fnotes: productFitment[0].fnote[fnotes],
                 location,
                 vehicleTitle: productFitment[0].titles[vehicle_title]
@@ -255,7 +255,12 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         productDetails.isVehicleFit = false;
-        productDetails.hasFitNote = null;
+        productDetails.hasFitNote = vehicle ? false : null;
+        const strpartnames = String(process.env.PRODUCTS_OPTIONS_PARTS_NAME);
+        const partnames = strpartnames.replace(/_/g, ' ');
+        const parts = partnames.split(',');
+        const productOptionsEnabled = parts.indexOf(productDetails.part) >= 0;
+
         if (productDetails?.fitNotes?.length) {
             productDetails.isVehicleFit = true;
             productDetails.hasFitNote = productDetails.fitNotes.some(item => {
@@ -269,6 +274,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const response = {
             seRequired: null,
             ...productDetails,
+            productOptionsEnabled,
             productUri,
             publishChannelId: (productDetails.publishChannelId ?? 0).toString(),
             isKit: +productDetails.isKit,

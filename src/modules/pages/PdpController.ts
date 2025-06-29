@@ -168,10 +168,11 @@ export default class PdpController extends BaseController {
                         const { selectedVehicle, fitNotes } = result.productDetails;
                         (result as any).productDetails.skuTitle = getSkuTitle(result.productDetails, selectedVehicle, fitNotes)
 
-                        if (result?.productDetails?.fitNotes[0].fnotes) {
+                        const fitNoteValue = result?.productDetails?.fitNotes?.find(item => item.fnotes)?.fnotes || '';
+                        if (fitNoteValue) {
                             (result as any).productDetails.productAttributes.push({
                                 label: 'Fitnotes',
-                                value: result?.productDetails?.fitNotes[0].fnotes
+                                value: fitNoteValue
                             })
                         }
                     }

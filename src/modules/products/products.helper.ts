@@ -103,6 +103,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
         }
 
         deleteExtraAttributes(product)
+        delete product?.fitNotes;
 
         return {
             seRequired: null,
@@ -122,7 +123,6 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             topLevelCategory: product?.topLevelCategory[0] || '',
             tools,
             productAttributes,
-            fitNotes: product.fitNotes || [],
             kitType: String(product.kitType),
             upsellSetKitProductIds: product.upsellSetKitProductIds ? product.upsellSetKitProductIds : [],
             merchPart: product?.merch_part ? product.merch_part : [],
@@ -188,6 +188,13 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
         attr["RebateAvailable"] = attr["RebateAvailable"].replace(/&58;/g, ":");
     }
 
+    if (attr.hasOwnProperty("ReplacesDPINumber")) {
+        attr["Replaces DPI Number"] = attr["ReplacesDPINumber"].replace(/&58;/g, ":");
+        delete attr["ReplacesDPINumber"];
+    }
+
+
+
     if (attr.hasOwnProperty("ReplacesOENumber")) {
         attr["Replaces OE Number"] = attr["ReplacesOENumber"];
         delete attr["ReplacesOENumber"];
@@ -201,8 +208,6 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
     // Remove AnticipatedShipOutTime and AutoExtending fields
     delete attr["AnticipatedShipOutTime"];
     delete attr["AutoExtending"];
-    delete attr["SpecialtyPart"];
-    delete attr["EcommLandingPage"];
 
     // Remove "-" values from Location
     Location = (Location || []).filter(item => item !== "-");
@@ -232,6 +237,10 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
             if (key === "Replaces OE Number") {
                 return [key, value]
             }
+            if (key === "Replaces DPI Number") {
+                return [key, value]
+            }
+
             return [toStartCase(key), value]
         })
     );
@@ -299,7 +308,7 @@ const getProductPricing = (product) => {
 
 const getSkuTitle = (product, vehicle, fitNotes?: any) => {
     const skuTitle = product.title.cp;
-    if (+product.universal === 1 || (product.isPlBrand === false && !vehicle)) {
+    if ((+product.universal === 1 || (product.isPlBrand === false && !vehicle))  && !skuTitle.includes(product.mfrNumber)) {
         return product.mfrNumber + ' ' + skuTitle
     }
 

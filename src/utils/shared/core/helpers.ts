@@ -599,6 +599,11 @@ export function getUpdatedPricing(pricing, newPrice = {}) {
         saveAmount: _.get(newPrice, 'save_amount', null),
         savePercent: _.get(newPrice, 'save_percent', null),
         listPrice: _.get(newPrice, 'list_price', null),
+        corePrice: _.get(newPrice, 'core', null),
+        shipping: _.get(newPrice, 'shipping', null),
+        handling: _.get(newPrice, 'handling', null),
+        specialPrice: _.get(newPrice, 'special_price', null),
+        shippingFactor: _.get(newPrice, 'shipping_factor', null),
     };
 
     const finalPrice = {

@@ -12,7 +12,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     const fitments: any = await VehicleFitments.findOne({ sku }).lean();
 
     const allVehicleFitments = fitments?.fitments ? fitments.fitments : [];
-    const seRequiredInfo = { seRequired: null }
+    const seRequiredInfo = { seRequired: Object.keys(vehicle).length  ? false : null }
 
     const arr = allVehicleFitments.reduce(
         (result, curr) => {
