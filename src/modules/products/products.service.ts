@@ -56,11 +56,19 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     );
 
                     productDetails = productDetails.filter((product, idx) => {
+                        if(+product.universal) {
+                            return true
+                        }
+
                         const fitment = fitmentResults[idx]?.[0]?.fitments;
                         return Array.isArray(fitment) && fitment.length > 0;
                     })
 
                     productDetails = productDetails.map((product, idx) => {
+                        if(+product.universal) {
+                            return product;
+                        }
+
                         product.seRequired = vehicle ? false : null;
                         const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
                         const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
