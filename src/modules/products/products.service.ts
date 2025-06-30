@@ -56,7 +56,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     );
 
                     productDetails = productDetails.filter((product, idx) => {
-                        if(+product.universal) {
+                        if (+product.universal) {
                             return true
                         }
 
@@ -65,7 +65,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     })
 
                     productDetails = productDetails.map((product, idx) => {
-                        if(+product.universal) {
+                        if (+product.universal) {
                             return product;
                         }
 
@@ -226,11 +226,14 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const productImageUrl = getImageUrl(sku);
         const pricing = getProductPricing(productDetails);
         let realtimePrice = [];
-        try {
-            realtimePrice = await getRealTimePricing(productDetails.p_id);
-        } catch (rtErr) {
-            console.error(`[${new Date().toISOString()}] RealTime Pricing Error (single):`, rtErr);
+        if (!pageData?.avoidRTPCall) {
+            try {
+                realtimePrice = await getRealTimePricing(productDetails.p_id);
+            } catch (rtErr) {
+                console.error(`[${new Date().toISOString()}] RealTime Pricing Error (single):`, rtErr);
+            }
         }
+
         const existingPricingModel = getUpdatedPricing(pricing, realtimePrice);
 
         let updatedPriceStk = getStaticSavingAmount(

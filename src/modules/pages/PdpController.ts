@@ -146,7 +146,7 @@ export default class PdpController extends BaseController {
                         (result as any).productDetails.hasFitNote = false;
                         (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false;
                     }
-                    
+
                     (result as any).productDetails.isVehicleFit = false;
                     (result as any).productDetails.kitType = result?.productDetails?.kitType ?? 'null';
 
@@ -255,7 +255,7 @@ vehicle,
 op,
 sku,
 */
-        const details = await productsHandler(request.query, pageData)
+        const details = await productsHandler(request.query, {...pageData, avoidRTPCall: true})
 
         if (details['sku'] == undefined) {
             throw new ProductDetailsError(
