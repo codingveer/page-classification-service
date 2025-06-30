@@ -143,7 +143,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const promises = [];
         promises.push(
             Products.findOne({
-                'sku': sku,
+                'sku': String(sku).toUpperCase(),
             }, { _id: 0 }).lean().exec()
         )
 
@@ -154,7 +154,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             promises.push(
                 VehicleFitments.aggregate([
                     {
-                        $match: { sku }
+                        $match: { sku: String(sku).toUpperCase() }
                     },
                     {
                         $project: {
