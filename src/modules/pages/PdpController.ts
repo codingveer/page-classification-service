@@ -140,12 +140,15 @@ export default class PdpController extends BaseController {
                     (result as any).productDetails.upsellSetKitProductIds = result?.productDetails?.upsellSetKitProductIds ?? [];
                     (result as any).productDetails.recommendedProducts = recommendedProducts;
                     (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;
+                    (result as any).productDetails.hasFitNote = null;
                     if (Object.keys(selectedVehicle).length) {
                         (result as any).productDetails.selectedVehicle = selectedVehicle;
+                        (result as any).productDetails.hasFitNote = false;
+                        (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false;
                     }
+                    
                     (result as any).productDetails.isVehicleFit = false;
                     (result as any).productDetails.kitType = result?.productDetails?.kitType ?? 'null';
-                    (result as any).productDetails.hasFitNote = null;
 
                     if (result?.productDetails?.fitNotes?.length) {
                         (result as any).productDetails.isVehicleFit = true;
@@ -162,7 +165,7 @@ export default class PdpController extends BaseController {
                         });
 
                         if (!(result as any).productDetails.seRequired) {
-                            (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? null;
+                            (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false
                         }
 
                         const { selectedVehicle, fitNotes } = result.productDetails;
