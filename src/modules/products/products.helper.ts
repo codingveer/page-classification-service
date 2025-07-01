@@ -86,7 +86,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             allFnotes: []
         }, true);
         product.isVehicleFit = false;
-        product.hasFitNote = null;
+        product.hasFitNote = false;
 
         if (product?.fitNotes?.length) {
             product.isVehicleFit = true;
@@ -106,7 +106,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
         delete product?.fitNotes;
 
         return {
-            seRequired: null,
+            seRequired: false,
             ...product,
             productUri,
             productImageUrl,

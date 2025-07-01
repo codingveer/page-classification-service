@@ -69,7 +69,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                             return product;
                         }
 
-                        product.seRequired = vehicle ? false : null;
+                        product.seRequired = false;
                         const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
                         const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
 
@@ -113,20 +113,20 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 throw dbErr;
             }
 
-            const idsString = prepareIds(productIds)
+            // const idsString = prepareIds(productIds)s
             let realtimePricings;
-            try {
-                realtimePricings = await getRealTimePricing(idsString);
-            } catch (rtErr) {
-                console.error(`[${new Date().toISOString()}] RealTime Pricing Error:`, rtErr);
-            }
+            // try {
+            //     realtimePricings = await getRealTimePricing(idsString);
+            // } catch (rtErr) {
+            //     console.error(`[${new Date().toISOString()}] RealTime Pricing Error:`, rtErr);
+            // }
 
             if (productDetails?.length) {
                 let formattedProducts = getFormattedProducts(productDetails, vehicle);
 
-                if (realtimePricings) {
-                    formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
-                }
+                // if (realtimePricings) {
+                formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
+                // }
                 const responseTime = Date.now() - startTime;
                 console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime}ms | Status: 200`);
                 return formattedProducts
@@ -266,7 +266,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         productDetails.isVehicleFit = false;
-        productDetails.hasFitNote = vehicle ? false : null;
+        productDetails.hasFitNote = false;
         const strpartnames = String(process.env.PRODUCTS_OPTIONS_PARTS_NAME);
         const partnames = strpartnames.replace(/_/g, ' ');
         const parts = partnames.split(',');
@@ -283,7 +283,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         const response = {
-            seRequired: null,
+            seRequired: false,
             ...productDetails,
             productOptionsEnabled,
             productUri,
