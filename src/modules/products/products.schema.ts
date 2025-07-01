@@ -133,6 +133,7 @@ const productsSchema = {
                 data: {
                     type: 'object',
                     properties: {
+                        isPASresponse: { type: 'boolean', default: true },
                         products: {
                             type: 'array',
                             items: productSchema
