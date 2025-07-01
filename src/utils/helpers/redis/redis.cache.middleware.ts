@@ -49,7 +49,7 @@ export const redisSetCacheMiddleware = async (
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
     try {
-        return false
+        return process.env.REDIS_ON === 'true'
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false
