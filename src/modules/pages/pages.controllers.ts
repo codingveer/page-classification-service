@@ -44,10 +44,10 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
     let pages: { status?; status_code?; attributes?; page_type?};
 
     try {
-        // const query = {request_url: uri, site: domain}
-        // const pagesResponse = await pageTypeHandler(query);
-        // pages = (pagesResponse as any)?.results 
-        pages = await _getPageTypeData(domain, uri, tid);
+        const query = {request_url: uri, site: domain}
+        const pagesResponse = await pageTypeHandler(query);
+        pages = (pagesResponse as any)?.results 
+        // pages = await _getPageTypeData(domain, uri, tid);
     } catch (error) {
         return reply.code(500).send("Error fetching page data");
     }
