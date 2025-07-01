@@ -122,6 +122,7 @@ const productSchema = {
         setKitData: { type: ['null', 'array'], items: {} },
         upsellProducts: { type: ['null', 'object'] },
         recommendedProducts: { type: ['null', 'object'] },
+        isPASresponse: { type: 'boolean', default: true },
     }
 };
 
@@ -133,7 +134,6 @@ const productsSchema = {
                 data: {
                     type: 'object',
                     properties: {
-                        isPASresponse: { type: 'boolean', default: true },
                         products: {
                             type: 'array',
                             items: productSchema
