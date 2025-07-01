@@ -9,6 +9,7 @@ const productDetailsSchema = {
             type: 'object',
             additionalProperties: false,
             properties: {
+                isPASresponse: { type: 'boolean', default: true },
                 productDetails: productSchema,
                 meta: {
                     type: 'object',
