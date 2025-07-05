@@ -15,7 +15,21 @@ const productSchema = {
         isNew: { type: ['integer', 'number', 'boolean', 'null'] },
         publishChannelId: { type: ['string', 'null'] },
         tools: { type: 'array', items: { type: ['string', 'number'] } },
-        pricing: { type: 'object', additionalProperties: true },
+        pricing: {
+            type: 'object',
+            additionalProperties: true,
+            properties: {
+                regularPrice: { type: ['number', 'string', 'null'] },
+                saveAmount: { type: ['number', 'string', 'null'] },
+                savePercent: { type: ['integer', 'number', 'string', 'null'] },
+                listPrice: { type: ['number', 'string', 'null'] },
+                shipping: { type: ['number', 'string', 'null'] },
+                handling: { type: ['number', 'string', 'null'] },
+                specialPrice: { type: ['number', 'string', 'null'] },
+                corePrice: { type: ['number', 'string', 'null'] },
+                shippingFactor: { type: ['integer', 'number', 'string', 'null'] }
+            }
+        },
         skuTitle: { type: ['string', 'null'] },
         productUri: { type: ['string', 'null'] },
         productImageUrl: { type: ['string', 'null'] },
