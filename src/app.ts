@@ -59,13 +59,33 @@ async function buildApp(): Promise<FastifyInstance> {
                 },
             },
         },
-        querystringParser: str => qs.parse(str)
+        querystringParser: str => qs.parse(str),
+        
+
     });
 
     app.addHook('onRequest', (request, reply, done) => {
         if (request.url === '/') {
             request.log.level = 'silent';
         }
+        done();
+    });
+
+    app.addHook('onRequest', (request, reply, done) => {
+        (request as any).performance = {
+            startTime: performance.now()
+        };
+        done();
+    });
+
+    app.addHook('onResponse', (request, reply, done) => {
+        const duration = performance.now() - (request as any).performance.startTime;
+        request.log.info({ 
+            path: request.url, 
+            method: request.method, 
+            duration,
+            statusCode: reply.statusCode 
+        });
         done();
     });
 

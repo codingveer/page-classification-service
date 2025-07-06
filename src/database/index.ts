@@ -46,8 +46,13 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
 
         // Add connection monitoring
         mongoose.connection.on('disconnected', () => {
+            if ((global as any).__manualDisconnect) {
+                Logger.info('DocumentDB disconnected manually.');
+                return; // Don't attempt to reconnect
+            }
             Logger.error('DocumentDB disconnected. Attempting to reconnect...');
             isConnected = false;
+
             setTimeout(connectToDatabase, retryDelay);
         });
 

@@ -29,7 +29,7 @@ const fitmentTestFields = async (app: FastifyInstance): Promise<void> => {
         })
 
         const body3 = JSON.parse(response3.payload)
-        t.equal(response3.statusCode, 500)
+        t.equal(body3.data.total_vehicle_fitments, 0)
     })
 }
 
