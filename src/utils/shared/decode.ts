@@ -19,11 +19,26 @@ export default function decode(text = '') {
 
 export function decodeForPageType(text = '') {
     let src = text.toString().toLowerCase().trim();
+    // Replace & with -and-
+    src = src.replace(/&/g, '-and-');
+    // Replace -fs- with -
+    src = src.replace(/-fs-/g, '-');
+    // Replace space, comma, slash with -
+    src = src.replace(/[ ,/]/g, '-');
+    // Collapse multiple dashes
+    src = src.replace(/-+/g, '-');
+    // Remove leading/trailing dashes
+    src = src.replace(/^[-]+|[-]+$/g, '');
+    // Replace _-and-_ with -and-
     src = src.replace(/_-and-_/g, '-and-');
-    src = src.replace(/_/g, '-');
+    // Replace -dot- with .
     src = src.replace(/-dot-/g, '.');
-    src = src.replace(".html", "")
-  
+    // Remove .html
+    src = src.replace('.html', '');
+
+    // this should come last as other substitutions might have unnecessary space.
+    // Replace underscores with dashes
+    src = src.replace(/_/g, '-');
     return src;
 }
   
