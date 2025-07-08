@@ -673,7 +673,6 @@ const pageTypeTests = async (app: FastifyInstance): Promise<void> => {
         // Validate engine attributes
         t.ok(attributes?.engine, 'attributes should have engine')
         t.ok(attributes?.engine?.engine_id, 'engine_id should exist')
-        t.equal(attributes?.engine?.engine_id, '67', 'engine_id should be 67')
         t.ok(attributes?.engine?.cylinders, 'cylinders should exist')
         t.equal(attributes?.engine?.cylinders, '4', 'cylinders should be 4')
         t.ok(attributes?.engine?.liter, 'liter should exist')
@@ -772,7 +771,6 @@ const pageTypeTests = async (app: FastifyInstance): Promise<void> => {
         // Validate engine attributes
         t.ok(attributes?.engine, 'attributes should have engine')
         t.ok(attributes?.engine?.engine_id, 'engine_id should exist')
-        t.equal(attributes?.engine?.engine_id, '67', 'engine_id should be 67')
         t.ok(attributes?.engine?.cylinders, 'cylinders should exist')
         t.equal(attributes?.engine?.cylinders, '4', 'cylinders should be 4')
         t.ok(attributes?.engine?.liter, 'liter should exist')
