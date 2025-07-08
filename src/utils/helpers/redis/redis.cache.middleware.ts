@@ -28,7 +28,7 @@ export const redisGetCacheMiddleware = async (
 };
 
 export const redisSetCacheMiddleware = async (
-    req: FastifyRequest,
+    req: FastifyRequest<{ Querystring: QueryType }>,
     reply: FastifyReply,
     payload: unknown
 ) => {
@@ -47,9 +47,9 @@ export const redisSetCacheMiddleware = async (
 };
 
 // CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
-const isCurrentRouteCachingEnabled = (req: FastifyRequest): boolean => {
+const isCurrentRouteCachingEnabled = (req: FastifyRequest<{ Querystring: QueryType }>): boolean => {
     try {
-        return process.env.REDIS_ON === 'true'
+        return process.env.REDIS_ON === 'true' && req.query?.skip_cache !== 'true'
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false

@@ -4,6 +4,7 @@ export interface QueryType {
     site: string;
     request_url: string;
     apikey?: string;
+    skip_cache?: string;
 }
 
 
