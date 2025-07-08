@@ -8,7 +8,7 @@ import Logger from '../utils/shared/core/Logger';
 async function mongoosePlugin(fastify) {
     try {
         Logger.info('Initializing MongoDB connection...');
-        
+
         // Set a timeout for the database connection
         const connectionTimeout = setTimeout(() => {
             Logger.error('Database connection timeout after 10 seconds');
@@ -17,10 +17,10 @@ async function mongoosePlugin(fastify) {
 
         // Attempt to connect to the database
         const connection = await connectToDatabase();
-        
+
         // Clear the timeout if connection is successful
         clearTimeout(connectionTimeout);
-        
+
         Logger.info('MongoDB connection established successfully');
 
         // Decorate fastify with mongoose
@@ -45,6 +45,9 @@ async function mongoosePlugin(fastify) {
 
         // Add connection monitoring
         mongoose.connection.on('disconnected', () => {
+            if ((global as any).__manualDisconnect) {
+                return
+            }
             Logger.error('MongoDB disconnected. Attempting to reconnect...');
             process.exit(1); // Exit if database disconnects
         });
@@ -60,7 +63,7 @@ async function mongoosePlugin(fastify) {
             stack: error.stack,
             code: error.code
         });
-        
+
         // Exit the process if database connection fails
         process.exit(1);
     }

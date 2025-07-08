@@ -23,9 +23,12 @@ import {
     testOffset
 } from '../modules/fitment/__tests__/fitment.test'
 import pageTypeTests from '../modules/pageType/__tests__/index.test'
-(async () => {
+import mongoose from 'mongoose'
+import tap from 'tap';
 
-    const app = await buildApp()
+let app: any;
+(async () => {
+    app = await buildApp();
     await Promise.all([
         pdpTests(app),
         testFields(app),
@@ -45,3 +48,10 @@ import pageTypeTests from '../modules/pageType/__tests__/index.test'
         pageTypeTests(app)
     ])
 })()
+
+tap.teardown(async () => {
+    await app?.close();
+    (global as any).__manualDisconnect = true;
+    await mongoose.disconnect();
+    (global as any).__manualDisconnect = false;
+});
