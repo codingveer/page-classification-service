@@ -1,10 +1,8 @@
 import { compositeErrorHandler } from '../../utils/shared/errors/handlers';
 import BaseController from '../../utils/shared/BaseController';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Breadcrumb from '../../utils/shared/Breadcrumb';
 import Meta from '../../utils/shared/Meta';
 import METAS from '../../utils/shared/configs/services/metas';
-import WIDGETS from '../../utils/shared/configs/services/widgets';
 import BREADCRUMBS from '../../utils/shared/configs/services/breadcrumbs';
 export default class PagenotfoundController extends BaseController {
     breadcrumbs: Breadcrumb;

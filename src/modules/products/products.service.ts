@@ -122,7 +122,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             // }
 
             if (productDetails?.length) {
-                let formattedProducts = getFormattedProducts(productDetails, vehicle);
+                let formattedProducts = getFormattedProducts(productDetails, vehicle, pageData);
 
                 // if (realtimePricings) {
                 formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)

@@ -93,7 +93,7 @@ const productSchema = {
         },
         productOptionsEnabled: { type: ['boolean', 'null'] },
         isPla: { type: ['boolean', 'null'] },
-        repairTools: { type: ['null', 'object'] },
+        repairTools: { type: ['null', 'object'], additionalProperties: true },
         page: { type: ['string', 'null'] },
         attributes: {
             type: 'object',

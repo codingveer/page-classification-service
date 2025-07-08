@@ -1,6 +1,5 @@
 import _ from 'lodash';
 import Meta from '../Meta';
-import StrapiWidget from '../StrapiWidget';
 import Tasks from './Tasks';
 
 export default class CommonTasks extends Tasks {

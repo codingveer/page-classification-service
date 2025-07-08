@@ -25,6 +25,7 @@ import {
 import pageTypeTests from '../modules/pageType/__tests__/index.test'
 import mongoose from 'mongoose'
 import tap from 'tap';
+import { basicPagesCallValidation, pagesCallWithVehicleFitmentsValidation, pagesMissingDomainValidation } from '../modules/pages/__tests__/pages.test'
 
 let app: any;
 (async () => {
@@ -45,6 +46,9 @@ let app: any;
         fitmentTestFields(app),
         testSize(app),
         testOffset(app),
+        basicPagesCallValidation(app),
+        pagesCallWithVehicleFitmentsValidation(app),
+        pagesMissingDomainValidation(app),
         pageTypeTests(app)
     ])
 })()
