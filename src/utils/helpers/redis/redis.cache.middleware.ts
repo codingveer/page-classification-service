@@ -38,7 +38,7 @@ export const redisSetCacheMiddleware = async (
     if (isRedisCachingEnabled && reply.statusCode === 200 && !cacheResponseSent) {
         if (redisCacheKey) {
             try {
-                await setCache(redisCacheKey as string, payload as string);
+                setCache(redisCacheKey as string, payload as string);
             } catch (err) {
                 console.error("Failed to set cache:", err.message);
             }
