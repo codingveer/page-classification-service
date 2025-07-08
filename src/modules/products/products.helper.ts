@@ -58,7 +58,7 @@ const getImageUrl = (sku: string) => {
     return url
 }
 
-const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
+const getFormattedProducts = (products: any, vehicle?: Vehicle, pageData?: any) => {
     const formattedProducts = products.map((product, index) => {
         const brand = product.brand;
         const part = product.part;
@@ -87,6 +87,16 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
         }, true);
         product.isVehicleFit = false;
         product.hasFitNote = false;
+        if (!vehicle && pageData && !pageData?.externalCall) {
+            product.selectedVehicle = {
+                "cylinders": "",
+                "liter": "",
+                "make": "",
+                "model": "",
+                "submodel": "",
+                "year": ""
+            }
+        }
 
         if (product?.fitNotes?.length) {
             product.isVehicleFit = true;
@@ -105,7 +115,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
         deleteExtraAttributes(product)
         delete product?.fitNotes;
 
-        return {
+        const finalResponse = {
             seRequired: false,
             ...product,
             productUri,
@@ -118,16 +128,21 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle) => {
             setKitProductIds,
             isUniversal: !!+product.universal,
             ...(vehicle ? { selectedVehicle: vehicle } : {}),
-            upsellProductIds: product.upsell_productid,
+            upsellProductIds: product.upsell_productid ? product.upsell_productid : [],
             componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
             topLevelCategory: product?.topLevelCategory[0] || '',
-            tools,
+            tools: tools ? tools : [],
             productAttributes,
             kitType: String(product.kitType),
             upsellSetKitProductIds: product.upsellSetKitProductIds ? product.upsellSetKitProductIds : [],
             merchPart: product?.merch_part ? product.merch_part : [],
+            fitNotes: product?.fitNotes?.length ? product.fitNotes : [],
             ...productConstants
         }
+
+        removeAttributesFromSetKitCall(finalResponse);
+
+        return finalResponse
     })
 
     return formattedProducts
@@ -308,14 +323,14 @@ const getProductPricing = (product) => {
 
 const getSkuTitle = (product, vehicle, fitNotes?: any) => {
     const skuTitle = product.title.cp;
-    if ((+product.universal === 1 || (product.isPlBrand === false && !vehicle))  && !skuTitle.includes(product.mfrNumber)) {
+    if ((+product.universal === 1 || (product.isPlBrand === false && !vehicle)) && !skuTitle.includes(product.mfrNumber)) {
         return product.mfrNumber + ' ' + skuTitle
     }
 
     if (vehicle && (fitNotes?.length || vehicle.year.includes("-"))) {
         let title = getProductVehicleTitle(vehicle) + " - "
 
-        if(vehicle.engine || (vehicle.cylinders && vehicle.liter)) {
+        if (vehicle.engine || (vehicle.cylinders && vehicle.liter)) {
             title += fitNotes?.[0]?.vehicleTitle
         } else {
             title += skuTitle
@@ -428,6 +443,28 @@ const getSeRequiredAttributes = (fitments, product, vehicle, submodel_name, engi
             product.seRequired = false;
         }
     }
+}
+
+const removeAttributesFromSetKitCall = (product) => {
+    delete product.upsell_productid
+    delete product.ship_code
+    delete product.shipping_factor
+    delete product.core
+    delete product.freeShipping
+    delete product.isPla
+    delete product.isSetKit
+    delete product.merch_part
+    delete product.preload
+    delete product.questions
+    delete product.repairTools
+    delete product.retailprice
+    delete product.reviews
+    delete product.skuMoverRank
+    delete product.stockshipStock
+    delete product.totalStock
+    delete product.universal
+    delete product.pricingStatusId
+    delete product.highlights
 }
 
 

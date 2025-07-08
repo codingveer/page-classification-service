@@ -1,6 +1,5 @@
 import ApiError from './classes/ApiError';
 import NoResultError from './classes/NoResultError';
-import MissingDomainError from './classes/MissingDomainError';
 import ResourceNotAvailableError from './classes/ResourceNotAvailableError';
 import ResourceNotFoundError from './classes/ResourceNotFoundError';
 import ServiceDependencyTimeoutError from './classes/ServiceDependencyTimeoutError';
@@ -15,8 +14,6 @@ import InvalidPhoneNumberError from './classes/InvalidPhoneNumberError';
 import InvalidCreditCardError from './classes/InvalidCreditCardError';
 import InvalidDateFormatError from './classes/InvalidDateFormatError';
 import InvalidTokenError from './classes/InvalidTokenError';
-import QuickaddressError from './classes/QuickaddressError';
-import MissingInputSecretError from './classes/MissingInputSecretError';
 import InvalidInputSecretError from './classes/InvalidInputSecretError';
 import InvalidInputResponseError from './classes/InvalidInputResponseError';
 import BadRequestError from './classes/BadRequestError';
@@ -25,7 +22,6 @@ import InvalidKeyError from './classes/InvalidKeyError';
 
 export {
     ApiError,
-    MissingDomainError,
     NoResultError,
     ResourceNotAvailableError,
     ResourceNotFoundError,
@@ -41,8 +37,6 @@ export {
     InvalidCreditCardError,
     InvalidDateFormatError,
     InvalidTokenError,
-    QuickaddressError,
-    MissingInputSecretError,
     InvalidInputSecretError,
     InvalidInputResponseError,
     BadRequestError,

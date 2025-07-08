@@ -1,8 +1,9 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import productsHandler from "./products.service";
 import { QueryType } from "./products.type";
+import { PdpQuery } from "./middleware/pdpValidator";
 
-const productsController = async (req: FastifyRequest<{ Querystring: QueryType }>, reply: FastifyReply) => {
+const productsController = async (req: FastifyRequest<{ Querystring: PdpQuery }>, reply: FastifyReply) => {
     try {
 
         const response = await productsHandler(req.query);

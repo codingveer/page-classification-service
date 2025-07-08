@@ -1,7 +1,6 @@
 import Page from "../../utils/shared/Page";
 import PageNotFound from "./PagenotfoundController.controller";
 import PageRedirect from "./PageredirectController.controller";
-import NonStandardController from "./NonStandardController.controller";
 import PdpControllerV2 from "./PdpController";
 import Config from "../../utils/shared/configs/pages";
 import pdpPageTypes from "../../utils/shared/configs/pdp";
@@ -14,7 +13,6 @@ import pageTypeHandler from "../pageType/pageType.service";
 const page = new Page();
 const pageNotFound = new PageNotFound();
 const pageRedirect = new PageRedirect();
-const NonStandardsController = new NonStandardController();
 const PdpController = new PdpControllerV2();
 
 /**
@@ -25,7 +23,10 @@ const PdpController = new PdpControllerV2();
  *
  * @return {Array<Object>}
  */
-const PagesController = async (request: FastifyRequest<{ Querystring: PagesRequest }>, reply: FastifyReply) => {
+const PagesController = async (request: FastifyRequest<{ 
+    Querystring: FastifyRequest,
+    Body?: { domain: string } 
+}>, reply: FastifyReply) => {
     const baseController = new BaseController();
     const domain = baseController.getDomain(request);
 
@@ -69,9 +70,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
 
     try {
         switch (pageType) {
-            case "nonstandard":
-                result = await NonStandardsController.index(request, domain, pages);
-                break;
             case "sku":
             case "univ_sku":
             case "ymm_bp_sku":
@@ -108,19 +106,6 @@ const PagesController = async (request: FastifyRequest<{ Querystring: PagesReque
             default:
                 return reply.code(500).send("Unknown page type.");
         }
-
-        result["selectedAttributes"] = await _getSelectedAttributes(
-            pages.attributes,
-            request.query
-        );
-        result["headings.page"] = _get(result, "header", "");
-        result["pageType"] = _get(Config, pageType, "");
-
-        if (_addCanonicalUri(result, request.query, tid)) {
-            result["canonicalUri"] = uri;
-        }
-
-        return reply.code(200).send({ data: result });
     } catch (error) {
         return reply.code(500).send(error.message);
     }

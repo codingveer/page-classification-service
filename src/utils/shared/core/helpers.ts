@@ -12,23 +12,10 @@ import {
     ApiError,
     InvalidInputResponseError,
     InvalidInputSecretError,
-    MissingInputSecretError,
     TimeoutOrDuplicateError,
     BadRequestError,
     InvalidKeyError,
 } from '../errors';
-
-/**
- * Determine if newrelic is enabled.
- *
- * @returns {Boolean}
- */
-export function isNewrelicEnabled() {
-    const env = process.env.NEW_RELIC_ENABLED;
-    const enabled = env !== 'undefined' ? parseInt(env, 10) : 1;
-
-    return enabled === 1;
-}
 
 /**
  * Generic encoding without modifying letter case.
@@ -409,83 +396,6 @@ export function encodeToVLP(str = '') {
     paramStr = _.replace(paramStr, /\//g, '-fs-');
 
     return paramStr;
-}
-
-export function recaptchaErrors(errors) {
-    if (!errors.length) {
-        return new ApiError('A recaptcha error occured');
-    }
-    const errorList = [];
-
-    _.each(errors, (error) => {
-        switch (error) {
-            case ('missing-input-secret'):
-                errorList.push(new MissingInputSecretError(
-                    'The secret parameter is missing.',
-                    400,
-                    400,
-                    'missing-input-secret',
-                ));
-                break;
-            case ('invalid-input-secret'):
-                errorList.push(new InvalidInputSecretError(
-                    'The secret parameter is invalid or malformed.',
-                    400,
-                    400,
-                    'invalid-input-secret',
-                ));
-                break;
-            case ('missing-input-response'):
-                errorList.push(new MissingInputSecretError(
-                    'The response parameter is missing.',
-                    400,
-                    400,
-                    'missing-input-response',
-                ));
-                break;
-            case ('invalid-input-response'):
-                errorList.push(new InvalidInputResponseError(
-                    'The response parameter is invalid or malformed.',
-                    400,
-                    400,
-                    'invalid-input-response',
-                ));
-                break;
-            case ('bad-request'):
-                errorList.push(new BadRequestError(
-                    'The request is invalid or malformed.',
-                    400,
-                    400,
-                    'bad-request',
-                ));
-                break;
-            case ('timeout-or-duplicate'):
-                errorList.push(new TimeoutOrDuplicateError(
-                    'The response is no longer valid: either is too old or has been used previously.',
-                    400,
-                    400,
-                    'timeout-or-duplicate',
-                ));
-                break;
-            case ('invalid-keys'):
-                errorList.push(new InvalidKeyError(
-                    'Secret key is invalid. Please make sure you are using a valid secret key.',
-                    400,
-                    400,
-                    'invalid-keys',
-                ));
-                break;
-            default:
-                errorList.push(new BadRequestError(
-                    'Unknown error encountered',
-                    400,
-                    400,
-                    'bad-request-recaptcha',
-                ));
-        }
-    });
-
-    return errorList;
 }
 
 /**

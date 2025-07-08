@@ -10,7 +10,6 @@ import Products from '../../utils/shared/Products';
 import Rtpi from '../../utils/shared/Rtpi';
 import ProductTools from '../../utils/shared/ProductTools';
 import StructuredData from '../../utils/shared/StructuredData';
-import StrapiWidget from '../../utils/shared/StrapiWidget';
 import Logger from '../../utils/shared/core/Logger';
 import PdpTasks from '../../utils/shared/tasks/PdpTasks';
 import productsHandler from '../products/products.service';
@@ -32,7 +31,6 @@ export default class PdpController extends BaseController {
     async index(request, pageData) {
 
         let fields = null;
-        let widgets = null;
         let productDetails = null;
         let rtpiPromise = {};
         let productToolsPromise = null;
@@ -65,16 +63,11 @@ export default class PdpController extends BaseController {
                 productToolsPromise = this._productTools(request, pageData);
                 productDetails = await this._productDetails(pageData, request);
             }
-
-            if (stk && stk !== 'a' && !widgets) {
-                // ensure that this should only run on `control`
-                widgets = await this._getWidgets(request);
-            }
         }
 
 
         // Get static list from `strikethrough_ab` widget
-        const { stkProducts = {}, stkVariants = {} } = getProductsForStkPricing(widgets);
+        const { stkProducts = {}, stkVariants = {} } = getProductsForStkPricing({});
 
 
         const params = this._initParams(
@@ -267,14 +260,6 @@ sku,
         }
 
         return details;
-    }
-
-    async _getWidgets(request) {
-        const widgets = new StrapiWidget();
-        const domain = this.getDomain(request);
-        widgets.setDomain(domain);
-
-        return widgets.getByPage('sku');
     }
 
     _searchParams(request, pageAttr) {

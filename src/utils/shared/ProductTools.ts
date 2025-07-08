@@ -19,8 +19,7 @@ export default class ProductTools extends ApiService {
    * @returns {Array<Promise>}
    */
     getRepairToolsDetails(productId) {
-  
-        return () => new Promise((resolve, reject) => {
+        return new Promise((resolve, reject) => {
             const url = `${this.baseUrl}${urls.REPAIR_TOOLS}/${productId}/tools`;
 
             this.http.get(url, {
@@ -42,7 +41,7 @@ export default class ProductTools extends ApiService {
 
                     return resolve(data);
                 })
-                .catch(error => reject(
+                .catch(error => resolve(
                     new RepairToolsError(
                         error.code || EXPECTATION_FAILED,
                         error.message || 'Repair Tools data is not available.',

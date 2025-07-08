@@ -18,7 +18,7 @@ export const production = {
     PRODUCT_DETAILS: 23002,
     MYACCOUNT_PROXY: 903001, // 15 mins
     WIDGETS: 6003, // page_not_found takes a while
-    RTPI: 10004,
+    RTPI: 50004,
     TURNTO: 800,
     SHIPPING_EXPECTATIONS: 12001,
     RECAPTCHA: 250,
@@ -35,13 +35,13 @@ export const production = {
     },
     PRODUCT_TOOLS: 5005,
     KITS: 5000,
-    PRODUCT_IMAGES: 1000,
-    PRODUCT_VIDEOS: 1000,
+    PRODUCT_IMAGES: 5000,
+    PRODUCT_VIDEOS: 5000,
     QUESTION: 800,
     FEATURED_BRANDS: 800,
     POPULAR_PRODUCTS: 800,
     CUSTOMER_QUESTIONS: 800,
-    FEATURE_CONFIG: 1000,
+    FEATURE_CONFIG: 5000,
 };
 
 export const dev = {
@@ -55,7 +55,7 @@ export const dev = {
     ORDER_2: 6003,
     QUOTE_2: 10500,
     SEO: 23000,
-    ORDER_PROXY: 301000,
+    ORDER_PROXY: 305000,
     CONTENT: 601,
     CONTENT_2: 602,
     ACCOUNTS: 13503,
@@ -63,7 +63,7 @@ export const dev = {
     SEARCH: 23001,
     PRODUCT_DETAILS: 23002,
     MYACCOUNT_PROXY: 301001,
-    WIDGETS: 10004,
+    WIDGETS: 50004,
     RTPI: 120000,
     TURNTO: 5000,
     TAX: 6000,
@@ -81,13 +81,13 @@ export const dev = {
     },
     PRODUCT_TOOLS: 3000,
     KITS: 5000,
-    PRODUCT_IMAGES: 2000,
-    PRODUCT_VIDEOS: 2000,
+    PRODUCT_IMAGES: 5000,
+    PRODUCT_VIDEOS: 5000,
     QUESTION: 800,
     FEATURED_BRANDS: 800,
     POPULAR_PRODUCTS: 800,
     CUSTOMER_QUESTIONS: 800,
-    FEATURE_CONFIG: 2000,
+    FEATURE_CONFIG: 5000,
 };
 
 function getEnvTimeouts() {
