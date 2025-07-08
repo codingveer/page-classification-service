@@ -8,7 +8,7 @@ export interface PdpQuery {
     skus?: string;
 }
 
-const pdpValidator  = async (request: FastifyRequest<{ 
+const pdpValidator  = (request: FastifyRequest<{ 
     Querystring: PdpQuery,
     Body?: { domain: string } 
 }>, reply: FastifyReply, done) => {

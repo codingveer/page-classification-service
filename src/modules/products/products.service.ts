@@ -26,35 +26,38 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             const VehicleFitments = getFitmentModel();
             let productDetails;
             let fitmentResults: any[] = [];
+            const promises = [];
             try {
-                productDetails = await Products.find({
+                promises.push(Products.find({
                     'p_id': { $in: productIds },
-                }, { _id: 0 }).lean().exec();
+                }, { _id: 0 }).lean().exec())
 
                 if (vehicle) {
-                    fitmentResults = await Promise.all(
-                        productDetails.map(product =>
-                            VehicleFitments.aggregate([
-                                { $match: { sku: product.sku } },
-                                {
-                                    $project: {
-                                        _id: 0,
-                                        sku: 1,
-                                        fnote: 1,
-                                        titles: 1,
-                                        fitments: {
-                                            $filter: {
-                                                input: "$fitments",
-                                                as: "fitment",
-                                                cond: { $and: getConditionsForFitments(vehicle) }
-                                            }
+                    productIds.forEach(productId => {
+                        promises.push(VehicleFitments.aggregate([
+                            { $match: { _id: +productId } },
+                            {
+                                $project: {
+                                    _id: 0,
+                                    sku: 1,
+                                    fnote: 1,
+                                    titles: 1,
+                                    fitments: {
+                                        $filter: {
+                                            input: "$fitments",
+                                            as: "fitment",
+                                            cond: { $and: getConditionsForFitments(vehicle) }
                                         }
                                     }
                                 }
-                            ])
-                        )
-                    );
+                            }
+                        ]))
+                    })
+                }
 
+                [productDetails, ...fitmentResults] = await Promise.all(promises);
+
+                if (fitmentResults.length) {
                     productDetails = productDetails.filter((product, idx) => {
                         if (+product.universal) {
                             return true
@@ -70,7 +73,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                         }
 
                         product.seRequired = false;
-                        const fitNotes = fitmentResults.filter(fitmentProduct => product.sku === fitmentProduct[0].sku)[0]
+                        const fitNotes = fitmentResults.filter(fitmentProduct => fitmentProduct?.length && product.sku === fitmentProduct[0].sku)[0]
                         const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
 
                             getSeRequiredAttributes(fitNotes[0].fitments, product, vehicle, submodel_name, engine_text)
@@ -92,14 +95,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                             fitNotes: notes,
                         }
                     })
-
-
-
-                    productIds = productDetails.map(product => product.p_id.toString());
                 }
-
-
-
+                productIds = productDetails?.map(product => product?.p_id?.toString());
             } catch (dbErr) {
                 console.error(`[${new Date().toISOString()}] DB Error (getMultipleProducts):`, dbErr);
                 if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
