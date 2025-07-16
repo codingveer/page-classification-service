@@ -14,7 +14,7 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
     const startTime = process.hrtime.bigint();
     try {
         const connectionOptions: mongoose.ConnectOptions = {
-            serverSelectionTimeoutMS: 10000,
+            serverSelectionTimeoutMS: 5000,
             socketTimeoutMS: 45000,
             family: 4,
             maxPoolSize: 10,
