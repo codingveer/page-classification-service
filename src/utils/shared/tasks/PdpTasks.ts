@@ -325,11 +325,11 @@ export default class PdpTasks extends CommonTasks {
         }
 
         if ("year" in attributes || "year" in vehicleParams) {
-            selectedAttributes.year = decode(_get(
+            selectedAttributes.year = _get(
                 attributes,
                 "year.year",
                 _get(vehicleParams, "year", "")
-            ));
+            );
         }
 
         if ("brand" in attributes || "brand" in vehicleParams) {
