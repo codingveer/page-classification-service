@@ -309,46 +309,46 @@ export default class PdpTasks extends CommonTasks {
         const vehicleParams = { ...{}, ...vehicle };
 
         if ("make" in attributes || "make" in vehicleParams) {
-            selectedAttributes.make = _get(
+            selectedAttributes.make = decode(_get(
                 attributes,
                 "make.make_name",
                 _get(attributes, "make.makeName", _get(vehicleParams, "make", ""))
-            );
+            ));
         }
 
         if ("model" in attributes || "model" in vehicleParams) {
-            selectedAttributes.model = _get(
+            selectedAttributes.model = decode(_get(
                 attributes,
                 "model.model_name",
                 _get(attributes, "model.modelName", _get(vehicleParams, "model", ""))
-            );
+            ));
         }
 
         if ("year" in attributes || "year" in vehicleParams) {
-            selectedAttributes.year = _get(
+            selectedAttributes.year = decode(_get(
                 attributes,
                 "year.year",
                 _get(vehicleParams, "year", "")
-            );
+            ));
         }
 
         if ("brand" in attributes || "brand" in vehicleParams) {
-            selectedAttributes.brand = _get(
+            selectedAttributes.brand = decode(_get(
                 attributes,
                 "brand.brand_name",
                 _get(attributes, "brand.brandName", _get(vehicleParams, "brand", ""))
-            );
+            ));
         }
 
         if ("sku" in attributes) {
-            selectedAttributes.sku = _get(attributes, "sku.sku", "");
+            selectedAttributes.sku = decode(_get(attributes, "sku.sku", ""));
         }
 
         const allSelectedAttributes = {
             ...selectedAttributes,
             submodel: decode(attributes?.submodel?.submodelName || attributes?.submodel?.submodel_name || vehicleParams?.submodel || ""),
             ...(attributes?.engine?.cylinders || vehicleParams?.cylinders ?
-                { engine: `${attributes?.engine?.cylinders || vehicleParams?.cylinders} Cyl ${attributes?.engine?.liter || vehicleParams?.liter}L` } :
+                { engine: decode(`${attributes?.engine?.cylinders || vehicleParams?.cylinders} Cyl ${attributes?.engine?.liter || vehicleParams?.liter}L`) } :
                 {})
         }
 
