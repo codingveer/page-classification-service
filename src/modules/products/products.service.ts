@@ -215,7 +215,6 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const part = productDetails.part
 
         const productUri = formatProductUri(
-            vehicle,
             brand,
             part,
             sku

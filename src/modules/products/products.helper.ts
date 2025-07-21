@@ -10,33 +10,10 @@ import { getProductVehicleTitle } from "../pages/pages.helper";
 import { productConstants } from "../../utils/data/product-constants";
 
 const formatProductUri = (
-    vehicle: Vehicle,
     brand: string,
     part: string,
     sku: string
-) => {
-    let productUri = ''
-
-    if (vehicle?.make) {
-        productUri = `/details/${encode(
-            vehicle.make
-        )}/${encode(vehicle.model)}/${encode(
-            brand
-        )}/${encode(part)}/${vehicle.year
-        }/${vehicle.submodel
-            ? encode(vehicle.submodel) + "/"
-            : ""
-        }${vehicle.cylinders
-            ? encode(vehicle.cylinders) + "_Cyl_" + encode(vehicle.liter) + "L" + "/"
-            : ""
-        }${sku.toUpperCase()}.html`
-
-        return productUri
-    }
-
-    productUri = `/${seoEncode(part)}/${seoEncode(brand)}/${sku.toLowerCase()}`;
-    return productUri
-}
+) => `/${seoEncode(part)}/${seoEncode(brand)}/${sku.toLowerCase()}`;
 
 
 const getVehicleDetails = (queryVehicle: Vehicle, urlVehicle: Vehicle) => {
@@ -65,7 +42,6 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle, pageData?: any) 
         const sku = product.sku;
 
         const productUri = formatProductUri(
-            vehicle,
             brand,
             part,
             sku
