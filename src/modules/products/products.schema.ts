@@ -134,7 +134,9 @@ const productsSchema = {
                             items: productSchema
                         }
                     },
-                }
+                },
+                isCachedResponse: { type: 'boolean' }
+
             },
         }
     }
