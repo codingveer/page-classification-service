@@ -6,6 +6,8 @@ import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/cor
 import stkProducts from "../../utils/helpers/stkProducts";
 import stkVariants from "../../utils/helpers/stkVariants";
 import { productConstants } from "../../utils/data/product-constants";
+import { generateHighlightsCacheKey } from "../highlights/highlights.helper";
+import { getCache } from "../../utils/helpers/redis/redis.service";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
     const startTime = Date.now();
@@ -137,7 +139,12 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const sku = query?.sku || pageData?.attributes?.sku?.sku
 
         const Products = getProductModel();
+        const highlightsKey = generateHighlightsCacheKey(`${sku}`);
+        const getHighlightsDataPromise = getCache(highlightsKey);
         const promises = [];
+        if(process.env.REDIS_HOST) {
+            promises.push(getHighlightsDataPromise)
+        }
         promises.push(
             Products.findOne({
                 'sku': String(sku).toUpperCase(),
@@ -173,9 +180,9 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 ])
             )
         }
-        let productDetails, productFitment;
+        let productDetails, productFitment, highlightsData;
         try {
-            [productDetails, productFitment = [{ fitments: [] }]] = await Promise.all(promises);
+            [highlightsData, productDetails, productFitment = [{ fitments: [] }]] = await Promise.all(promises);
         } catch (dbErr) {
             console.error(`[${new Date().toISOString()}] DB Error (findOne/aggregate):`, dbErr);
             if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
@@ -282,6 +289,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const response = {
             seRequired: false,
             ...productDetails,
+            highlights: highlightsData ? highlightsData : [],
             productOptionsEnabled,
             productUri,
             publishChannelId: (productDetails.publishChannelId ?? 0).toString(),
