@@ -20,7 +20,6 @@ const productConstants = {
     team_id: 0,
     recommendedProductId: [],
     interchangeProductId: [],
-    highlights: [],
 }
 
 export {

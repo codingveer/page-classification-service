@@ -106,6 +106,15 @@ export const getCache = async (key: string) => {
     }
 };
 
+export const delCache = async (key) => {
+    try {
+        return await redisClient.del(key);
+    } catch (err) {
+        console.error("Error in delCache:", err);
+        return null;
+    }
+};
+
 const hashSecret = process.env.HASH_SECRET || "LOCAL_HASH_SECRET";
 
 export const getHashedKey = (str: string) => {

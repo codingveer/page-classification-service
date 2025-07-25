@@ -31,7 +31,6 @@ let app: any;
 (async () => {
     app = await buildApp();
     await Promise.all([
-        pdpTests(app),
         testFields(app),
         testSetKit(app),
         testForWOS(app),
@@ -49,7 +48,8 @@ let app: any;
         basicPagesCallValidation(app),
         pagesCallWithVehicleFitmentsValidation(app),
         pagesMissingDomainValidation(app),
-        pageTypeTests(app)
+        pageTypeTests(app),
+        pdpTests(app)
     ])
 })()
 

@@ -12,6 +12,7 @@ import mongoosePlugin from './plugins/mongoose'
 import pageTypeRoute from './modules/pageType/pageType.route'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import { getLiveData } from './database/lib/liveStore'
+import highlightsRoute from './modules/highlights/highlights.route'
 // import { LiveCollectionSchema } from './database/schema'
 // import mongoose from 'mongoose'
 
@@ -163,6 +164,8 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(productsRoute);
     app.register(fitmentRoute);
     app.register(pageTypeRoute);
+    app.register(highlightsRoute);
+
 
     return app
 }
