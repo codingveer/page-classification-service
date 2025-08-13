@@ -89,7 +89,7 @@ export const setCache = async (key: string, value: string) => {
             throw new Error('INVALID TTL VALUE');
         }
 
-        const compressed = await gzipAsync(value);
+        const compressed = await gzipAsync(Buffer.from(value, 'utf8'));
         return await redisClient.set(key, compressed.toString('base64'), 'EX', ttl);
     } catch (err) {
         console.error("ERROR IN SETCACHE:", err.message, {key});
