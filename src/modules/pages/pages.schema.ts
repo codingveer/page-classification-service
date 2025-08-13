@@ -84,9 +84,9 @@ const productDetailsSchema = {
                 },
                 relatedLinks: { type: ['null', 'object'] },
                 videos: { type: 'array', items: {} },
-                isCachedResponse: { type: 'boolean' },
             }
         },
+        isCachedResponse: { type: 'boolean' },
         errors: {
             type: 'array',
             items: {

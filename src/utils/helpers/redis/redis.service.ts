@@ -1,5 +1,10 @@
 import Redis from 'ioredis';
 import crypto from "crypto";
+import { promisify } from 'util';
+import { gzip, gunzip } from 'zlib';
+
+const gzipAsync = promisify(gzip);
+const gunzipAsync = promisify(gunzip);
 
 const { REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
 
@@ -84,7 +89,8 @@ export const setCache = async (key: string, value: string) => {
             throw new Error('INVALID TTL VALUE');
         }
 
-        return await redisClient.set(key, value, 'EX', ttl);
+        const compressed = await gzipAsync(value);
+        return await redisClient.set(key, compressed.toString('base64'), 'EX', ttl);
     } catch (err) {
         console.error("ERROR IN SETCACHE:", err.message, {key});
         throw err;
@@ -99,7 +105,10 @@ export const getCache = async (key: string) => {
         }
 
         const data = await redisClient.get(key);
-        return data ? JSON.parse(data) : null;
+        if (!data) return null;
+
+        const decompressed = await gunzipAsync(Buffer.from(data, 'base64'));
+        return decompressed ? JSON.parse(decompressed.toString()) : null;
     } catch (err) {
         console.error("Error in getCache:", err.message);
         return null;
