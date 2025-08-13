@@ -13,35 +13,13 @@ try {
     throw err;
 }
 
-// export const redisClient = new Redis({
-//     host: REDIS_HOST,
-//     port: parseInt(REDIS_PORT, 10),
-//     password: REDIS_PASSWORD || "",  // Optional if you use a password
-//     // Optionally, add other settings like `db` if needed:
-//     // db: 0,  // Specify the database number (default is 0)
-//     retryStrategy: (times: number) => {
-//         // End reconnecting after 10 attempts
-//         if (times >= 10) {
-//             return undefined;
-//         }
-//         // Reconnect after a backoff time (exponentially growing)
-//         return Math.min(times * 100, 3000);
-//     },
-// });
-
-const redisNodes = [
-    {
-        host: REDIS_HOST,
-        port: parseInt(REDIS_PORT, 10),
-    }
-];
-
-// Create and connect a Redis Cluster client
-export const redisClient = new Redis.Cluster(redisNodes, {
-    redisOptions: {
-        password: REDIS_PASSWORD || "",
-    },
-    clusterRetryStrategy: (times: number) => {
+export const redisClient = new Redis({
+    host: REDIS_HOST,
+    port: parseInt(REDIS_PORT, 10),
+    password: REDIS_PASSWORD || "",  // Optional if you use a password
+    // Optionally, add other settings like `db` if needed:
+    // db: 0,  // Specify the database number (default is 0)
+    retryStrategy: (times: number) => {
         // End reconnecting after 10 attempts
         if (times >= 10) {
             return undefined;
@@ -51,12 +29,37 @@ export const redisClient = new Redis.Cluster(redisNodes, {
     },
 });
 
+// const redisNodes = [
+//     {
+//         host: REDIS_HOST,
+//         port: parseInt(REDIS_PORT, 10),
+//     }
+// ];
+
+// // Create and connect a Redis Cluster client
+// export const redisClient = new Redis.Cluster(redisNodes, {
+//     redisOptions: {
+//         password: REDIS_PASSWORD || "",
+//     },
+//     clusterRetryStrategy: (times: number) => {
+//         // End reconnecting after 10 attempts
+//         if (times >= 10) {
+//             return undefined;
+//         }
+//         // Reconnect after a backoff time (exponentially growing)
+//         return Math.min(times * 100, 3000);
+//     },
+// });
+
 redisClient.on('connect', () => console.info('Redis client connected', REDIS_HOST));
 redisClient.on('error', (err) => {
     console.error("Redis cluster connection error:", err.message);
 });
 
 export const setCache = async (key: string, value: string) => {
+    console.log('====================================');
+    console.log('setCache');
+    console.log('====================================');
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
             console.warn("Redis cluster is down, skipping setCache.");
