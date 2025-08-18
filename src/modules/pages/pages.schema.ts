@@ -87,6 +87,7 @@ const productDetailsSchema = {
             }
         },
         isCachedResponse: { type: 'boolean' },
+        cacheKey: { type: 'string' },
         errors: {
             type: 'array',
             items: {

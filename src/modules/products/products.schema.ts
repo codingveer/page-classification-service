@@ -135,7 +135,8 @@ const productsSchema = {
                         }
                     },
                 },
-                isCachedResponse: { type: 'boolean' }
+                isCachedResponse: { type: 'boolean' },
+                cacheKey: { type: 'string' }
 
             },
         }
