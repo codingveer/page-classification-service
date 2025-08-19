@@ -143,7 +143,7 @@ async function buildApp(): Promise<FastifyInstance> {
         reply.code(201).send({ message: 'Hello world' })
     })
 
-       // Route with compression enabled
+    // Route with compression enabled
     app.register(async (instance) => {
         await instance.register(fastifyCompress, { global: false })
 
