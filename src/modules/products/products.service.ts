@@ -10,7 +10,7 @@ import { generateHighlightsCacheKey } from "../highlights/highlights.helper";
 import { getCache } from "../../utils/helpers/redis/redis.service";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
-    const startTime = Date.now();
+    const startTime = performance.now();
     try {
         let productIds = query?.productIds ? JSON.parse(query.productIds) : null
         const urlVehicle = {
@@ -126,13 +126,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 // if (realtimePricings) {
                 formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
                 // }
-                const responseTime = Date.now() - startTime;
-                console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime}ms | Status: 200`);
+                const responseTime = performance.now() - startTime;
+                console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
                 return formattedProducts
             }
 
-            const responseTime = Date.now() - startTime;
-            console.warn(`[${new Date().toISOString()}] No products found | ResponseTime: ${responseTime}ms | Status: 404`);
+            const responseTime = performance.now() - startTime;
+            console.warn(`[${new Date().toISOString()}] No products found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
             return []
         }
 
@@ -141,9 +141,9 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const Products = getProductModel();
         const highlightsKey = generateHighlightsCacheKey(`${sku}`);
         const getHighlightsDataPromise = getCache(highlightsKey);
-        const promises = [];
+        const promises = [null];
         if(process.env.REDIS_HOST) {
-            promises.push(getHighlightsDataPromise)
+            promises[0] = getHighlightsDataPromise
         }
         promises.push(
             Products.findOne({
@@ -213,8 +213,8 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         })
 
         if (!productDetails) {
-            const responseTime = Date.now() - startTime;
-            console.error(`[${new Date().toISOString()}] No Product was found | ResponseTime: ${responseTime}ms | Status: 404`);
+            const responseTime = performance.now() - startTime;
+            console.error(`[${new Date().toISOString()}] No Product was found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
             return []
         }
 
@@ -229,7 +229,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const productImageUrl = getImageUrl(sku);
         const pricing = getProductPricing(productDetails);
         let realtimePrice = [];
-        if (!pageData?.avoidRTPCall) {
+        if (pageData && !pageData?.avoidRTPCall) {
             try {
                 realtimePrice = await getRealTimePricing(productDetails.p_id);
             } catch (rtErr) {
@@ -313,13 +313,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             ...productConstants
         }
 
-        const responseTime = Date.now() - startTime;
-        console.log(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime}ms | Status: 200`);
+        const responseTime = performance.now() - startTime;
+        console.log(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
         return response
 
     } catch (err) {
-        const responseTime = Date.now() - startTime;
-        console.error(`[${new Date().toISOString()}] 500 Error | ResponseTime: ${responseTime}ms | Status: 500`);
+        const responseTime = performance.now() - startTime;
+        console.error(`[${new Date().toISOString()}] 500 Error | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
         console.error(`[${new Date().toISOString()}] Error Message:`, err?.message);
         console.error(`[${new Date().toISOString()}] Error Stack:`, err?.stack);
 

@@ -6,6 +6,7 @@ const ProductsOptions = {
     schema: productsSchema,
     preHandler: pdpValidator,
     handler: ProductsController,
+    compress: {}
 };
 
 export { ProductsOptions };

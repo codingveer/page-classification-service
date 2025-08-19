@@ -18,7 +18,6 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
             socketTimeoutMS: 45000,
             family: 4,
             maxPoolSize: 10,
-            minPoolSize: 5,
             ssl: true,
             tls: true,
             tlsAllowInvalidCertificates: true,
@@ -30,7 +29,6 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
             maxIdleTimeMS: 60000,
             waitQueueTimeoutMS: 10000,
             maxConnecting: 5,
-            directConnection: true,
             authSource: 'admin',
             authMechanism: 'SCRAM-SHA-1'
         };
