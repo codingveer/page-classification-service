@@ -136,7 +136,8 @@ const productsSchema = {
                         responseTime: { type: 'string' },
                     },
                 },
-                isCachedResponse: { type: 'boolean' }
+                isCachedResponse: { type: 'boolean' },
+                cacheKey: { type: 'string' }
 
             },
         }

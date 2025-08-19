@@ -2,7 +2,7 @@ import {
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
-import { getCache, setCache } from "./redis.service";
+import { getCache, getHashedKey, setCache } from "./redis.service";
 import { QueryType } from "../../../modules/pageType/pageType.type";
 
 export const redisGetCacheMiddleware = async (
@@ -13,13 +13,13 @@ export const redisGetCacheMiddleware = async (
 
     if (isRedisCachingEnabled) {
         try {
-            const redisCacheKey = req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : req.url
+            const redisCacheKey = req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)
             const cachedResponse = await getCache(redisCacheKey);
             reply.locals.redisCacheKey = redisCacheKey
 
             if (cachedResponse) {
                 reply.locals.cacheResponseSent = true
-                reply.code(200).send({ ...cachedResponse, isCachedResponse: true });
+                reply.code(200).send({ ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey });
             }
         } catch (error) {
             console.error("Error in Redis Get Cache:", error.message);
