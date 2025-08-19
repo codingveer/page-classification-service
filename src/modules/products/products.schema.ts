@@ -132,7 +132,8 @@ const productsSchema = {
                         products: {
                             type: 'array',
                             items: productSchema
-                        }
+                        },
+                        responseTime: { type: 'string' },
                     },
                 },
                 isCachedResponse: { type: 'boolean' },

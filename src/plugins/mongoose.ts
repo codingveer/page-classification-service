@@ -49,7 +49,6 @@ async function mongoosePlugin(fastify) {
                 return
             }
             Logger.error('MongoDB disconnected. Attempting to reconnect...');
-            process.exit(1); // Exit if database disconnects
         });
 
         mongoose.connection.on('error', (err) => {

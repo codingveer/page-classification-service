@@ -5,14 +5,15 @@ import fastifyCors from '@fastify/cors'
 import qs from 'qs'
 import fastifyCookie from '@fastify/cookie'
 import { configDotenv } from 'dotenv'
-import pagesRoute from './modules/pages/pages.route'
-import productsRoute from './modules/products/products.route'
 import fitmentRoute from './modules/fitment/fitment.route'
 import mongoosePlugin from './plugins/mongoose'
 import pageTypeRoute from './modules/pageType/pageType.route'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import { getLiveData } from './database/lib/liveStore'
 import highlightsRoute from './modules/highlights/highlights.route'
+import fastifyCompress from '@fastify/compress'
+import { PagesOptions } from './modules/pages/pages.options'
+import { ProductsOptions } from './modules/products/products.options'
 // import { LiveCollectionSchema } from './database/schema'
 // import mongoose from 'mongoose'
 
@@ -142,6 +143,14 @@ async function buildApp(): Promise<FastifyInstance> {
         reply.code(201).send({ message: 'Hello world' })
     })
 
+    // Route with compression enabled
+    app.register(async (instance) => {
+        await instance.register(fastifyCompress, { global: false })
+
+        instance.get('/v3/pages', PagesOptions)
+        instance.get('/v2/product', ProductsOptions)
+    })
+
     app.get('/live-config', async () => {
         return getLiveData()
     })
@@ -160,8 +169,8 @@ async function buildApp(): Promise<FastifyInstance> {
     //     reply.send({ status: 'refreshed', data: doc })
     // })
 
-    app.register(pagesRoute);
-    app.register(productsRoute);
+    // app.register(pagesRoute);
+    // app.register(productsRoute);
     app.register(fitmentRoute);
     app.register(pageTypeRoute);
     app.register(highlightsRoute);
