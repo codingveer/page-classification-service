@@ -102,13 +102,10 @@ export default class Tasks {
         const apiCalls = this._initApiCalls();
         const methodList = _.keys(apiCalls);
 
-
-
         if (!methodList.length) throw new BadRequestError('Fields and section parameter is missing');
 
         const promises = methodList.map((methodName) => {
             const method = apiCalls[methodName];
-
             return Promise.resolve(method.call(this))
                 .catch(compositeErrorHandler);
         });
@@ -116,7 +113,6 @@ export default class Tasks {
         const result = await Promise.all(promises);
         const data = methodList.reduce((obj, methodName, idx) => {
             _.set(obj, methodName, result[idx]);
-
             return obj;
         }, {});
 

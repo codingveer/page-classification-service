@@ -77,18 +77,22 @@ export default class PdpController extends BaseController {
         );
 
         const tasks: any = new PdpTasks(fields, params);
+        console.time('PDP Tasks');
         const result: any = await tasks.exec();
+        console.timeEnd('PDP Tasks');
         result.headings = {}
         const { domain, pageType } = params;
 
         // Check if URI is coming from /details
         const isNonSKUDetailsPage = pageData.request_url ? pageData.request_url.includes('/details') : false;
 
+        console.time('product details');
         const prData = await Promise.all([
             rtpiPromise,
             productToolsPromise,
         ])
             .then(([realtimePrice, productTools]) => {
+                console.timeEnd('product details');
                 if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
                     const metaSrvc = tasks.locals['meta'];
                     result['canonicalUri'] = '';
