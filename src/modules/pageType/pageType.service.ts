@@ -2,6 +2,7 @@ import { QueryType } from "./pageType.type";
 import patternPriority from "./pattern.priority";
 import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
+import productsHandler from "../products/products.service";
 
 type ProductLeanDoc = { p_id?: string; sku?: string; _id?: unknown } | null;
 type ParamTypeData = Record<string, any>;
@@ -65,7 +66,7 @@ function constructPDPRedirectResponse(request_url: string, part: any): object {
     };
 }
 
-function constructResponse(paramsTypeData: ParamTypeData[], request_url: string, page_type: string): object {
+function constructResponse(paramsTypeData: ParamTypeData[], request_url: string, page_type: string, preFetchedSkuDoc: object): object {
     const mappedItems = paramsTypeData.reduce((acc, item) => {
         if (item.type) acc[item.type] = item;
         else if (item.sku) acc["sku"] = item;
@@ -156,6 +157,7 @@ function constructResponse(paramsTypeData: ParamTypeData[], request_url: string,
             page_type,
             request_url,
             attributes,
+            productDetails: preFetchedSkuDoc
         },
     };
 }
@@ -285,7 +287,7 @@ const pageTypeHandler = async (query: QueryType) => {
 
         const pageTypesPromise = PageTypeModel.find(paramsTypeQuery).lean();
         const skuPromise: Promise<ProductLeanDoc> = shouldTrySku
-            ? (ProductsModel.findOne({ sku: skuCandidate }, { p_id: 1, sku: 1, _id: 1 }).lean() as Promise<ProductLeanDoc>)
+            ? (productsHandler({sku: skuCandidate, op: "getProductDetails"}) as Promise<ProductLeanDoc>)
             : Promise.resolve(null);
 
         // Parallel wait
@@ -315,7 +317,7 @@ const pageTypeHandler = async (query: QueryType) => {
         const page_type = patternPriority[pageTypeMapingKey];
         if (!page_type) return construct404Response(`No page_type found for key: ${pageTypeMapingKey}`);
 
-        return constructResponse(finalParamsTypeData, request_url, page_type);
+        return constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc);
     } catch (error: any) {
         console.error("Error in pageTypeHandler", error);
         return {

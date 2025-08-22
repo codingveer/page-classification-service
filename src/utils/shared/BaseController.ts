@@ -4,7 +4,7 @@ export default class BaseController {
     constructor() {
     }
 
-    async getFields(request, pageType?) {
+    getFields(request, pageType?) {
         const { query, body } = request;
         const fields = query?.fields != undefined ? query.fields : body && body.fields != undefined ? body.fields : undefined
         const section = query?.section != undefined ? query.section : body && body.section != undefined ? body.section : undefined
@@ -20,7 +20,7 @@ export default class BaseController {
             fieldList = ([...new Set(fieldList)]).filter(e => (e !== ''));
         }
 
-        return Promise.resolve(fieldList);
+        return fieldList
     }
 
     /**
@@ -33,7 +33,7 @@ export default class BaseController {
    *
    * @returns {Object}
    */
-    async _aboveFields(fields) {
+    _aboveFields(fields) {
         let fieldList = [];
         fieldList = fieldList.concat(fields.split(',').map(e => e.trim()));
         fieldList = ([...new Set(fieldList)]).filter(e => (e !== ''));

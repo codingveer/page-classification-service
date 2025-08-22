@@ -40,14 +40,8 @@ export default class PdpController extends BaseController {
         if (this.onLoad(request)) {
             rtpiPromise = this._realtimePrice(request, pageData);
             productToolsPromise = this._productTools(request, pageData);
-
-            const pr = await Promise.all([
-                this.getFields(request, 'sku'),
-                this._productDetails(pageData, request),
-            ]);
-            productDetails = pr[1]
-
-            fields = pr[0].filter(item => !Array.isArray(item));
+            const fieldsData = this.getFields(request, 'sku')
+            fields = fieldsData.filter(item => !Array.isArray(item));
         } else {
             fields = await this.getFields(request);
             const collection = [
@@ -69,7 +63,6 @@ export default class PdpController extends BaseController {
         // Get static list from `strikethrough_ab` widget
         const { stkProducts = {}, stkVariants = {} } = getProductsForStkPricing({});
 
-
         const params = this._initParams(
             request,
             pageData,
@@ -77,22 +70,19 @@ export default class PdpController extends BaseController {
         );
 
         const tasks: any = new PdpTasks(fields, params);
-        console.time('PDP Tasks');
-        const result: any = await tasks.exec();
-        console.timeEnd('PDP Tasks');
-        result.headings = {}
-        const { domain, pageType } = params;
 
         // Check if URI is coming from /details
         const isNonSKUDetailsPage = pageData.request_url ? pageData.request_url.includes('/details') : false;
 
-        console.time('product details');
         const prData = await Promise.all([
+            tasks.exec(),
             rtpiPromise,
             productToolsPromise,
         ])
-            .then(([realtimePrice, productTools]) => {
-                console.timeEnd('product details');
+            .then(([result, realtimePrice, productTools]) => {
+                productDetails = pageData?.productDetails || productDetails;
+                result.headings = {}
+                const { domain, pageType } = params;
                 if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
                     const metaSrvc = tasks.locals['meta'];
                     result['canonicalUri'] = '';
@@ -252,7 +242,7 @@ vehicle,
 op,
 sku,
 */
-        const details = await productsHandler(request.query, {...pageData, avoidRTPCall: true})
+        const details = await productsHandler(request.query, { ...pageData, avoidRTPCall: true })
 
         if (details['sku'] == undefined) {
             throw new ProductDetailsError(
@@ -327,7 +317,7 @@ sku,
         return {
             pageData,
             product: {
-                ...productDetails,
+                ...(pageData?.productDetails ? pageData.productDetails : productDetails),
                 page: this._get(pageData, 'page_type', null),
                 attributes: this._pageAttr(pageData),
             },
