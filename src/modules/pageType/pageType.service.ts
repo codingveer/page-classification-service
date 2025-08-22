@@ -66,7 +66,7 @@ function constructPDPRedirectResponse(request_url: string, part: any): object {
     };
 }
 
-function constructResponse(paramsTypeData: ParamTypeData[], request_url: string, page_type: string, preFetchedSkuDoc: object): object {
+function constructResponse(paramsTypeData: ParamTypeData[], request_url: string, page_type: string, preFetchedSkuDoc: object, isPagesCall?: boolean): object {
     const mappedItems = paramsTypeData.reduce((acc, item) => {
         if (item.type) acc[item.type] = item;
         else if (item.sku) acc["sku"] = item;
@@ -157,7 +157,7 @@ function constructResponse(paramsTypeData: ParamTypeData[], request_url: string,
             page_type,
             request_url,
             attributes,
-            productDetails: preFetchedSkuDoc
+            ...(isPagesCall ? {productDetails: preFetchedSkuDoc} : {})
         },
     };
 }
@@ -231,7 +231,7 @@ async function getParamTypes(
     return { paramTypes, paramsTypeData: paramsData };
 }
 
-const pageTypeHandler = async (query: QueryType) => {
+const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
     try {
     // Model getters may be sync, but we keep them together here for clarity.
         const ProductsModel = getProductModel();
@@ -317,7 +317,7 @@ const pageTypeHandler = async (query: QueryType) => {
         const page_type = patternPriority[pageTypeMapingKey];
         if (!page_type) return construct404Response(`No page_type found for key: ${pageTypeMapingKey}`);
 
-        return constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc);
+        return constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc, isPagesCall);
     } catch (error: any) {
         console.error("Error in pageTypeHandler", error);
         return {
