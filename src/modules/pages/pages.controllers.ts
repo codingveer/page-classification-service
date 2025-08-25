@@ -46,7 +46,9 @@ const PagesController = async (request: FastifyRequest<{
 
     try {
         const query = {request_url: uri, site: domain}
-        const pagesResponse = await pageTypeHandler(query);
+        console.time('pageTypeHandler');
+        const pagesResponse = await pageTypeHandler(query, true);
+        console.timeEnd('pageTypeHandler');
         pages = (pagesResponse as any)?.results 
         // pages = await _getPageTypeData(domain, uri, tid);
     } catch (error) {
