@@ -109,7 +109,9 @@ const PagesController = async (request: FastifyRequest<{
                 return reply.code(500).send("Unknown page type.");
         }
     } catch (error) {
-        return reply.code(500).send(error.message);
+        console.error("PagesController error:", error.message);
+        const pageNotFoundResponse = await pageNotFound.index(request);
+        return reply.code(400).send({ data: pageNotFoundResponse });
     }
 };
 
