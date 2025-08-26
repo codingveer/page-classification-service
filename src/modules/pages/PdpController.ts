@@ -73,14 +73,27 @@ export default class PdpController extends BaseController {
 
         // Check if URI is coming from /details
         const isNonSKUDetailsPage = pageData.request_url ? pageData.request_url.includes('/details') : false;
-
-        const prData = await Promise.all([
+        const promises = [
             tasks.exec(),
             rtpiPromise,
             productToolsPromise,
-        ])
-            .then(([result, realtimePrice, productTools]) => {
-                productDetails = pageData?.productDetails || productDetails;
+        ];
+
+        if(request?.query?.vehicle || pageData?.attributes?.year){
+            promises.push(this._productDetails(pageData, request))
+        }
+
+        const prData = await Promise.all(promises)
+            .then(([result, realtimePrice, productTools, productsData]) => {
+                result.productDetails = result?.productDetails ? result.productDetails : pageData?.productDetails || productDetails;
+                if(productsData) {
+                    const productAttributes = [...(result?.productDetails?.productAttributes || [])];
+                    const skuTitle = result?.productDetails?.skuTitle;
+                    result.productDetails = {...(result?.productDetails || {}), ...productsData};
+                    result.productDetails.productAttributes = productAttributes.length ? productAttributes : productsData?.productAttributes;
+                    result.productDetails.skuTitle = skuTitle ? skuTitle : productsData?.skuTitle;
+                }
+            
                 result.headings = {}
                 const { domain, pageType } = params;
                 if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
@@ -100,7 +113,7 @@ export default class PdpController extends BaseController {
 
                     const updatedPriceStk = getStaticSavingAmount(
                         existingPricingModel,
-                        productDetails,
+                        result.productDetails,
                         stk,
                         stkProducts,
                         stkVariants,
