@@ -83,142 +83,141 @@ export default class PdpController extends BaseController {
             promises.push(this._productDetails(pageData, request))
         }
 
-        const prData = await Promise.all(promises)
-            .then(([result, realtimePrice, productTools, productsData]) => {
-                result.productDetails = result?.productDetails ? result.productDetails : pageData?.productDetails || productDetails;
-                if(productsData) {
-                    const productAttributes = [...(result?.productDetails?.productAttributes || [])];
-                    const skuTitle = result?.productDetails?.skuTitle;
-                    result.productDetails = {...(result?.productDetails || {}), ...productsData};
-                    result.productDetails.productAttributes = productAttributes.length ? productAttributes : productsData?.productAttributes;
-                    result.productDetails.skuTitle = skuTitle ? skuTitle : productsData?.skuTitle;
-                }
-            
-                result.headings = {}
-                const { domain, pageType } = params;
-                if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
-                    const metaSrvc = tasks.locals['meta'];
-                    result['canonicalUri'] = '';
-                    result.meta.tags.push(metaSrvc.noIndexNoFollow());
-                }
+        const [result, realtimePrice, productTools, productsData] = await Promise.all(promises);
 
-                if (this.inFields(fields, 'productDetails')) {
-                    const kitData = this._get(result, 'kitData');
-                    const setKitData = this._get(result, 'setKitData');
-                    const upsellProducts = this._get(result, 'upsellProducts');
-                    const recommendedProducts = this._get(result, 'recommendedProducts');
+        result.productDetails = result?.productDetails ? result.productDetails : pageData?.productDetails || productDetails;
 
-                    const pricing = this._get(result, 'productDetails.pricing');
-                    const existingPricingModel = getUpdatedPricing(pricing, realtimePrice);
+        if (productsData) {
+            const productAttributes = [...(result?.productDetails?.productAttributes || [])];
+            const skuTitle = result?.productDetails?.skuTitle;
+            result.productDetails = {...(result?.productDetails || {}), ...productsData};
+            result.productDetails.productAttributes = productAttributes.length ? productAttributes : productsData?.productAttributes;
+            result.productDetails.skuTitle = skuTitle ? skuTitle : productsData?.skuTitle;
+        }
 
-                    const updatedPriceStk = getStaticSavingAmount(
-                        existingPricingModel,
-                        result.productDetails,
-                        stk,
-                        stkProducts,
-                        stkVariants,
-                    );
+        result.headings = {}
+        const { domain, pageType } = params;
+        if (result.meta && (isNonSKUDetailsPage || pageType !== 'sku' || this._withUtmTid(request)) && tasks?.locals?.meta) {
+            const metaSrvc = tasks.locals['meta'];
+            result['canonicalUri'] = '';
+            result.meta.tags.push(metaSrvc.noIndexNoFollow());
+        }
 
-                    const { year, make, model, submodel, engine, cylinders, liter } = result?.selectedAttributes || {};
+        if (this.inFields(fields, 'productDetails')) {
+            const kitData = this._get(result, 'kitData');
+            const setKitData = this._get(result, 'setKitData');
+            const upsellProducts = this._get(result, 'upsellProducts');
+            const recommendedProducts = this._get(result, 'recommendedProducts');
 
-                    const selectedVehicle = {
-                        ...(year && year.indexOf("-") === -1 ? { year: year } : {}),
-                        ...(make ? { make: make } : {}),
-                        ...(model ? { model: model } : {}),
-                        ...(submodel ? { submodel: submodel } : {}),
-                        ...(engine ? { engine: engine } : {}),
-                        ...(cylinders ? { cylinders: cylinders } : {}),
-                        ...(liter ? { liter: liter } : {}),
-                    };
+            const pricing = this._get(result, 'productDetails.pricing');
+            const existingPricingModel = getUpdatedPricing(pricing, realtimePrice);
 
+            const updatedPriceStk = getStaticSavingAmount(
+                existingPricingModel,
+                result.productDetails,
+                stk,
+                stkProducts,
+                stkVariants,
+            );
 
-                    (result as any).productDetails.pricing = updatedPriceStk;
-                    (result as any).productDetails.repairTools = productTools;
-                    (result as any).productDetails.kitData = kitData?.length > 0 ? kitData : null;
-                    (result as any).productDetails.setKitData = setKitData?.length > 0 ? setKitData : null;
-                    (result as any).productDetails.upsellProducts = upsellProducts;
-                    (result as any).productDetails.upsellSetKitProductIds = result?.productDetails?.upsellSetKitProductIds ?? [];
-                    (result as any).productDetails.recommendedProducts = recommendedProducts;
-                    (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;
-                    (result as any).productDetails.hasFitNote = false;
-                    if (Object.keys(selectedVehicle).length) {
-                        (result as any).productDetails.selectedVehicle = selectedVehicle;
-                        (result as any).productDetails.hasFitNote = false;
-                        (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false;
+            const { year, make, model, submodel, engine, cylinders, liter } = result?.selectedAttributes || {};
+
+            const selectedVehicle = {
+                ...(year && year.indexOf("-") === -1 ? { year: year } : {}),
+                ...(make ? { make: make } : {}),
+                ...(model ? { model: model } : {}),
+                ...(submodel ? { submodel: submodel } : {}),
+                ...(engine ? { engine: engine } : {}),
+                ...(cylinders ? { cylinders: cylinders } : {}),
+                ...(liter ? { liter: liter } : {}),
+            };
+
+            (result as any).productDetails.pricing = updatedPriceStk;
+            (result as any).productDetails.repairTools = productTools;
+            (result as any).productDetails.kitData = kitData?.length > 0 ? kitData : null;
+            (result as any).productDetails.setKitData = setKitData?.length > 0 ? setKitData : null;
+            (result as any).productDetails.upsellProducts = upsellProducts;
+            (result as any).productDetails.upsellSetKitProductIds = result?.productDetails?.upsellSetKitProductIds ?? [];
+            (result as any).productDetails.recommendedProducts = recommendedProducts;
+            (result as any).productDetails.fitNotes = result?.productDetails?.fitNotes || result?.vehicleFitments?.fitNotes;
+            (result as any).productDetails.hasFitNote = false;
+    
+            if (Object.keys(selectedVehicle).length) {
+                (result as any).productDetails.selectedVehicle = selectedVehicle;
+                (result as any).productDetails.hasFitNote = false;
+                (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false;
+            }
+
+            (result as any).productDetails.isVehicleFit = false;
+            (result as any).productDetails.kitType = result?.productDetails?.kitType ?? 'null';
+
+            if (result?.productDetails?.fitNotes?.length) {
+                (result as any).productDetails.isVehicleFit = true;
+                (result as any).productDetails.hasFitNote = result?.productDetails?.fitNotes.some(item => {
+                    if (item.fnotes) {
+                        return true;
                     }
+                });
 
-                    (result as any).productDetails.isVehicleFit = false;
-                    (result as any).productDetails.kitType = result?.productDetails?.kitType ?? 'null';
-
-                    if (result?.productDetails?.fitNotes?.length) {
-                        (result as any).productDetails.isVehicleFit = true;
-                        (result as any).productDetails.hasFitNote = result?.productDetails?.fitNotes.some(item => {
-                            if (item.fnotes) {
-                                return true;
-                            }
-                        });
-
-                        (result as any).productDetails.productAttributes.forEach((item) => {
-                            if (item.label === 'Location' && result?.productDetails?.fitNotes?.[0]?.location) {
-                                item.value = result?.productDetails?.fitNotes[0].location;
-                            }
-                        });
-
-                        if (!(result as any).productDetails.seRequired) {
-                            (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false
-                        }
-
-                        const { selectedVehicle, fitNotes } = result.productDetails;
-                        (result as any).productDetails.skuTitle = getSkuTitle(result.productDetails, selectedVehicle, fitNotes)
-
-                        const fitNoteValue = result?.productDetails?.fitNotes?.find(item => item.fnotes)?.fnotes || '';
-                        if (fitNoteValue) {
-                            (result as any).productDetails.productAttributes.push({
-                                label: 'Fitnotes',
-                                value: fitNoteValue
-                            })
-                        }
+                (result as any).productDetails.productAttributes.forEach((item) => {
+                    if (item.label === 'Location' && result?.productDetails?.fitNotes?.[0]?.location) {
+                        item.value = result?.productDetails?.fitNotes[0].location;
                     }
+                });
 
-                    if (result.meta && result.meta.title) {
-                        result.meta.title = result.meta.title.replace(
-                            /{sku_title}/g,
-                            result.productDetails.skuTitle || ''
-                        );
-
-                        result.meta.title = result.meta.title.replace(
-                            /{manufacturer_num}/g,
-                            result.productDetails?.mfrNumber || ''
-                        );
-
-                    }
-
-                    if (result['kitData'] != undefined)
-                        delete (result['kitData'].kitData);
-                    delete (result['setKitData']);
-                    delete (result['upsellProducts']);
-                    delete (result['recommendedProducts']);
-                    delete (result?.vehicleFitments?.fitNotes);
-                    delete (result?.vehicleFitments?.seRequired);
+                if (!(result as any).productDetails.seRequired) {
+                    (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false
                 }
 
-                if (this.inFields(fields, 'structuredData')) {
-                    result['structuredData'] = this._structuredData(result, domain);
-                    result.structuredData.forEach(item => {
-                        if (item['@type'] === 'Product') {
-                            item.name = result?.meta?.title ?? result.productDetails?.skuTitle;
-                        }
-                    });
-                }
+                const { selectedVehicle, fitNotes } = result.productDetails;
+                (result as any).productDetails.skuTitle = getSkuTitle(result.productDetails, selectedVehicle, fitNotes)
 
-                if (this.inFields(fields, 'header', 'headings')) {
-                    result['header'] = this._header(result);
-                    result['headings'].page = result.header;
+                const fitNoteValue = result?.productDetails?.fitNotes?.find(item => item.fnotes)?.fnotes || '';
+                if (fitNoteValue) {
+                    (result as any).productDetails.productAttributes.push({
+                        label: 'Fitnotes',
+                        value: fitNoteValue
+                    })
                 }
+            }
 
-                return this.filterByFields(fields, result);
+            if (result.meta && result.meta.title) {
+                result.meta.title = result.meta.title.replace(
+                    /{sku_title}/g,
+                    result.productDetails.skuTitle || ''
+                );
+
+                result.meta.title = result.meta.title.replace(
+                    /{manufacturer_num}/g,
+                    result.productDetails?.mfrNumber || ''
+                );
+            }
+
+            if (result['kitData'] != undefined)
+                delete (result['kitData'].kitData);
+            delete (result['setKitData']);
+            delete (result['upsellProducts']);
+            delete (result['recommendedProducts']);
+            delete (result?.vehicleFitments?.fitNotes);
+            delete (result?.vehicleFitments?.seRequired);
+        }
+
+        if (this.inFields(fields, 'structuredData')) {
+            result['structuredData'] = this._structuredData(result, domain);
+            result.structuredData.forEach(item => {
+                if (item['@type'] === 'Product') {
+                    item.name = result?.meta?.title ?? result.productDetails?.skuTitle;
+                }
             });
-        return prData
+        }
+
+        if (this.inFields(fields, 'header', 'headings')) {
+            result['header'] = this._header(result);
+            result['headings'].page = result.header;
+        }
+
+        const pageResult = this.filterByFields(fields, result);
+        return pageResult;
     }
 
 
