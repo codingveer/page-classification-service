@@ -17,7 +17,7 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
             serverSelectionTimeoutMS: 5000,
             socketTimeoutMS: 45000,
             family: 4,
-            maxPoolSize: 10,
+            maxPoolSize: 500,
             ssl: true,
             tls: true,
             tlsAllowInvalidCertificates: true,
