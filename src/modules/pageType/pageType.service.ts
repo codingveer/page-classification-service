@@ -144,93 +144,115 @@ async function resolveParamTypesByPattern(
     preFetchedSkuDoc: ProductLeanDoc,
     request_url: string
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
-    // 1. Find all pattern keys that have the same number of segments as the URL params
-    const possiblePatterns = Object.keys(patternPriority).filter(
-        key => key.split('_').length === urlParams.length
-    );
+    try {
+        // 1. Find all pattern keys that have the same number of segments as the URL params
+        const possiblePatterns = Object.keys(patternPriority).filter(
+            key => key.split('_').length === urlParams.length
+        );
 
-    // 2. Try each possible pattern in order
-    for (const patternKey of possiblePatterns) {
-        const expectedTypes = patternKey.split('_');
-        const finalParams: ParamTypeData[] = [];
-        let valid = true;
+        // 2. Try each possible pattern in order
+        for (const patternKey of possiblePatterns) {
+            const expectedTypes = patternKey.split('_');
+            const finalParams: ParamTypeData[] = [];
+            let valid = true;
 
-        // 3. For each param, try to match it to the expected type in the pattern
-        for (let i = 0; i < urlParams.length; i++) {
-            const param = urlParams[i];
-            const expectedType = expectedTypes[i];
+            // 3. For each param, try to match it to the expected type in the pattern
+            for (let i = 0; i < urlParams.length; i++) {
+                const param = urlParams[i];
+                const expectedType = expectedTypes[i];
 
-            // 3a. Special handling for SKU: must match prefetched SKU doc
-            if (expectedType === "sku") {
-                const sku = (param || "").toUpperCase();
-                if (preFetchedSkuDoc && preFetchedSkuDoc.sku?.toUpperCase() === sku && preFetchedSkuDoc.p_id) {
-                    finalParams.push(preFetchedSkuDoc);
+                // 0. Check if param exists in paramsTypeData by key
+                const existsInData = paramsTypeData.some(item => item.key === param);
+                if (!existsInData && expectedType !== "sku" && expectedType !== "univ") {
+                    valid = false;
+                    return construct404Response(
+                        `"${param}" is not a valid param`
+                    );
+                }
+
+                // 3a. Special handling for SKU: must match prefetched SKU doc
+                if (expectedType === "sku") {
+                    const sku = (param || "").toUpperCase();
+                    if (preFetchedSkuDoc && preFetchedSkuDoc.sku?.toUpperCase() === sku && preFetchedSkuDoc.p_id) {
+                        finalParams.push(preFetchedSkuDoc);
+                        continue;
+                    }
+                    valid = false;
+                    // PDP redirect logic: if 3 params and both part and brand are present, redirect
+                    if (
+                        urlParams.length === 3 &&
+                        paramsTypeData.some((item) => item.type === "part") &&
+                        paramsTypeData.some((item) => item.type === "brand")
+                    ) {
+                        const part = paramsTypeData.find((item) => item.type === "part");
+                        return constructPDPRedirectResponse(request_url || "", part);
+                    }
+                }
+
+                // 3b. Special handling for "univ": just continue if param is "univ"
+                if (expectedType === "univ" && (param || "").toLowerCase() === "univ") {
                     continue;
                 }
-                valid = false;
-                break;
-            }
 
-            // 3b. Special handling for "univ": just continue if param is "univ"
-            if (expectedType === "univ" && (param || "").toLowerCase() === "univ") {
-                continue;
-            }
+                let matching: ParamTypeData | undefined;
 
-            let matching: ParamTypeData | undefined;
-
-            // 3c. Special handling for "model": must follow "make" and match make_id
-            if (expectedType === "model") {
-                const make = finalParams[finalParams.length - 1];
-                if (!make || make.type !== "make") {
-                    valid = false;
-                    break;
+                // 3c. Special handling for "model": must follow "make" and match make_id
+                if (expectedType === "model") {
+                    const make = finalParams.find(param => param.type === "make");
+                    if (!make) {
+                        valid = false;
+                        return construct404Response(
+                            `Model param "${param}" does not have a preceding make in the URL.`
+                        );
+                    }
+                    matching = paramsTypeData.find(
+                        (item) =>
+                            item.type === "model" &&
+                            item.key === param &&
+                            item.make_id === make.id
+                    );
+                    if (!matching) {
+                        valid = false;
+                        return construct404Response(
+                            `Model param "${param}" does not match any model with make_id "${make.id}".`
+                        );
+                    }
+                } else {
+                    // 3d. Default: find a matching entry by key and type
+                    matching = paramsTypeData.find(
+                        (item) => item.key === param && item.type === expectedType
+                    );
+                    if (!matching) {
+                        valid = false;
+                        break;
+                    }
                 }
-                matching = paramsTypeData.find(
-                    (item) =>
-                        item.type === "model" &&
-                        item.key === param &&
-                        item.make_id === make.id
-                );
-            } else {
-                // 3d. Default: find a matching entry by key and type
-                matching = paramsTypeData.find(
-                    (item) => item.key === param && item.type === expectedType
-                );
+
+                // 3e. If found, add to results
+                if (matching) {
+                    finalParams.push(matching);
+                }
             }
 
-            // 3e. If found, add to results; if not, mark as invalid and break
-            if (matching) {
-                finalParams.push(matching);
-            } else {
-                valid = false;
-                break;
+            // 4. If all params matched, return the result with pageType, types, and matched data
+            if (valid) {
+                const pageType = patternPriority[patternKey];
+                if (!pageType) continue;
+                return {
+                    pageType,
+                    paramTypes: expectedTypes,
+                    paramsTypeData: finalParams,
+                };
             }
         }
 
-        // 4. If all params matched, return the result with pageType, types, and matched data
-        if (valid) {
-            const pageType = patternPriority[patternKey];
-            if (!pageType) continue;
-            return {
-                pageType,
-                paramTypes: expectedTypes,
-                paramsTypeData: finalParams,
-            };
-        }
+        // 6. If no pattern matches, return a detailed error
+        return construct404Response(
+            `Could not resolve param types for this URL. No matching pattern for params: [${urlParams.join(", ")}]`
+        );
+    } catch (error: any) {
+        return construct404Response(`Error resolving param types: ${error?.message ?? error}`);
     }
-
-    // 5. PDP redirect logic: if 3 params and both part and brand are present, redirect
-    if (
-        urlParams.length === 3 &&
-        paramsTypeData.some((item) => item.type === "part") &&
-        paramsTypeData.some((item) => item.type === "brand")
-    ) {
-        const part = paramsTypeData.find((item) => item.type === "part");
-        return constructPDPRedirectResponse(request_url || "", part);
-    }
-
-    // 6. If no pattern matches, return a 404 error
-    return construct404Response("Could not resolve param types for this URL");
 }
 
 const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
