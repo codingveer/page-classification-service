@@ -13,7 +13,7 @@ export const redisGetCacheMiddleware = async (
 
     if (isRedisCachingEnabled) {
         try {
-            const redisCacheKey = req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)
+            const redisCacheKey = `pas_${req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)}`
             const cachedResponse = await getCache(redisCacheKey);
             reply.locals.redisCacheKey = redisCacheKey
 
