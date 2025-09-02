@@ -69,6 +69,10 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     });
 
                     productDetails = productDetails.filter((product, idx) => {
+                        if(query?.part && (query.part.trim() !== product?.part?.trim())) {
+                            return false;
+                        }
+
                         if (+product.universal) {
                             return true
                         }
