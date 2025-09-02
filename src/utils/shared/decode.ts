@@ -21,16 +21,14 @@ export function decodeForPageType(text = '') {
     let src = text.toString().toLowerCase().trim();
     // Replace & with -and-
     src = src.replace(/&/g, '-and-');
-    // Replace -plus- with +
-    src = src.replace(/-plus-/g, '+');
     // Replace -fs- with -
     src = src.replace(/-fs-/g, '-');
     // Replace space, comma, slash with -
     src = src.replace(/[ ,/]/g, '-');
     // Collapse multiple dashes
     src = src.replace(/-+/g, '-');
-    // Remove leading/trailing dashes
-    src = src.replace(/^[-]+|[-]+$/g, '');
+    // // Remove leading/trailing dashes
+    // src = src.replace(/^[-]+|[-]+$/g, '');
     // Replace _-and-_ with -and-
     src = src.replace(/_-and-_/g, '-and-');
     // Replace -dot- with .
