@@ -65,7 +65,9 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                             return true
                         }
 
-                        const fitment = fitmentResults[idx]?.[0]?.fitments;
+
+                        const fitmentData = fitmentResults?.find(fitment => fitment?.[0]?.sku === product?.sku);
+                        const fitment = fitmentData?.[0]?.fitments;
                         return Array.isArray(fitment) && fitment.length > 0;
                     })
 
