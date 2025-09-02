@@ -60,14 +60,21 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 [productDetails, ...fitmentResults] = await Promise.all(promises);
 
                 if (fitmentResults.length) {
+                    const fitmentMap = new Map<string, any>();
+
+                    fitmentResults.forEach(fitmentArr => {
+                        if (Array.isArray(fitmentArr) && fitmentArr.length > 0) {
+                            fitmentMap.set(fitmentArr[0].sku, fitmentArr[0].fitments);
+                        }
+                    });
+
                     productDetails = productDetails.filter((product, idx) => {
                         if (+product.universal) {
                             return true
                         }
 
 
-                        const fitmentData = fitmentResults?.find(fitment => fitment?.[0]?.sku === product?.sku);
-                        const fitment = fitmentData?.[0]?.fitments;
+                        const fitment = fitmentMap.get(product.sku);
                         return Array.isArray(fitment) && fitment.length > 0;
                     })
 
@@ -144,7 +151,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         const highlightsKey = generateHighlightsCacheKey(`${sku}`);
         const getHighlightsDataPromise = getCache(highlightsKey);
         const promises = [null];
-        if(process.env.REDIS_HOST) {
+        if (process.env.REDIS_HOST) {
             promises[0] = getHighlightsDataPromise
         }
         promises.push(
