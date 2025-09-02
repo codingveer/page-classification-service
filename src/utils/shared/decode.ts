@@ -27,8 +27,6 @@ export function decodeForPageType(text = '') {
     src = src.replace(/[ ,/]/g, '-');
     // Collapse multiple dashes
     src = src.replace(/-+/g, '-');
-    // // Remove leading/trailing dashes
-    // src = src.replace(/^[-]+|[-]+$/g, '');
     // Replace _-and-_ with -and-
     src = src.replace(/_-and-_/g, '-and-');
     // Replace -dot- with .
