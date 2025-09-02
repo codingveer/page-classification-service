@@ -439,7 +439,7 @@ const removeAttributesFromSetKitCall = (product) => {
     delete product.stockshipStock
     delete product.totalStock
     delete product.universal
-    delete product.pricingStatusId
+    // delete product.pricingStatusId
     delete product.highlights
 }
 

@@ -783,6 +783,337 @@ const pageTypeTests = async (app: FastifyInstance): Promise<void> => {
         t.ok(attributes?.sku?.sku, 'sku should exist')
         t.equal(attributes?.sku?.sku, 'TY250ER', 'sku should be TY250ER')
     })
+
+    test('GET /v3/pageType Single param has 2 different type of data (aries) | 2 Params with same type (Aries and superwinch both are brand)', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/dodge/aries/superwinch/traction_boards/1982/s492598.html'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'ymm_sku', 'page_type should be ymm_sku')
+
+        // Validate make attributes
+        t.ok(attributes?.make, 'attributes should have make')
+        t.equal(attributes?.make?.make_id, '24', 'make_id should be 24')
+        t.equal(attributes?.make?.make_name, 'Dodge', 'make_name should be Dodge')
+        t.equal(attributes?.make?.make, 'dodge', 'make should be dodge')
+
+        // Validate model attributes
+        t.ok(attributes?.model, 'attributes should have model')
+        t.equal(attributes?.model?.model_id, '161', 'model_id should be 161')
+        t.equal(attributes?.model?.model_name, 'Aries', 'model_name should be Aries')
+        t.equal(attributes?.model?.model, 'aries', 'model should be aries')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '737', 'brand_id should be 737')
+        t.equal(attributes?.brand?.brand_name, 'Superwinch', 'brand_name should be Superwinch')
+        t.equal(attributes?.brand?.brand, 'superwinch', 'brand should be superwinch')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '11966', 'part_id should be 11966')
+        t.equal(attributes?.part?.part_name, 'Traction Boards', 'part_name should be Traction Boards')
+        t.equal(attributes?.part?.part, 'traction-boards', 'part should be traction-boards')
+
+        // Validate year attributes
+        t.ok(attributes?.year, 'attributes should have year')
+        t.equal(attributes?.year?.year_id, '83', 'year_id should be 83')
+        t.equal(attributes?.year?.year, '1982', 'year should be 1982')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '16844969', 'product_id should be 16844969')
+        t.equal(attributes?.sku?.sku, 'S492598', 'sku should be S492598')
+    })
+
+    test('GET /v3/pageType URL with Brand and Model with same value | 2 Params with same value', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/Dodge/Aries/Aries/Running_Board_Mounting_Kit/1982/ARS2055162.html'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'ymm_sku', 'page_type should be ymm_sku')
+
+        // Validate make attributes
+        t.ok(attributes?.make, 'attributes should have make')
+        t.equal(attributes?.make?.make_id, '24', 'make_id should be 24')
+        t.equal(attributes?.make?.make_name, 'Dodge', 'make_name should be Dodge')
+        t.equal(attributes?.make?.make, 'dodge', 'make should be dodge')
+
+        // Validate model attributes
+        t.ok(attributes?.model, 'attributes should have model')
+        t.equal(attributes?.model?.model_id, '161', 'model_id should be 161')
+        t.equal(attributes?.model?.model_name, 'Aries', 'model_name should be Aries')
+        t.equal(attributes?.model?.model, 'aries', 'model should be aries')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '68', 'brand_id should be 68')
+        t.equal(attributes?.brand?.brand_name, 'Aries', 'brand_name should be Aries')
+        t.equal(attributes?.brand?.brand, 'aries', 'brand should be aries')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '3047', 'part_id should be 3047')
+        t.equal(attributes?.part?.part_name, 'Running Board Mounting Kit', 'part_name should be Running Board Mounting Kit')
+        t.equal(attributes?.part?.part, 'running-board-mounting-kit', 'part should be running-board-mounting-kit')
+
+        // Validate year attributes
+        t.ok(attributes?.year, 'attributes should have year')
+        t.equal(attributes?.year?.year_id, '83', 'year_id should be 83')
+        t.equal(attributes?.year?.year, '1982', 'year should be 1982')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '19153048', 'product_id should be 19153048')
+        t.equal(attributes?.sku?.sku, 'ARS2055162', 'sku should be ARS2055162')
+    })
+
+    test('GET /v3/pageType SKU page for Lakewood | lakewood returns 2 docs | same param returns brand and sub model', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&apikey=anzhbnJvaXVz&request_url=/transmission-mount/lakewood/l1324350'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'sku', 'page_type should be sku')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '416', 'brand_id should be 416')
+        t.equal(attributes?.brand?.brand_name, 'Lakewood', 'brand_name should be Lakewood')
+        t.equal(attributes?.brand?.brand, 'lakewood', 'brand should be lakewood')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '3898', 'part_id should be 3898')
+        t.equal(attributes?.part?.part_name, 'Transmission Mount', 'part_name should be Transmission Mount')
+        t.equal(attributes?.part?.part, 'transmission-mount', 'part should be transmission-mount')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '262581', 'product_id should be 262581')
+        t.equal(attributes?.sku?.sku, 'L1324350', 'sku should be L1324350')
+    })
+
+    test('GET /v3/pageType | Medallion as model | Medallion can be Model and Submodel', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/Eagle/Medallion/KC_Hilites/Fog_Light_Cover/1988/K135319.html'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'ymm_sku', 'page_type should be ymm_sku')
+
+        // Validate make attributes
+        t.ok(attributes?.make, 'attributes should have make')
+        t.equal(attributes?.make?.make_id, '31', 'make_id should be 31')
+        t.equal(attributes?.make?.make_name, 'Eagle', 'make_name should be Eagle')
+        t.equal(attributes?.make?.make, 'eagle', 'make should be eagle')
+
+        // Validate model attributes
+        t.ok(attributes?.model, 'attributes should have model')
+        t.equal(attributes?.model?.model_id, '1025', 'model_id should be 1025')
+        t.equal(attributes?.model?.model_name, 'Medallion', 'model_name should be Medallion')
+        t.equal(attributes?.model?.model, 'medallion', 'model should be medallion')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '384', 'brand_id should be 384')
+        t.equal(attributes?.brand?.brand_name, 'KC Hilites', 'brand_name should be KC Hilites')
+        t.equal(attributes?.brand?.brand, 'kc-hilites', 'brand should be kc-hilites')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '8264', 'part_id should be 8264')
+        t.equal(attributes?.part?.part_name, 'Fog Light Cover', 'part_name should be Fog Light Cover')
+        t.equal(attributes?.part?.part, 'fog-light-cover', 'part should be fog-light-cover')
+
+        // Validate year attributes
+        t.ok(attributes?.year, 'attributes should have year')
+        t.equal(attributes?.year?.year_id, '89', 'year_id should be 89')
+        t.equal(attributes?.year?.year, '1988', 'year should be 1988')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '16841162', 'product_id should be 16841162')
+        t.equal(attributes?.sku?.sku, 'K135319', 'sku should be K135319')
+    })
+
+    test('GET /v3/pageType | Medallion as sub model | Medallion can be Model and Submodel', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/Chrysler/LeBaron/KC_Hilites/Fog_Light_Cover/1978/Medallion/K135319.html'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'ymms_sku', 'page_type should be ymms_sku')
+
+        // Validate make attributes
+        t.ok(attributes?.make, 'attributes should have make')
+        t.equal(attributes?.make?.make_id, '23', 'make_id should be 23')
+        t.equal(attributes?.make?.make_name, 'Chrysler', 'make_name should be Chrysler')
+        t.equal(attributes?.make?.make, 'chrysler', 'make should be chrysler')
+
+        // Validate model attributes
+        t.ok(attributes?.model, 'attributes should have model')
+        t.equal(attributes?.model?.model_id, '159', 'model_id should be 159')
+        t.equal(attributes?.model?.model_name, 'LeBaron', 'model_name should be LeBaron')
+        t.equal(attributes?.model?.model, 'lebaron', 'model should be lebaron')
+
+        // Validate submodel attributes
+        t.ok(attributes?.submodel, 'attributes should have submodel')
+        t.equal(attributes?.submodel?.submodel_id, '538', 'submodel_id should be 538')
+        t.equal(attributes?.submodel?.submodel_name, 'Medallion', 'submodel_name should be Medallion')
+        t.equal(attributes?.submodel?.submodel, 'medallion', 'submodel should be medallion')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '384', 'brand_id should be 384')
+        t.equal(attributes?.brand?.brand_name, 'KC Hilites', 'brand_name should be KC Hilites')
+        t.equal(attributes?.brand?.brand, 'kc-hilites', 'brand should be kc-hilites')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '8264', 'part_id should be 8264')
+        t.equal(attributes?.part?.part_name, 'Fog Light Cover', 'part_name should be Fog Light Cover')
+        t.equal(attributes?.part?.part, 'fog-light-cover', 'part should be fog-light-cover')
+
+        // Validate year attributes
+        t.ok(attributes?.year, 'attributes should have year')
+        t.equal(attributes?.year?.year_id, '79', 'year_id should be 79')
+        t.equal(attributes?.year?.year, '1978', 'year should be 1978')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '16841162', 'product_id should be 16841162')
+        t.equal(attributes?.sku?.sku, 'K135319', 'sku should be K135319')
+    })
+
+    test('GET /v3/pageType Univ PDP page', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/Univ/Curt/Cargo_Carrier/CUR18110'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'univ_sku', 'page_type should be univ_sku')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '954', 'brand_id should be 954')
+        t.equal(attributes?.brand?.brand_name, 'Curt', 'brand_name should be Curt')
+        t.equal(attributes?.brand?.brand, 'curt', 'brand should be curt')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '5510', 'part_id should be 5510')
+        t.equal(attributes?.part?.part_name, 'Cargo Carrier', 'part_name should be Cargo Carrier')
+        t.equal(attributes?.part?.part, 'cargo-carrier', 'part should be cargo-carrier')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '13179123', 'product_id should be 13179123')
+        t.equal(attributes?.sku?.sku, 'CUR18110', 'sku should be CUR18110')
+    })
+
+    test('GET /v3/pageType invalid param returns 404 error', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/mirror/test'
+        })
+        const body = JSON.parse(res.payload)
+
+        t.equal(res.statusCode, 200, 'statusCode should be 200 (Fastify always returns 200)')
+        t.ok(body.results?.error, 'should have error object')
+        t.equal(body.results.error.status_code, 404, 'error status_code should be 404')
+    })
+
+    test('GET /v3/pageType PDP page with year range', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/Chevrolet/Silverado_1500/Kool_Vue/Mirror/2007-2009/LTZ/CV39EL'
+        })
+        const body = JSON.parse(res.payload)
+
+        const { status_code = '', page_type = '', attributes = {} } = body.results
+        t.equal(res.statusCode, 200, 'statusCode should be 200')
+        t.equal(status_code, 200, 'status_code should be 200')
+        t.equal(page_type, 'ymms_sku', 'page_type should be ymms_sku')
+
+        // Validate make attributes
+        t.ok(attributes?.make, 'attributes should have make')
+        t.equal(attributes?.make?.make_id, '16', 'make_id should be 16')
+        t.equal(attributes?.make?.make_name, 'Chevrolet', 'make_name should be Chevrolet')
+        t.equal(attributes?.make?.make, 'chevrolet', 'make should be chevrolet')
+
+        // Validate model attributes
+        t.ok(attributes?.model, 'attributes should have model')
+        t.equal(attributes?.model?.model_id, '433', 'model_id should be 433')
+        t.equal(attributes?.model?.model_name, 'Silverado 1500', 'model_name should be Silverado 1500')
+        t.equal(attributes?.model?.model, 'silverado-1500', 'model should be silverado-1500')
+
+        // Validate submodel attributes
+        t.ok(attributes?.submodel, 'attributes should have submodel')
+        t.equal(attributes?.submodel?.submodel_id, '151', 'submodel_id should be 151')
+        t.equal(attributes?.submodel?.submodel_name, 'LTZ', 'submodel_name should be LTZ')
+        t.equal(attributes?.submodel?.submodel, 'ltz', 'submodel should be ltz')
+
+        // Validate brand attributes
+        t.ok(attributes?.brand, 'attributes should have brand')
+        t.equal(attributes?.brand?.brand_id, '402', 'brand_id should be 402')
+        t.equal(attributes?.brand?.brand_name, 'Kool Vue', 'brand_name should be Kool Vue')
+        t.equal(attributes?.brand?.brand, 'kool-vue', 'brand should be kool-vue')
+
+        // Validate part attributes
+        t.ok(attributes?.part, 'attributes should have part')
+        t.equal(attributes?.part?.part_id, '2453', 'part_id should be 2453')
+        t.equal(attributes?.part?.part_name, 'Mirror', 'part_name should be Mirror')
+        t.equal(attributes?.part?.part, 'mirror', 'part should be mirror')
+
+        // Validate year attributes
+        t.ok(attributes?.year, 'attributes should have year')
+        t.equal(attributes?.year?.year_id, '108', 'year_id should be 108')
+        t.equal(attributes?.year?.year, '2007-2009', 'year should be 2007-2009')
+
+        // Validate sku attributes
+        t.ok(attributes?.sku, 'attributes should have sku')
+        t.equal(attributes?.sku?.product_id, '177672', 'product_id should be 177672')
+        t.equal(attributes?.sku?.sku, 'CV39EL', 'sku should be CV39EL')
+    })
+
+    test('GET /v3/pageType invalid model for make returns 404 error', async (t: Test) => {
+        const res = await app.inject({
+            method: 'GET',
+            url: '/v3/pageType?site=carparts.com&request_url=/details/Nissan/Civic/TrueDrive/Shock_Absorber_and_Strut_Assembly/2003/XE/4_Cyl_2-dot-4L/REPN280317.html'
+        })
+        const body = JSON.parse(res.payload)
+
+        t.equal(res.statusCode, 200, 'statusCode should be 200 (Fastify always returns 200)')
+        t.ok(body.results?.error, 'should have error object')
+        t.equal(body.results.error.status_code, 404, 'error status_code should be 404')
+    })
 }
 
 export default pageTypeTests
