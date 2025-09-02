@@ -146,9 +146,16 @@ async function resolveParamTypesByPattern(
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
     try {
         // 1. Find all pattern keys that have the same number of segments as the URL params
-        const possiblePatterns = Object.keys(patternPriority).filter(
-            key => key.split('_').length === urlParams.length
-        );
+        //    AND all expected types (except sku/univ) exist in paramsTypeData
+        const availableTypes = paramsTypeData.map(item => item.type);
+        const possiblePatterns = Object.keys(patternPriority).filter(key => {
+            const expectedTypes = key.split('_');
+            if (expectedTypes.length !== urlParams.length) return false;
+            // Only require types that are not sku or univ
+            return expectedTypes.every(type =>
+                type === "sku" || type === "univ" || availableTypes.includes(type)
+            );
+        });
 
         // 2. Try each possible pattern in order
         for (const patternKey of possiblePatterns) {
@@ -163,11 +170,11 @@ async function resolveParamTypesByPattern(
 
                 // 0. Check if param exists in paramsTypeData by key
                 const existsInData = paramsTypeData.some(item => item.key === param);
-                if (!existsInData && expectedType !== "sku" && expectedType !== "univ") {
+
+                // Only check for existence for non-sku/univ types
+                if (expectedType !== "sku" && expectedType !== "univ" && !existsInData) {
                     valid = false;
-                    return construct404Response(
-                        `"${param}" is not a valid param`
-                    );
+                    break;
                 }
 
                 // 3a. Special handling for SKU: must match prefetched SKU doc
@@ -186,6 +193,8 @@ async function resolveParamTypesByPattern(
                     ) {
                         const part = paramsTypeData.find((item) => item.type === "part");
                         return constructPDPRedirectResponse(request_url || "", part);
+                    } else {
+                        return construct404Response(`SKU param "${param}" not found`);
                     }
                 }
 
@@ -234,7 +243,6 @@ async function resolveParamTypesByPattern(
                 }
             }
 
-            // 4. If all params matched, return the result with pageType, types, and matched data
             if (valid) {
                 const pageType = patternPriority[patternKey];
                 if (!pageType) continue;
@@ -246,7 +254,6 @@ async function resolveParamTypesByPattern(
             }
         }
 
-        // 6. If no pattern matches, return a detailed error
         return construct404Response(
             `Could not resolve param types for this URL. No matching pattern for params: [${urlParams.join(", ")}]`
         );
