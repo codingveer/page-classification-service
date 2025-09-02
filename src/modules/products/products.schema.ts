@@ -70,6 +70,7 @@ const productSchema = {
         componentSkuQuantity: { type: ['object', 'null'], additionalProperties: true },
         setKitProductIds: { type: 'array', items: { type: ['string', 'number'] } },
         team_id: { type: ['integer', 'number', 'null'] },
+        pricingStatusId: { type: ['integer', 'number', 'null'] },
         hasFitNote: { type: ['null', 'boolean'] },
         seRequired: { type: ['null', 'boolean'] },
         merchPart: { type: ['array', 'null'] },
