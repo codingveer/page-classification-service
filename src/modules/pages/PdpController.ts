@@ -92,7 +92,7 @@ export default class PdpController extends BaseController {
             const skuTitle = result?.productDetails?.skuTitle;
             result.productDetails = {...(result?.productDetails || {}), ...productsData};
             result.productDetails.productAttributes = productAttributes.length ? productAttributes : productsData?.productAttributes;
-            result.productDetails.skuTitle = skuTitle ? skuTitle : productsData?.skuTitle;
+            result.productDetails.skuTitle = productsData?.skuTitle ? productsData.skuTitle : skuTitle;
         }
 
         result.headings = {}
