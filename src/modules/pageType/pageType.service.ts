@@ -162,13 +162,7 @@ async function resolveParamTypesByPattern(
                 const expectedType = expectedTypes[i];
 
                 // 0. Check if param exists in paramsTypeData by key
-                let existsInData = paramsTypeData.some(item => item.key === param);
-                // If not found and param contains "-plus-", try with "+" variant
-                if (!existsInData && param.includes("-plus-")) {
-                    const plusVariant = param.replace(/-plus-/g, "+");
-                    existsInData = paramsTypeData.some(item => item.key === plusVariant);
-                }
-
+                const existsInData = paramsTypeData.some(item => item.key === param);
                 if (!existsInData && expectedType !== "sku" && expectedType !== "univ") {
                     valid = false;
                     return construct404Response(
@@ -217,18 +211,6 @@ async function resolveParamTypesByPattern(
                             item.key === param &&
                             item.make_id === make.id
                     );
-
-                    // If not found and param contains "-plus-", try with "+" variant
-                    if (!matching && param.includes("-plus-")) {
-                        const plusVariant = param.replace(/-plus-/g, "+");
-                        matching = paramsTypeData.find(
-                            (item) =>
-                                item.type === "model" &&
-                                item.key === plusVariant &&
-                                item.make_id === make.id
-                        );
-                    }
-
                     if (!matching) {
                         valid = false;
                         return construct404Response(
@@ -240,14 +222,6 @@ async function resolveParamTypesByPattern(
                     matching = paramsTypeData.find(
                         (item) => item.key === param && item.type === expectedType
                     );
-
-                    if (!matching && param.includes("-plus-")) {
-                        const plusVariant = param.replace(/-plus-/g, "+");
-                        matching = paramsTypeData.find(
-                            (item) => item.key === plusVariant && item.type === expectedType
-                        );
-                    }
-
                     if (!matching) {
                         valid = false;
                         break;
@@ -323,14 +297,8 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         const urlParamsLength = urlParams.length;
         if (urlParamsLength > 8) return construct404Response("Too many URL parameters");
 
-        const queryUrlParams = [...urlParams]
-        for (const param of [...queryUrlParams]) {
-            if (param.includes("-plus-")) {
-                queryUrlParams.push(param.replace(/-plus-/g, "+"));
-            }
-        }
         // Build queries
-        const paramsTypeQuery = { key: { $in: queryUrlParams } };
+        const paramsTypeQuery = { key: { $in: urlParams } };
 
         // Proactively prefetch the potential SKU (last segment) in parallel with page-type data.
         const lastParam = urlParams[urlParamsLength - 1];
