@@ -59,6 +59,14 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
                 [productDetails, ...fitmentResults] = await Promise.all(promises);
 
+                 productDetails = productDetails.filter((product, idx) => {
+                        if(query?.part && (query.part.trim() !== product?.part?.trim())) {
+                            return false;
+                        }
+
+                      return true
+                    })
+
                 if (fitmentResults.length) {
                     const fitmentMap = new Map<string, any>();
 
@@ -69,14 +77,9 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     });
 
                     productDetails = productDetails.filter((product, idx) => {
-                        if(query?.part && (query.part.trim() !== product?.part?.trim())) {
-                            return false;
-                        }
-
                         if (+product.universal) {
                             return true
                         }
-
 
                         const fitment = fitmentMap.get(product.sku);
                         return Array.isArray(fitment) && fitment.length > 0;
