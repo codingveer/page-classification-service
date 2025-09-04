@@ -67,8 +67,8 @@ function constructIncompleteDetailsPDPparams(
 
         throw new Error("Incomplete /details PDP page URL: missing brand or SKU.");
     } catch (error: any) {
-        console.error("Error in constructIncompleteDetailsPDPparams");
-        throw new Error("Error in constructIncompleteDetailsPDPparams");
+        console.error(error.message || error);
+        throw new Error(error.message || error);
     }
 }
 
@@ -204,7 +204,7 @@ async function resolveParamTypesByPattern(
             try {
                 urlParams = constructIncompleteDetailsPDPparams(paramsTypeData, preFetchedSkuDoc, urlParams);
             } catch (error) {
-                return construct404Response(`Incomplete PDP page URL`);
+                return construct404Response(`Incomplete PDP page URL: ${error.message || error}`);
             }
         }
 
