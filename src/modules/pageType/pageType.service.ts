@@ -36,6 +36,58 @@ function constructPDPRedirectResponse(request_url: string, part: any): object {
     };
 }
 
+function constructIncompleteDetailsPDPRedirectResponse(
+    request_url: string,
+    paramsTypeData: ParamTypeData[],
+    preFetchedSkuDoc: ProductLeanDoc,
+    urlParams: string[]
+): object {
+    try {
+        const part = paramsTypeData.find((item) => item.type === "part");
+        const brand = paramsTypeData.find((item) => item.type === "brand");
+
+        if (!part || !part.key) {
+            return construct404Response("Missing 'part' in PDP URL parameters.");
+        }
+        if (!brand || !brand.key) {
+            return constructPDPRedirectResponse(request_url, part);
+        }
+
+        if (
+            preFetchedSkuDoc &&
+            preFetchedSkuDoc.sku &&
+            (
+                urlParams.includes(preFetchedSkuDoc.sku.toUpperCase()) ||
+                urlParams.includes(preFetchedSkuDoc.sku.toLowerCase())
+            )
+        ) {
+            const redirect_url = `/${part.key}/${brand.key}/${preFetchedSkuDoc.sku}`;
+            return {
+                results: {
+                    status_code: 301,
+                    site: "carparts.com",
+                    redirect_url,
+                    request_url,
+                },
+            };
+        }
+
+        return construct404Response("Incomplete /details PDP page URL: missing brand or SKU.");
+    } catch (error: any) {
+        console.error(
+            "Error in constructIncompleteDetailsPDPRedirectResponse",
+            {
+                message: error?.message || error,
+                request_url,
+                paramsTypeData,
+                preFetchedSkuDoc,
+                urlParams,
+            }
+        );
+        return construct404Response("Internal error in PDP redirect logic.");
+    }
+}
+
 function constructResponse(paramsTypeData: ParamTypeData[], request_url: string, page_type: string, preFetchedSkuDoc: object, isPagesCall?: boolean): object {
     const mappedItems = paramsTypeData.reduce((acc, item) => {
         if (item.type) acc[item.type] = item;
@@ -145,6 +197,29 @@ async function resolveParamTypesByPattern(
     request_url: string
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
     try {
+
+        for (const param of urlParams) {
+            if (param === "univ") continue;
+
+            // Check if param exists in paramsTypeData by key
+            const existsInParams = paramsTypeData.some(item => item.key === param);
+
+            // If not found, check if it matches the prefetched SKU
+            const matchesSku =
+                preFetchedSkuDoc &&
+                preFetchedSkuDoc.sku &&
+                [preFetchedSkuDoc.sku.toLowerCase(), preFetchedSkuDoc.sku.toUpperCase()].includes(param);
+
+            // If neither found in paramsTypeData nor matches SKU, return 404
+            if (!existsInParams && !matchesSku) {
+                return construct404Response(`Param "${param}" not found`);
+            }
+        }
+
+        if (request_url.startsWith("/details") && urlParams.length < 4){
+            return constructIncompleteDetailsPDPRedirectResponse(request_url, paramsTypeData, preFetchedSkuDoc, urlParams);
+        }
+
         // 1. Find all pattern keys that have the same number of segments as the URL params
         //    AND all expected types (except sku/univ) exist in paramsTypeData
         const availableTypes = paramsTypeData.map(item => item.type);
@@ -297,8 +372,6 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
             }
         }
 
-        if (urlParams[0] === "details" && urlParams.length <= 4)
-            throw new Error("PDP request_url with vehicle is not valid");
         if (urlParams[0] === "details") urlParams.shift();
 
         const urlParamsLength = urlParams.length;
@@ -349,7 +422,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         return constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc, isPagesCall);
     } catch (error: any) {
-        console.error("Error in pageTypeHandler", error);
+        console.error("Error in pageTypeHandler", error.message || error);
         return {
             message: "Error in pageTypeHandler",
             error: error?.message ?? error,
