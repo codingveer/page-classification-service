@@ -203,14 +203,24 @@ async function resolveParamTypesByPattern(
     try {
 
         for (const param of urlParams) {
-            if (!paramsTypeData.some(item => item.key === param)) {
-                if(!(preFetchedSkuDoc && preFetchedSkuDoc.sku && (preFetchedSkuDoc.sku=== param.toLowerCase() || preFetchedSkuDoc.sku === param.toUpperCase()))) {
-                    return construct404Response(`Param "${param}" not found`);
-                }
+            if (param === "univ") continue;
+
+            // Check if param exists in paramsTypeData by key
+            const existsInParams = paramsTypeData.some(item => item.key === param);
+
+            // If not found, check if it matches the prefetched SKU
+            const matchesSku =
+                preFetchedSkuDoc &&
+                preFetchedSkuDoc.sku &&
+                [preFetchedSkuDoc.sku.toLowerCase(), preFetchedSkuDoc.sku.toUpperCase()].includes(param);
+
+            // If neither found in paramsTypeData nor matches SKU, return 404
+            if (!existsInParams && !matchesSku) {
+                return construct404Response(`Param "${param}" not found`);
             }
         }
 
-        if (request_url.startsWith("/details") && urlParams.length <= 4){
+        if (request_url.startsWith("/details") && urlParams.length < 4){
             return constructIncompleteDetailsPDPRedirectResponse(request_url, paramsTypeData, preFetchedSkuDoc, urlParams);
         }
 
