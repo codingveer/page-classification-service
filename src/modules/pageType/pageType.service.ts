@@ -72,10 +72,6 @@ function constructIncompleteDetailsPDPRedirectResponse(
             };
         }
 
-        if (part && part.key) {
-            return constructPDPRedirectResponse(request_url, part);
-        }
-
         return construct404Response("Incomplete /details PDP page URL: missing brand or SKU.");
     } catch (error: any) {
         console.error(
