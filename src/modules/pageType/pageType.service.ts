@@ -36,21 +36,20 @@ function constructPDPRedirectResponse(request_url: string, part: any): object {
     };
 }
 
-function constructIncompleteDetailsPDPRedirectResponse(
-    request_url: string,
+function constructIncompleteDetailsPDPparams(
     paramsTypeData: ParamTypeData[],
     preFetchedSkuDoc: ProductLeanDoc,
     urlParams: string[]
-): object {
+) {
     try {
         const part = paramsTypeData.find((item) => item.type === "part");
         const brand = paramsTypeData.find((item) => item.type === "brand");
 
         if (!part || !part.key) {
-            return construct404Response("Missing 'part' in PDP URL parameters.");
+            throw new Error("Missing 'part' in PDP URL parameters.");
         }
         if (!brand || !brand.key) {
-            return constructPDPRedirectResponse(request_url, part);
+            throw new Error("Missing 'brand' in PDP URL parameters.");
         }
 
         if (
@@ -61,30 +60,15 @@ function constructIncompleteDetailsPDPRedirectResponse(
                 urlParams.includes(preFetchedSkuDoc.sku.toLowerCase())
             )
         ) {
-            const redirect_url = `/${part.key}/${brand.key}/${preFetchedSkuDoc.sku}`;
-            return {
-                results: {
-                    status_code: 301,
-                    site: "carparts.com",
-                    redirect_url,
-                    request_url,
-                },
-            };
+            urlParams.length = 0;
+            urlParams.push(part.key, brand.key, preFetchedSkuDoc.sku);
+            return urlParams
         }
 
-        return construct404Response("Incomplete /details PDP page URL: missing brand or SKU.");
+        throw new Error("Incomplete /details PDP page URL: missing brand or SKU.");
     } catch (error: any) {
-        console.error(
-            "Error in constructIncompleteDetailsPDPRedirectResponse",
-            {
-                message: error?.message || error,
-                request_url,
-                paramsTypeData,
-                preFetchedSkuDoc,
-                urlParams,
-            }
-        );
-        return construct404Response("Internal error in PDP redirect logic.");
+        console.error(error.message || error);
+        throw new Error(error.message || error);
     }
 }
 
@@ -217,7 +201,11 @@ async function resolveParamTypesByPattern(
         }
 
         if (request_url.startsWith("/details") && urlParams.length < 4){
-            return constructIncompleteDetailsPDPRedirectResponse(request_url, paramsTypeData, preFetchedSkuDoc, urlParams);
+            try {
+                urlParams = constructIncompleteDetailsPDPparams(paramsTypeData, preFetchedSkuDoc, urlParams);
+            } catch (error) {
+                return construct404Response(`Incomplete PDP page URL: ${error.message || error}`);
+            }
         }
 
         // 1. Find all pattern keys that have the same number of segments as the URL params
