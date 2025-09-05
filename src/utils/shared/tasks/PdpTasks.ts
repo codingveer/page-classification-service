@@ -199,7 +199,7 @@ export default class PdpTasks extends CommonTasks {
         const structuredDataSrvc = this.srvcs.structuredData.setDomain(domain);
         const pid = _.get(pageData, 'attributes.sku.productId', null);
 
-        return structuredDataSrvc.getRatings([pid]);
+        return structuredDataSrvc.getRatings([pid], false, this.params.uri);
     }
 
     header() {
@@ -394,7 +394,7 @@ export default class PdpTasks extends CommonTasks {
                     code,
                     error.message || 'Unable to process the request.',
                     {},
-                    { productId },
+                    { productId, url: this.params.uri },
                 ));
             });
     }
@@ -445,7 +445,7 @@ export default class PdpTasks extends CommonTasks {
                         productIds: JSON.stringify(productIds),
                         vehicle
                     },
-                    {...pageData, externalCall: false}
+                        { ...pageData, externalCall: false }
                     )
                 }
 
@@ -510,7 +510,7 @@ export default class PdpTasks extends CommonTasks {
                         productIds: JSON.stringify(product.upsellSetKitProductIds),
                         vehicle
                     },
-                    {...pageData, externalCall: false}
+                        { ...pageData, externalCall: false }
                     )
                 }
 
