@@ -54,7 +54,7 @@ const PagesController = async (request: FastifyRequest<{
     } catch (error) {
         return reply.code(500).send("Error fetching page data");
     }
-    const responseCode = +pages.status_code || pages.status || 404;
+    const responseCode = +pages?.status_code || pages?.status || 404;
 
     switch (responseCode) {
         case 301:
@@ -109,7 +109,7 @@ const PagesController = async (request: FastifyRequest<{
                 return reply.code(500).send("Unknown page type.");
         }
     } catch (error) {
-        console.error("PagesController error:", error.message);
+        console.error("PagesController error:", JSON.stringify({message: error.message, request}));
         const pageNotFoundResponse = await pageNotFound.index(request);
         return reply.code(400).send({ data: pageNotFoundResponse });
     }

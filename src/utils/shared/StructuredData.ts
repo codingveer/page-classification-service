@@ -66,7 +66,7 @@ export default class StructuredData extends ApiService {
    *
    * @return {Array{Object}}
    */
-    async getRatings(ids, uri = false) {
+    async getRatings(ids, uri = false, url) {
         const fn = async () => {
             try {
                 if (_.isEmpty(ids)) {
@@ -79,16 +79,15 @@ export default class StructuredData extends ApiService {
                 }
 
                 const res = await Promise.all(this._aggregateRatingCalls(ids))
-                    .then(result => result);
 
-                return res && Object.values(res).map(result => result.data);
+                return res && Object.values(res).map(result => result);
             } catch (error) {
                 Logger.error(
                     new StructuredDataError(
                         error.code || EXPECTATION_FAILED,
                         error.message || 'Unable to process the request.',
                         {},
-                        { ids, uri },
+                        { ids, uri, url },
                     ),
                 );
 
