@@ -20,7 +20,7 @@ export const redisGetCacheMiddleware = async (
             if (cachedResponse) {
                 // Check for successful response - handle both pageType and general response structures
                 const isPageTypeResponse = cachedResponse && cachedResponse.results && cachedResponse.results.status_code === 200;
-                const isGeneralSuccessResponse = cachedResponse && typeof cachedResponse === 'object' && !cachedResponse.results;
+                const isGeneralSuccessResponse = cachedResponse && typeof cachedResponse === 'object' && cachedResponse.data;
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
