@@ -4,14 +4,57 @@ import decode from "../../utils/shared/decode";
 import { getFitmentModel } from "../../database/models";
 
 const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) => {
+    const startTime = performance.now();
     const { sku, size = 5, offset = 0, vehicle = {} } = query
 
     const isClientCallWithVehicle = !isServerCall && Object.keys(vehicle).length;
 
     const VehicleFitments = getFitmentModel();
-    const fitments: any = await VehicleFitments.findOne({ sku: String(sku).toUpperCase() }).lean();
+    
+    if (!VehicleFitments) {
+        const responseTime = performance.now() - startTime;
+        console.error(`[${new Date().toISOString()}] Error: Fitment model not available | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
+        throw new Error('Fitment model not available - check database connection');
+    }
+
+    let fitments: any;
+    try {
+        // Optimized fitment query with projection, timeout, and error handling
+        fitments = await VehicleFitments.findOne(
+            { sku: String(sku).toUpperCase() },
+            { _id: 0, fitments: 1, fnote: 1, titles: 1 } // Only return needed fields
+        )
+            .maxTimeMS(600) // Add timeout to prevent hanging queries
+            .lean();
+        
+    } catch (error: any) {
+        const responseTime = performance.now() - startTime;
+        console.error(`[${new Date().toISOString()}] DB Error: Fitment query failed | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
+        console.error('Fitment query error details:', error?.message || error);
+        
+        if (error.name === 'MongoNetworkError' || error.message?.includes('ECONNREFUSED')) {
+            console.error('Database connection error in fitment service:', {
+                code: error.code,
+                name: error.name,
+                message: error.message,
+            });
+        }
+        throw error;
+    }
 
     const allVehicleFitments = fitments?.fitments ? fitments.fitments : [];
+    
+    // Early return if no fitment data found
+    if (!allVehicleFitments.length) {
+        const responseTime = performance.now() - startTime;
+        console.log(`[${new Date().toISOString()}] Success: fitment (no data) | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
+        return {
+            total_vehicle_fitments: 0,
+            vehicle_fitments: [],
+            ...(isServerCall ? { seRequired: false, fitNotes: [] } : {}),
+        };
+    }
+
     const seRequiredInfo = { seRequired: false }
 
     const arr = allVehicleFitments.reduce(
@@ -189,6 +232,9 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             vehicleTitle
         }))
     }
+
+    const responseTime = performance.now() - startTime;
+    console.log(`[${new Date().toISOString()}] Success: fitment | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200 | Total: ${totalVehicleFitments} | Returned: ${paginatedFitments.length}`);
 
     return {
         total_vehicle_fitments: totalVehicleFitments,
