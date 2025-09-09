@@ -87,6 +87,7 @@ const productDetailsSchema = {
             }
         },
         isCachedResponse: { type: 'boolean' },
+        islocalChangesDeployed: { type: 'string',default: "v2" },
         cacheKey: { type: 'string' },
         errors: {
             type: 'array',
