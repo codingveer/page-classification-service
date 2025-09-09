@@ -18,9 +18,13 @@ export const redisGetCacheMiddleware = async (
             reply.locals.redisCacheKey = redisCacheKey
 
             if (cachedResponse) {
-                // Only serve cached responses if they are successful (200 status)
-                if (cachedResponse.results && cachedResponse.results.status_code === 200) {
-                    console.log(`[PAS Cache] ✅ Serving cached 200 response for: ${redisCacheKey}`);
+                // Check for successful response - handle both pageType and general response structures
+                const isPageTypeResponse = cachedResponse && cachedResponse.results && cachedResponse.results.status_code === 200;
+                const isGeneralSuccessResponse = cachedResponse && typeof cachedResponse === 'object' && !cachedResponse.results;
+                const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
+                
+                if (isSuccessfulResponse) {
+                    console.log(`[PAS Cache] ✅ Serving cached response for: ${redisCacheKey}`);
                     reply.locals.cacheResponseSent = true
                     const response = { ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey };
                     console.log(`[PAS Cache] 📦 Cached response size: ${JSON.stringify(response).length} bytes`);
@@ -61,7 +65,10 @@ export const redisSetCacheMiddleware = async (
                     responseData = payload;
                 }
                 
-                const isSuccessfulResponse = responseData && responseData.results && responseData.results.status_code === 200;
+                // Check for successful response - handle both pageType and pages response structures
+                const isPageTypeResponse = responseData && responseData.results && responseData.results.status_code === 200;
+                const isGeneralSuccessResponse = reply.statusCode === 200;
+                const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
                     console.log(`[PAS Cache] 💾 Caching successful response for: ${redisCacheKey}`);
@@ -95,6 +102,7 @@ const getPageTypeCacheKey = (req: FastifyRequest<{ Querystring: QueryType }>): s
         const requestUrl = req.query.request_url;
         if (!requestUrl) throw new Error("request_url is required");
 
+        // Return the original request_url - length validation handled in Redis service
         return requestUrl;
     } catch (error) {
         throw new Error("Error in getPageTypeCacheKey: " + error.message);
