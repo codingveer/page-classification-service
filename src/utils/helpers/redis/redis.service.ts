@@ -6,7 +6,14 @@ import { gzip, gunzip } from 'zlib';
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
 
-const { REDIS_ON, REDIS_HOST, REDIS_PORT, REDIS_PASSWORD, REDIS_CACHE_TTL } = process.env;
+const { 
+    REDIS_ON, 
+    REDIS_HOST, 
+    REDIS_PORT, 
+    REDIS_PASSWORD, 
+    REDIS_CACHE_TTL,
+    CACHE_PERSIST_FOREVER = 'true' // New environment variable
+} = process.env;
 
 let redisClient: any = null;
 
@@ -15,45 +22,47 @@ if (REDIS_ON === 'true') {
         throw new Error("REDIS_HOST environment variable is not defined but REDIS_ON is true");
     }
 
-    // export const redisClient = new Redis({
-    //     host: REDIS_HOST,
-    //     port: parseInt(REDIS_PORT, 10),
-    //     password: REDIS_PASSWORD || "",  // Optional if you use a password
-    //     // Optionally, add other settings like `db` if needed:
-    //     // db: 0,  // Specify the database number (default is 0)
-    //     retryStrategy: (times: number) => {
-    //         // End reconnecting after 10 attempts
-    //         if (times >= 10) {
-    //             return undefined;
-    //         }
-    //         // Reconnect after a backoff time (exponentially growing)
-    //         return Math.min(times * 100, 3000);
-    //     },
-    // });
+    // Check if this is a local development setup (localhost/127.0.0.1)
+    const isLocalDevelopment = REDIS_HOST === 'localhost' || REDIS_HOST === '127.0.0.1';
 
-    const redisNodes = [
-        {
+    if (isLocalDevelopment) {
+        // Use single Redis instance for local development
+        redisClient = new Redis({
             host: REDIS_HOST,
             port: parseInt(REDIS_PORT, 10),
-        }
-    ];
-
-    // Create and connect a Redis Cluster client
-    redisClient = new Redis.Cluster(redisNodes, {
-        redisOptions: {
             password: REDIS_PASSWORD || "",
-        },
-        clusterRetryStrategy: (times: number) => {
-            if (times >= 10) {
-                return undefined;
+            retryStrategy: (times: number) => {
+                if (times >= 10) {
+                    return undefined;
+                }
+                return Math.min(times * 100, 3000);
+            },
+        });
+    } else {
+        // Use Redis Cluster for production
+        const redisNodes = [
+            {
+                host: REDIS_HOST,
+                port: parseInt(REDIS_PORT, 10),
             }
-            return Math.min(times * 100, 3000);
-        },
-    });
+        ];
 
-    redisClient.on('connect', () => console.info('Redis client connected', REDIS_HOST));
+        redisClient = new Redis.Cluster(redisNodes, {
+            redisOptions: {
+                password: REDIS_PASSWORD || "",
+            },
+            clusterRetryStrategy: (times: number) => {
+                if (times >= 10) {
+                    return undefined;
+                }
+                return Math.min(times * 100, 3000);
+            },
+        });
+    }
+
+    redisClient.on('connect', () => console.info(`Redis client connected (${isLocalDevelopment ? 'Single Instance' : 'Cluster'})`, REDIS_HOST));
     redisClient.on('error', (err) => {
-        console.error("Redis cluster connection error:", err.message);
+        console.error(`Redis connection error (${isLocalDevelopment ? 'Single Instance' : 'Cluster'}):`, err.message);
     });
 }
 
@@ -73,15 +82,27 @@ export const setCache = async (key: string, value: string) => {
         if (typeof value !== 'string' && !Buffer.isBuffer(value)) {
             throw new Error('CACHE VALUE MUST BE A STRING OR BUFFER');
         }
-        if (typeof value === 'string' && value.length > 500 * 1024) {
-            throw new Error('CACHE VALUE IS TOO LARGE, MAXIMUM SIZE IS 500KB');
+        if (typeof value === 'string' && value.length > 10 * 1024 * 1024) {
+            throw new Error('CACHE VALUE IS TOO LARGE, MAXIMUM SIZE IS 10MB');
         }
-        const ttl: number = parseInt(REDIS_CACHE_TTL || '86400', 10);
-        if (isNaN(ttl) || ttl <= 0) {
-            throw new Error('INVALID TTL VALUE');
-        }
+        
+        // Check if cache should persist forever
+        const persistForever = CACHE_PERSIST_FOREVER === 'true';
         const compressed = await gzipAsync(Buffer.from(value, 'utf8'));
-        return await redisClient.set(key, compressed.toString('base64'), 'EX', ttl);
+        
+        if (persistForever) {
+            // Store without expiration (forever)
+            console.log(`[Redis] Storing key '${key}' without expiration (persistent cache)`);
+            return await redisClient.set(key, compressed.toString('base64'));
+        } else {
+            // Store with TTL (original behavior)
+            const ttl: number = parseInt(REDIS_CACHE_TTL || '86400', 10);
+            if (isNaN(ttl) || ttl <= 0) {
+                throw new Error('INVALID TTL VALUE');
+            }
+            console.log(`[Redis] Storing key '${key}' with TTL ${ttl} seconds`);
+            return await redisClient.set(key, compressed.toString('base64'), 'EX', ttl);
+        }
     } catch (err) {
         console.error("ERROR IN SETCACHE:", err.message, {key});
         throw err;
@@ -108,16 +129,17 @@ export const getCache = async (key: string) => {
 export const delCache = async (key) => {
     if (!redisClient) return null;
     try {
+        if (!redisClient.status || redisClient.status !== 'ready') {
+            console.warn("Redis cluster is down, skipping delCache.");
+            return null;
+        }
         return await redisClient.del(key);
     } catch (err) {
-        console.error("Error in delCache:", err);
+        console.error("Error in delCache:", err.message);
         return null;
     }
 };
 
-const hashSecret = process.env.HASH_SECRET || "LOCAL_HASH_SECRET";
-
-export const getHashedKey = (str: string) => {
-    const hmac = crypto.createHmac("sha256", hashSecret);
-    return hmac.update(str).digest("hex");
+export const getHashedKey = (url: string) => {
+    return crypto.createHash('md5').update(url).digest('hex');
 };

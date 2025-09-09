@@ -7,6 +7,7 @@ export default {
     part_make: 'make_part',
     brand_part: 'brand_part',
     make_model: 'make_model',
+    make_model_part: 'make_model_part',
     years_part: 'years_part',
     part_make_model: 'make_model_part',
     make_model_year: 'year_make_model',

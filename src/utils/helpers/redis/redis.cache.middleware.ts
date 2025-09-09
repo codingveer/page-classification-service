@@ -18,8 +18,17 @@ export const redisGetCacheMiddleware = async (
             reply.locals.redisCacheKey = redisCacheKey
 
             if (cachedResponse) {
-                reply.locals.cacheResponseSent = true
-                reply.code(200).send({ ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey });
+                // Only serve cached responses if they are successful (200 status)
+                if (cachedResponse.results && cachedResponse.results.status_code === 200) {
+                    console.log(`[PAS Cache] ✅ Serving cached 200 response for: ${redisCacheKey}`);
+                    reply.locals.cacheResponseSent = true
+                    const response = { ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey };
+                    console.log(`[PAS Cache] 📦 Cached response size: ${JSON.stringify(response).length} bytes`);
+                    return reply.code(200).send(response);
+                } else {
+                    console.log(`[PAS Cache] ⚠️  Ignoring cached error response for: ${redisCacheKey} (status: ${cachedResponse.results?.status_code || 'unknown'})`);
+                    // Don't serve cached error responses - let the handler process the request fresh
+                }
             }
         } catch (error) {
             console.error("Error in Redis Get Cache:", error.message);
@@ -35,13 +44,38 @@ export const redisSetCacheMiddleware = async (
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
     const { redisCacheKey, cacheResponseSent } = reply.locals;
 
-    if (isRedisCachingEnabled && reply.statusCode === 200 && !cacheResponseSent) {
+    // Only cache if Redis is enabled, response wasn't already sent by cache, and we have a valid response
+    if (isRedisCachingEnabled && !cacheResponseSent && reply.statusCode === 200) {
         if (redisCacheKey) {
             try {
-                setCache(redisCacheKey as string, payload as string);
+                // Parse the payload to check if it's a successful response
+                let responseData;
+                if (typeof payload === 'string') {
+                    try {
+                        responseData = JSON.parse(payload);
+                    } catch (parseError) {
+                        console.log(`[PAS Cache] ⚠️  Cannot parse payload as JSON, treating as successful: ${redisCacheKey}`);
+                        responseData = { results: { status_code: 200 } };
+                    }
+                } else {
+                    responseData = payload;
+                }
+                
+                const isSuccessfulResponse = responseData && responseData.results && responseData.results.status_code === 200;
+                
+                if (isSuccessfulResponse) {
+                    console.log(`[PAS Cache] 💾 Caching successful response for: ${redisCacheKey}`);
+                    await setCache(redisCacheKey as string, JSON.stringify(payload));
+                } else {
+                    console.log(`[PAS Cache] 🚫 Not caching error response for: ${redisCacheKey} (status: ${responseData?.results?.status_code || reply.statusCode})`);
+                }
             } catch (err) {
                 console.error("Failed to set cache:", err.message);
             }
+        }
+    } else {
+        if (isRedisCachingEnabled) {
+            console.log(`[PAS Cache] ⚠️  Skipping cache set: responseSent=${cacheResponseSent}, statusCode=${reply.statusCode}`);
         }
     }
 };

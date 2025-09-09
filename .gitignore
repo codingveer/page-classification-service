@@ -20,3 +20,10 @@ yarn-debug.log*
 yarn-error.log*
 newrelic_agent.log*
 global-bundle.pem
+ai_code
+*.md
+*.wt 
+mongodb-data*
+*.tap*
+# But keep README.md
+!/README.md
