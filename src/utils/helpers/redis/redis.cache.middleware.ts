@@ -21,7 +21,11 @@ export const redisGetCacheMiddleware = async (
             if (cachedResponse) {
                 // Check for successful response - handle both pageType and general response structures
                 const isPageTypeResponse = cachedResponse && cachedResponse.results && cachedResponse.results.status_code === 200;
-                const isGeneralSuccessResponse = cachedResponse && typeof cachedResponse === 'object' && cachedResponse.data;
+                const isGeneralSuccessResponse = cachedResponse && 
+                                               typeof cachedResponse === 'object' && 
+                                               cachedResponse.data && 
+                                               typeof cachedResponse.data === 'object' &&
+                                               Object.keys(cachedResponse.data).length > 0;
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
@@ -47,11 +51,18 @@ export const redisSetCacheMiddleware = async (
     payload: unknown
 ) => {
     const isRedisCachingEnabled = isCurrentRouteCachingEnabled(req);
-    const { redisCacheKey, cacheResponseSent } = reply.locals;
+    const { redisCacheKey, cacheResponseSent, cacheProcessed } = reply.locals;
+
+    // Prevent multiple cache processing for the same request
+    if (cacheProcessed) {
+        return;
+    }
 
     // Only cache if Redis is enabled, response wasn't already sent by cache, and we have a valid response
     if (isRedisCachingEnabled && !cacheResponseSent && reply.statusCode === 200) {
-        if (redisCacheKey) {
+        // Mark as processed to prevent duplicate processing
+        reply.locals.cacheProcessed = true;
+        if (redisCacheKey && payload) {
             try {
                 // Parse the payload to check if it's a successful response
                 let responseData;
@@ -68,7 +79,11 @@ export const redisSetCacheMiddleware = async (
                 
                 // Check for successful response - handle both pageType and pages response structures
                 const isPageTypeResponse = responseData && responseData.results && responseData.results.status_code === 200;
-                const isGeneralSuccessResponse = reply.statusCode === 200;
+                const isGeneralSuccessResponse = responseData && 
+                                               typeof responseData === 'object' && 
+                                               responseData.data && 
+                                               typeof responseData.data === 'object' &&
+                                               Object.keys(responseData.data).length > 0;
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
