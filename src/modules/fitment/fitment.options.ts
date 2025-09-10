@@ -1,9 +1,9 @@
 
 import ProductsController from "./fitment.controller";
-import { uriValiadtion } from "./middleware/fitmentValidator";
+import { uriValidation } from "./middleware/fitmentValidator";
 
 const FitmentsOptions = {
-    // prehandler: uriValiadtion,
+    // prehandler: uriValidation,
     handler: ProductsController,
 };
 
