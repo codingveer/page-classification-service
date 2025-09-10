@@ -34,11 +34,13 @@ const PagesController = async (request: FastifyRequest<{
     const tid = _get(request.query, "TID", _get(request.query, "tid"));
 
     if (domain === "") {
-        return reply.code(400).send({ message: "domain parameter is missing." });
+        const errorResponse = { message: "domain parameter is missing." };
+        return reply.code(400).send(errorResponse);
     }
 
     if (uri === "") {
-        return reply.code(400).send({ message: "Missing URI parameter" });
+        const errorResponse = { message: "Missing URI parameter" };
+        return reply.code(400).send(errorResponse);
     }
 
     let result;
@@ -52,9 +54,17 @@ const PagesController = async (request: FastifyRequest<{
         pages = (pagesResponse as any)?.results 
         // pages = await _getPageTypeData(domain, uri, tid);
     } catch (error) {
-        return reply.code(500).send("Error fetching page data");
+        console.error("Error in PagesController fetching page data:", error);
+
+        if (error.message?.includes('not found') || error.message?.includes('404')) {
+            const errorResponse = { message: "Page not found", error: "PAGE_NOT_FOUND" };
+            return reply.code(404).send(errorResponse);
+        }
+
+        const errorResponse = { message: "Error fetching page data", error: "INTERNAL_ERROR" };
+        return reply.code(500).send(errorResponse);
     }
-    const responseCode = +pages.status_code || pages.status || 404;
+    const responseCode = +pages?.status_code || pages?.status || 404;
 
     switch (responseCode) {
         case 301:
@@ -94,24 +104,31 @@ const PagesController = async (request: FastifyRequest<{
 
                 if (typeof result.error != "undefined") {
                     result = await pageNotFound.index(request);
+                    const response = { data: result };
+                    return reply.code(404).send(response);
                 }
 
                 return reply.code(200).send({ data: result });
             case "page_notfound": {
                 const pageNotFoundResponse = await pageNotFound.index(request);
-                return reply.code(404).send({ data: pageNotFoundResponse });
+                const notFoundResponse = { data: pageNotFoundResponse };
+                return reply.code(404).send(notFoundResponse);
             }
             case "page_redirect": {
-                const pageRedirectResponse = pageRedirect.index(request, reply)
-                return reply.code(301).send({data: pageRedirectResponse});
+                const pageRedirectResponse = pageRedirect.index(request, reply);
+                const redirectResponse = { data: pageRedirectResponse };
+                return reply.code(301).send(redirectResponse);
             }
-            default:
-                return reply.code(500).send("Unknown page type.");
+            default: {
+                const errorResponse = { error: "Unknown page type." };
+                return reply.code(500).send(errorResponse);
+            }
         }
     } catch (error) {
-        console.error("PagesController error:", error.message);
+        console.error("PagesController error:", JSON.stringify({message: error.message, request}));
         const pageNotFoundResponse = await pageNotFound.index(request);
-        return reply.code(400).send({ data: pageNotFoundResponse });
+        const errorResponse = { data: pageNotFoundResponse };
+        return reply.code(400).send(errorResponse);
     }
 };
 

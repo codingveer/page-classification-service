@@ -16,6 +16,8 @@ import { PagesOptions } from './modules/pages/pages.options'
 import { ProductsOptions } from './modules/products/products.options'
 import { PageTypeCacheManagement } from './modules/pageType/pageType.cache.management'
 import PageTypePreloadService from './modules/pageType/pageType.preload.service'
+import { ErrorHandler } from './utils/shared/errors/standardized'
+import { errorHandlingMiddleware, notFoundHandler } from './utils/helpers/error-handling-middleware'
 // import { LiveCollectionSchema } from './database/schema'
 // import mongoose from 'mongoose'
 
@@ -67,6 +69,9 @@ async function buildApp(): Promise<FastifyInstance> {
         
 
     });
+
+    // Register global error handler
+    app.setErrorHandler(ErrorHandler.globalErrorHandler);
 
     app.addHook('onRequest', (request, reply, done) => {
         if (request.url === '/') {
@@ -208,6 +213,8 @@ async function buildApp(): Promise<FastifyInstance> {
             });
         }
     });
+    app.setErrorHandler(errorHandlingMiddleware);
+    app.setNotFoundHandler(notFoundHandler);
 
     return app
 }

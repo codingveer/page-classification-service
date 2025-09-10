@@ -37,6 +37,42 @@ function constructPDPRedirectResponse(request_url: string, part: any): object {
     };
 }
 
+function constructIncompleteDetailsPDPparams(
+    paramsTypeData: ParamTypeData[],
+    preFetchedSkuDoc: ProductLeanDoc,
+    urlParams: string[]
+) {
+    try {
+        const part = paramsTypeData.find((item) => item.type === "part");
+        const brand = paramsTypeData.find((item) => item.type === "brand");
+
+        if (!part || !part.key) {
+            throw new Error("Missing 'part' in PDP URL parameters.");
+        }
+        if (!brand || !brand.key) {
+            throw new Error("Missing 'brand' in PDP URL parameters.");
+        }
+
+        if (
+            preFetchedSkuDoc &&
+            preFetchedSkuDoc.sku &&
+            (
+                urlParams.includes(preFetchedSkuDoc.sku.toUpperCase()) ||
+                urlParams.includes(preFetchedSkuDoc.sku.toLowerCase())
+            )
+        ) {
+            urlParams.length = 0;
+            urlParams.push(part.key, brand.key, preFetchedSkuDoc.sku);
+            return urlParams
+        }
+
+        throw new Error("Incomplete /details PDP page URL: missing brand or SKU.");
+    } catch (error: any) {
+        console.error(error.message || error);
+        throw new Error(error.message || error);
+    }
+}
+
 function constructResponse(paramsTypeData: ParamTypeData[], request_url: string, page_type: string, preFetchedSkuDoc: object, isPagesCall?: boolean): object {
     const mappedItems = paramsTypeData.reduce((acc, item) => {
         if (item.type) acc[item.type] = item;
@@ -146,6 +182,33 @@ async function resolveParamTypesByPattern(
     request_url: string
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
     try {
+
+        for (const param of urlParams) {
+            if (param === "univ") continue;
+
+            // Check if param exists in paramsTypeData by key
+            const existsInParams = paramsTypeData.some(item => item.key === param);
+
+            // If not found, check if it matches the prefetched SKU
+            const matchesSku =
+                preFetchedSkuDoc &&
+                preFetchedSkuDoc.sku &&
+                [preFetchedSkuDoc.sku.toLowerCase(), preFetchedSkuDoc.sku.toUpperCase()].includes(param);
+
+            // If neither found in paramsTypeData nor matches SKU, return 404
+            if (!existsInParams && !matchesSku) {
+                return construct404Response(`Param "${param}" not found`);
+            }
+        }
+
+        if (request_url.startsWith("/details") && urlParams.length < 4){
+            try {
+                urlParams = constructIncompleteDetailsPDPparams(paramsTypeData, preFetchedSkuDoc, urlParams);
+            } catch (error) {
+                return construct404Response(`Incomplete PDP page URL: ${error.message || error}`);
+            }
+        }
+
         // 1. Find all pattern keys that have the same number of segments as the URL params
         //    AND all expected types (except sku/univ) exist in paramsTypeData
         const availableTypes = paramsTypeData.map(item => item.type);
@@ -375,8 +438,6 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
             }
         }
 
-        if (urlParams[0] === "details" && urlParams.length <= 4)
-            throw new Error("PDP request_url with vehicle is not valid");
         if (urlParams[0] === "details") urlParams.shift();
 
         const urlParamsLength = urlParams.length;
@@ -477,8 +538,21 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         
         return response;
     } catch (error: any) {
-        const totalDuration = Math.round(performance.now() - requestStartTime);
-        console.error(`[PageType-${requestId}] ❌ Request failed after ${totalDuration}ms:`, error.message);
+        console.error("Error in pageTypeHandler", error.message || error);
+
+        // Provide more specific error handling based on error type
+        if (error.message?.includes('request_url is required')) {
+            return construct404Response("Invalid request: URL is required");
+        }
+
+        if (error.message?.includes('request_url is not valid')) {
+            return construct404Response("Invalid request: URL format is not valid");
+        }
+
+        if (error.message?.includes('bad request_url')) {
+            return construct404Response("Invalid request: URL contains invalid characters");
+        }
+
         return {
             message: "Error in pageTypeHandler",
             error: error?.message ?? error,

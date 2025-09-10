@@ -27,92 +27,99 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             const Products = getProductModel();
             const VehicleFitments = getFitmentModel();
             let productDetails;
-            let fitmentResults: any[] = [];
             const promises = [];
             try {
+                // Optimized product query with projection and timeout
                 promises.push(Products.find({
                     'p_id': { $in: productIds },
-                }, { _id: 0 }).lean().exec())
+                })
+                    .maxTimeMS(800)
+                    .limit(100) // Prevent unbounded results
+                    .lean()
+                    .exec());
 
-                if (vehicle) {
-                    productIds.forEach(productId => {
-                        promises.push(VehicleFitments.aggregate([
-                            { $match: { _id: +productId } },
-                            {
-                                $project: {
-                                    _id: 0,
-                                    sku: 1,
-                                    fnote: 1,
-                                    titles: 1,
-                                    fitments: {
-                                        $filter: {
-                                            input: "$fitments",
-                                            as: "fitment",
-                                            cond: { $and: getConditionsForFitments(vehicle) }
-                                        }
+                if (vehicle && productIds.length > 0) {
+                    // Batch fitment queries instead of individual ones for better performance
+                    promises.push(VehicleFitments.aggregate([
+                        { $match: { _id: { $in: productIds.map(id => +id) } } },
+                        {
+                            $project: {
+                                _id: 1,
+                                sku: 1,
+                                fnote: 1,
+                                titles: 1,
+                                fitments: {
+                                    $filter: {
+                                        input: "$fitments",
+                                        as: "fitment",
+                                        cond: { $and: getConditionsForFitments(vehicle) }
                                     }
                                 }
                             }
-                        ]))
-                    })
+                        }
+                    ], { maxTimeMS: 1000 }));
                 }
 
-                [productDetails, ...fitmentResults] = await Promise.all(promises);
+                const [products, batchedFitments] = await Promise.all(promises);
+                productDetails = products;
 
-                 productDetails = productDetails.filter((product, idx) => {
-                        if(query?.part && (query.part.trim() !== product?.part?.trim())) {
-                            return false;
-                        }
+                productDetails = productDetails.filter((product, idx) => {
+                    if(query?.part && (query.part.trim() !== product?.part?.trim())) {
+                        return false;
+                    }
 
-                      return true
-                    })
+                    return true
+                })
 
-                if (fitmentResults.length) {
-                    const fitmentMap = new Map<string, any>();
-
-                    fitmentResults.forEach(fitmentArr => {
-                        if (Array.isArray(fitmentArr) && fitmentArr.length > 0) {
-                            fitmentMap.set(fitmentArr[0].sku, fitmentArr[0].fitments);
-                        }
+                if (batchedFitments && batchedFitments.length > 0) {
+                    // Create a map for faster lookups
+                    const fitmentMap = new Map();
+                    batchedFitments.forEach(fitment => {
+                        fitmentMap.set(fitment.sku, fitment);
                     });
 
-                    productDetails = productDetails.filter((product, idx) => {
+                    // Filter and enhance products with fitment data
+                    productDetails = productDetails.filter(product => {
                         if (+product.universal) {
-                            return true
+                            return true;
                         }
+                        
+                        const fitmentData = fitmentMap.get(product.sku);
+                        return fitmentData && Array.isArray(fitmentData.fitments) && fitmentData.fitments.length > 0;
+                    });
 
-                        const fitment = fitmentMap.get(product.sku);
-                        return Array.isArray(fitment) && fitment.length > 0;
-                    })
-
-                    productDetails = productDetails.map((product, idx) => {
+                    productDetails = productDetails.map(product => {
                         if (+product.universal) {
                             return product;
                         }
 
                         product.seRequired = false;
-                        const fitNotes = fitmentResults.filter(fitmentProduct => fitmentProduct?.length && product.sku === fitmentProduct[0].sku)[0]
-                        const notes = fitNotes[0].fitments?.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
+                        const fitmentData = fitmentMap.get(product.sku);
+                        
+                        if (fitmentData && fitmentData.fitments) {
+                            const notes = fitmentData.fitments.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
+                                getSeRequiredAttributes(fitmentData.fitments, product, vehicle, submodel_name, engine_text);
 
-                            getSeRequiredAttributes(fitNotes[0].fitments, product, vehicle, submodel_name, engine_text)
+                                return {
+                                    year: year.toString(),
+                                    make,
+                                    model,
+                                    submodel: submodel_name !== "*" ? submodel_name : "All Submodels",
+                                    engine: engine_text !== "*" ? engine_text : "All Engines",
+                                    fnotes: fitmentData.fnote[fnotes],
+                                    location,
+                                    vehicleTitle: fitmentData.titles[vehicle_title],
+                                };
+                            });
 
                             return {
-                                year: year.toString(),
-                                make,
-                                model,
-                                submodel: submodel_name !== "*" ? submodel_name : "All Submodels",
-                                engine: engine_text !== "*" ? engine_text : "All Engines",
-                                fnotes: fitNotes[0].fnote[fnotes],
-                                location,
-                                vehicleTitle: fitNotes[0].titles[vehicle_title],
-                            }
-                        });
-
-                        return {
-                            ...product,
-                            fitNotes: notes,
+                                ...product,
+                                fitNotes: notes,
+                            };
                         }
-                    })
+
+                        return product;
+                    });
                 }
                 productIds = productDetails?.map(product => product?.p_id?.toString());
             } catch (dbErr) {
@@ -164,7 +171,10 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         promises.push(
             Products.findOne({
                 'sku': String(sku).toUpperCase(),
-            }, { _id: 0 }).lean().exec()
+            })
+                .maxTimeMS(600) // Increased timeout for better reliability
+                .lean()
+                .exec()
         )
 
 
@@ -193,12 +203,30 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                             }
                         }
                     }
-                ])
+                ], { maxTimeMS: 700 }) // Increased timeout for better reliability
             )
         }
         let productDetails, productFitment, highlightsData;
         try {
-            [highlightsData, productDetails, productFitment = [{ fitments: [] }]] = await Promise.all(promises);
+            // Execute queries with individual error handling for non-critical failures
+            const promiseResults = await Promise.allSettled(promises);
+            
+            highlightsData = promiseResults[0]?.status === 'fulfilled' ? promiseResults[0].value : null;
+            if (promiseResults[0]?.status === 'rejected') {
+                console.warn(`[${new Date().toISOString()}] Highlights cache miss (non-critical):`, promiseResults[0].reason?.message);
+            }
+            
+            productDetails = promiseResults[1]?.status === 'fulfilled' ? promiseResults[1].value : null;
+            if (promiseResults[1]?.status === 'rejected') {
+                console.error(`[${new Date().toISOString()}] Product query failed:`, promiseResults[1].reason?.message);
+                throw new Error('Product data retrieval failed');
+            }
+            
+            productFitment = promiseResults[2]?.status === 'fulfilled' ? promiseResults[2].value : [{ fitments: [] }];
+            if (promiseResults[2]?.status === 'rejected') {
+                console.warn(`[${new Date().toISOString()}] Fitment query failed (non-critical):`, promiseResults[2].reason?.message);
+                productFitment = [{ fitments: [] }]; // Default fallback
+            }
         } catch (dbErr) {
             console.error(`[${new Date().toISOString()}] DB Error (findOne/aggregate):`, dbErr);
             if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
