@@ -66,7 +66,7 @@ export class PageTypePreloadService {
             // Fetch all pageType data from DocumentDB
             console.log('[PageTypePreload] Fetching data from DocumentDB...');
             const allData = await PageTypeModel.find({}).lean() as unknown as PageTypeItem[];
-            
+
             if (!allData || allData.length === 0) {
                 throw new Error('No pageType data found in DocumentDB');
             }
@@ -79,27 +79,42 @@ export class PageTypePreloadService {
 
             for (const item of allData) {
                 const { type } = item;
-                
+
                 // Group by type
                 if (!groupedData[type]) {
                     groupedData[type] = [];
                     indexedData[type] = {};
                 }
-                
+
                 groupedData[type].push(item);
-                indexedData[type][item.key] = item;
+                // Handle key conflicts in indexed data
+                let finalKey = item.key;
+                let suffix = 1;
+
+                // Check if key already exists in this type, if so, find the next available suffix
+                while (indexedData[type].hasOwnProperty(finalKey)) {
+                    finalKey = `${item.key}_${suffix}`;
+                    suffix++;
+                }
+
+                // Log if we had to modify the key (optional debug logging)
+                if (finalKey !== item.key) {
+                    console.log(`[PageTypePreload] 🔄 Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
+                }
+
+                indexedData[type][finalKey] = item;
             }
 
             // Store grouped data in Redis with intelligent chunking
             const cachePromises: Promise<any>[] = [];
-            
+
             // 1. Store all data by type with size checking
             for (const [type, items] of Object.entries(groupedData)) {
                 try {
                     const groupJson = JSON.stringify(items);
                     const sizeKB = Math.round(groupJson.length / 1024);
                     console.log(`[PageTypePreload] ${type} group: ${items.length} items, ${sizeKB}KB`);
-                    
+
                     const cacheKey = this.getGroupCacheKey(type);
                     cachePromises.push(
                         this.storeDataSafely(cacheKey, groupJson, `${type} group`)
@@ -116,7 +131,7 @@ export class PageTypePreloadService {
                     const indexJson = JSON.stringify(indexed);
                     const sizeKB = Math.round(indexJson.length / 1024);
                     console.log(`[PageTypePreload] ${type} index: ${Object.keys(indexed).length} keys, ${sizeKB}KB`);
-                    
+
                     const cacheKey = this.getIndexCacheKey(type);
                     cachePromises.push(
                         this.storeDataSafely(cacheKey, indexJson, `${type} index`)
@@ -163,10 +178,10 @@ export class PageTypePreloadService {
 
         } catch (error: any) {
             console.error('[PageTypePreload] ❌ Failed to preload pageType data:', error.message);
-            return { 
-                success: false, 
+            return {
+                success: false,
                 stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
-                error: error.message 
+                error: error.message
             };
         }
     }
@@ -178,7 +193,7 @@ export class PageTypePreloadService {
     static async getCachedPageTypeDataByKeys(keys: string[]): Promise<PageTypeItem[]> {
         const lookupStartTime = performance.now();
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        
+
         try {
             if (!keys || keys.length === 0) return [];
 
@@ -191,8 +206,8 @@ export class PageTypePreloadService {
             if (isDebugMode) {
                 console.log(`[PageTypePreload] 📦 Loading ${types.length} index keys from Redis...`);
             }
-            
-            const indexPromises = types.map(type => 
+
+            const indexPromises = types.map(type =>
                 this.getCachedIndexedData(type)
             );
 
@@ -208,7 +223,23 @@ export class PageTypePreloadService {
                     if (isDebugMode) {
                         console.log(`[PageTypePreload] ✅ Loaded ${types[index]} index: ${keyCount} keys`);
                     }
-                    Object.assign(allIndexedData, indexedData);
+                    Object.entries(indexedData).forEach(([key, value]) => {
+                        let finalKey = key;
+                        let suffix = 1;
+
+                        // Check if key already exists, if so, find the next available suffix
+                        while (allIndexedData.hasOwnProperty(finalKey)) {
+                            finalKey = `${key}_${suffix}`;
+                            suffix++;
+                        }
+
+                        // Log if we had to modify the key
+                        if (finalKey !== key && isDebugMode) {
+                            console.log(`[PageTypePreload] 🔄 Key conflict resolved: '${key}' -> '${finalKey}'`);
+                        }
+
+                        allIndexedData[finalKey] = value;
+                    });
                 } else {
                     if (isDebugMode) {
                         console.log(`[PageTypePreload] ⚠️  ${types[index]} index: No data found`);
@@ -228,6 +259,17 @@ export class PageTypePreloadService {
                     if (isDebugMode) {
                         console.log(`[PageTypePreload] ✅ Found: ${key} -> ${allIndexedData[key].type}`);
                     }
+
+                    // Try suffixed versions (up to 3 suffixes)
+                    for (let suffix = 1; suffix <= 3; suffix++) {
+                        const suffixedKey = `${key}_${suffix}`;
+                        if (allIndexedData[suffixedKey]) {
+                            results.push(allIndexedData[suffixedKey]);
+                            if (isDebugMode) {
+                                console.log(`[PageTypePreload] ✅ Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
+                            }
+                        }
+                    }
                 } else {
                     if (isDebugMode) {
                         console.log(`[PageTypePreload] ❌ Missing: ${key}`);
@@ -239,7 +281,7 @@ export class PageTypePreloadService {
             if (isDebugMode) {
                 console.log(`[PageTypePreload] 🎯 Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
             }
-            
+
             return results;
 
         } catch (error: any) {
@@ -283,11 +325,11 @@ export class PageTypePreloadService {
     static async storeDataSafely(cacheKey: string, jsonData: string, dataType: string): Promise<void> {
         const sizeKB = Math.round(jsonData.length / 1024);
         const sizeMB = Math.round(sizeKB / 1024);
-        
+
         // If data is larger than 5MB, we need to chunk it
         if (jsonData.length > 5 * 1024 * 1024) {
             console.log(`[PageTypePreload] ⚠️  ${dataType} is large (${sizeMB}MB), implementing chunking strategy...`);
-            
+
             // For very large datasets, we'll store a reference indicating chunking is needed
             // and implement a different retrieval strategy
             const chunkedRef = {
@@ -297,12 +339,12 @@ export class PageTypePreloadService {
                 message: `${dataType} too large for single cache entry`,
                 suggestion: "Consider splitting ${dataType} into smaller type-specific chunks"
             };
-            
+
             await setCache(cacheKey, JSON.stringify(chunkedRef));
             console.log(`[PageTypePreload] 📝 Stored chunking reference for ${dataType}`);
             return;
         }
-        
+
         // Try to store normally
         try {
             await setCache(cacheKey, jsonData);
@@ -310,7 +352,7 @@ export class PageTypePreloadService {
         } catch (error: any) {
             if (error.message.includes('TOO LARGE')) {
                 console.error(`[PageTypePreload] 💥 ${dataType} too large (${sizeKB}KB): ${error.message}`);
-                
+
                 // Store a reference instead of the data
                 const errorRef = {
                     error: true,
@@ -319,7 +361,7 @@ export class PageTypePreloadService {
                     originalError: error.message,
                     solution: "Increase Redis memory limit or implement data chunking"
                 };
-                
+
                 await setCache(cacheKey, JSON.stringify(errorRef));
                 console.log(`[PageTypePreload] 📝 Stored error reference for ${dataType}`);
             } else {
@@ -335,7 +377,7 @@ export class PageTypePreloadService {
         try {
             const metadataKey = this.getMetadataCacheKey();
             const cached = await getCache(metadataKey);
-            
+
             if (!cached) {
                 return { healthy: false, error: 'No cache metadata found' };
             }
