@@ -6,9 +6,9 @@ const fitmentsController = async (req: FastifyRequest<{ Querystring: QueryType }
     try {
         const response = await fitmentsHandler(req.query)
         response["isPASresponse"] = true;
-        reply.code(200).send({ data: response });
+        return reply.code(200).send({ data: response });
     } catch (error) {
-        reply.code(500).send(error)
+        return reply.code(500).send(error)
     }
 
 }
