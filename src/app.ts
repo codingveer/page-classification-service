@@ -14,6 +14,8 @@ import highlightsRoute from './modules/highlights/highlights.route'
 import fastifyCompress from '@fastify/compress'
 import { PagesOptions } from './modules/pages/pages.options'
 import { ProductsOptions } from './modules/products/products.options'
+import { ErrorHandler } from './utils/shared/errors/standardized'
+import { errorHandlingMiddleware, notFoundHandler } from './utils/helpers/error-handling-middleware'
 // import { LiveCollectionSchema } from './database/schema'
 // import mongoose from 'mongoose'
 
@@ -65,6 +67,9 @@ async function buildApp(): Promise<FastifyInstance> {
         
 
     });
+
+    // Register global error handler
+    app.setErrorHandler(ErrorHandler.globalErrorHandler);
 
     app.addHook('onRequest', (request, reply, done) => {
         if (request.url === '/') {
@@ -175,6 +180,8 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(pageTypeRoute);
     app.register(highlightsRoute);
 
+    app.setErrorHandler(errorHandlingMiddleware);
+    app.setNotFoundHandler(notFoundHandler);
 
     return app
 }

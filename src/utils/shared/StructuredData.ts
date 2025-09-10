@@ -25,6 +25,44 @@ export default class StructuredData extends ApiService {
     }
 
     /**
+     * Generic error logging helper for StructuredData service
+     * @param {string} method - The method name where the error occurred
+     * @param {any} error - The error object
+     * @param {object} context - Additional context data
+     */
+    private _logError(method: string, error: any, context: any = {}) {
+        const baseContext = {
+            service: 'StructuredData',
+            method,
+            timestamp: new Date().toISOString(),
+            ...context
+        };
+
+        if (error.response?.status === 404) {
+            console.warn(`[404 ERROR] StructuredData: Resource not found`, {
+                ...baseContext,
+                statusCode: 404,
+                url: error.config?.url,
+                responseData: error.response?.data
+            });
+        } else if (error.response?.status === 429) {
+            console.warn(`[429 ERROR] StructuredData: Rate limited`, {
+                ...baseContext,
+                statusCode: 429,
+                url: error.config?.url,
+                responseData: error.response?.data
+            });
+        } else {
+            console.error(`[ERROR] StructuredData: Unexpected error`, {
+                ...baseContext,
+                error: error.message,
+                statusCode: error.response?.status,
+                url: error.config?.url
+            });
+        }
+    }
+
+    /**
    * Generate the structured data based from the params submitted
    *
    * @param {Object} params
@@ -82,6 +120,21 @@ export default class StructuredData extends ApiService {
 
                 return res && Object.values(res).map(result => result);
             } catch (error) {
+                // Use the generic error logging helper
+                this._logError('getRatings', error, {
+                    ids: ids.join(','),
+                    uri
+                });
+
+                // Handle specific HTTP status codes gracefully
+                if (error.response?.status === 404) {
+                    return null; // Return null for 404s instead of throwing
+                }
+
+                if (error.response?.status === 429) {
+                    return null; // Return null for rate limiting instead of throwing
+                }
+
                 Logger.error(
                     new StructuredDataError(
                         error.code || EXPECTATION_FAILED,

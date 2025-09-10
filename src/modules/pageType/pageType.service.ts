@@ -411,6 +411,20 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         return constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc, isPagesCall);
     } catch (error: any) {
         console.error("Error in pageTypeHandler", error.message || error);
+
+        // Provide more specific error handling based on error type
+        if (error.message?.includes('request_url is required')) {
+            return construct404Response("Invalid request: URL is required");
+        }
+
+        if (error.message?.includes('request_url is not valid')) {
+            return construct404Response("Invalid request: URL format is not valid");
+        }
+
+        if (error.message?.includes('bad request_url')) {
+            return construct404Response("Invalid request: URL contains invalid characters");
+        }
+
         return {
             message: "Error in pageTypeHandler",
             error: error?.message ?? error,
