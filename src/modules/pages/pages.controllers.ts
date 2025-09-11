@@ -53,12 +53,16 @@ const PagesController = async (request: FastifyRequest<{
         if (isDebugMode) {
             console.time('pageTypeHandler');
         }
-        const pagesResponse = await pageTypeHandler(query, true);
-        if (isDebugMode) {
-            console.timeEnd('pageTypeHandler');
+        
+        try {
+            const pagesResponse = await pageTypeHandler(query, true);
+            pages = (pagesResponse as any)?.results 
+            // pages = await _getPageTypeData(domain, uri, tid);
+        } finally {
+            if (isDebugMode) {
+                console.timeEnd('pageTypeHandler');
+            }
         }
-        pages = (pagesResponse as any)?.results 
-        // pages = await _getPageTypeData(domain, uri, tid);
     } catch (error) {
         const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
         console.error("Error in PagesController fetching page data:", errorMessage);
