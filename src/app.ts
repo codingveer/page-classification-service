@@ -14,6 +14,10 @@ import highlightsRoute from './modules/highlights/highlights.route'
 import fastifyCompress from '@fastify/compress'
 import { PagesOptions } from './modules/pages/pages.options'
 import { ProductsOptions } from './modules/products/products.options'
+import { PageTypeCacheManagement } from './modules/pageType/pageType.cache.management'
+import PageTypePreloadService from './modules/pageType/pageType.preload.service'
+import { ErrorHandler } from './utils/shared/errors/standardized'
+import { errorHandlingMiddleware, notFoundHandler } from './utils/helpers/error-handling-middleware'
 // import { LiveCollectionSchema } from './database/schema'
 // import mongoose from 'mongoose'
 
@@ -65,6 +69,9 @@ async function buildApp(): Promise<FastifyInstance> {
         
 
     });
+
+    // Register global error handler
+    app.setErrorHandler(ErrorHandler.globalErrorHandler);
 
     app.addHook('onRequest', (request, reply, done) => {
         if (request.url === '/') {
@@ -175,6 +182,39 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(pageTypeRoute);
     app.register(highlightsRoute);
 
+    // Register cache management admin routes
+    PageTypeCacheManagement.registerRoutes(app);
+
+    // Add startup cache warming hook (non-blocking)
+    app.addHook('onReady', async function() {
+        // Only warm cache in production/development, not in tests
+        if (process.env.NODE_ENV !== 'test') {
+            console.log('[Startup] Starting background cache warming...');
+            
+            // Run cache warming in background to avoid blocking startup
+            setImmediate(async () => {
+                try {
+                    const cacheStatus = await PageTypePreloadService.getCacheStatus();
+                    if (!cacheStatus.healthy) {
+                        console.log('[Startup] Cache not healthy, preloading in background...');
+                        const result = await PageTypePreloadService.preloadAllPageTypeData();
+                        if (result.success) {
+                            console.log('[Startup] ✅ Background cache warming completed successfully');
+                        } else {
+                            console.error('[Startup] ❌ Background cache warming failed:', result.error);
+                        }
+                    } else {
+                        console.log('[Startup] ✅ Cache already healthy, skipping preload');
+                    }
+                } catch (error: any) {
+                    console.error('[Startup] ❌ Background cache warming error:', error.message);
+                    // Continue even if cache warming fails
+                }
+            });
+        }
+    });
+    app.setErrorHandler(errorHandlingMiddleware);
+    app.setNotFoundHandler(notFoundHandler);
 
     return app
 }

@@ -121,7 +121,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return filterAndTyped;
             })
             .catch((error) => {
-                console.log(error?.message)
+                console.log(error?.message, "Cloudinary Error");
                 return [];
             });
     }
@@ -150,7 +150,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return filterAndTyped;
             })
             .catch((error) => {
-                console.log(error?.message)
+                console.log(error?.message, "Cloudinary Error");
                 return [];
             });
     }
@@ -183,7 +183,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return filterAndTyped;
             })
             .catch((error) => {
-                console.log(error?.message)
+                console.log(error?.message, "Cloudinary Error");
                 return [];
             });
     }
@@ -211,7 +211,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return filterAndTyped;
             })
             .catch((error) => {
-                console.log(error?.message)
+                console.log(error?.message, "Cloudinary Error");
                 return [];
             });
     }
@@ -240,7 +240,7 @@ export default class Products extends ApiService implements ProductsInterface {
                 return filterAndTyped;
             })
             .catch((error) => {
-                console.log(error?.message)
+                console.log(error?.message, "Cloudinary Error");
                 return [];
             });
     }

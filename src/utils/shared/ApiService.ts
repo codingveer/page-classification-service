@@ -21,6 +21,44 @@ export default class ApiService {
     categoryApiUrl: string;
 
     /**
+     * Generic error logging helper for ApiService
+     * @param {string} method - The method name where the error occurred
+     * @param {any} error - The error object
+     * @param {object} context - Additional context data
+     */
+    protected _logApiError(method: string, error: any, context: any = {}) {
+        const baseContext = {
+            service: this.constructor.name,
+            method,
+            timestamp: new Date().toISOString(),
+            ...context
+        };
+
+        if (error.response?.status === 404) {
+            console.warn(`[404 ERROR] ${this.constructor.name}: Resource not found`, {
+                ...baseContext,
+                statusCode: 404,
+                url: error.config?.url,
+                responseData: error.response?.data
+            });
+        } else if (error.response?.status === 429) {
+            console.warn(`[429 ERROR] ${this.constructor.name}: Rate limited`, {
+                ...baseContext,
+                statusCode: 429,
+                url: error.config?.url,
+                responseData: error.response?.data
+            });
+        } else {
+            console.error(`[ERROR] ${this.constructor.name}: Unexpected error`, {
+                ...baseContext,
+                error: error.message,
+                statusCode: error.response?.status,
+                url: error.config?.url
+            });
+        }
+    }
+
+    /**
    * Create ApiService instance.
    */
     constructor() {
@@ -95,10 +133,58 @@ export default class ApiService {
             return config;
         });
 
-        client.interceptors.response.use((response) => {
+        client.interceptors.response.use(
+            (response) => {
+                const duration = watch.stop();
+                console.log(`[HTTP RESPONSE] ${response.config.method?.toUpperCase()} ${response.config.url} - ${response.status}`, {
+                    service: 'ApiService',
+                    method: response.config.method?.toUpperCase(),
+                    url: response.config.url,
+                    status: response.status,
+                    duration: `${duration}ms`,
+                    timestamp: new Date().toISOString()
+                });
+                return response;
+            },
+            (error) => {
+                const duration = watch.stop();
 
-            return response;
-        });
+                // Log HTTP errors with detailed context
+                if (error.response) {
+                    console.error(`[HTTP ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url} - ${error.response.status}`, {
+                        service: 'ApiService',
+                        method: error.config?.method?.toUpperCase(),
+                        url: error.config?.url,
+                        status: error.response.status,
+                        statusText: error.response.statusText,
+                        responseData: error.response.data,
+                        duration: `${duration}ms`,
+                        timestamp: new Date().toISOString()
+                    });
+                } else if (error.request) {
+                    console.error(`[HTTP NETWORK ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
+                        service: 'ApiService',
+                        method: error.config?.method?.toUpperCase(),
+                        url: error.config?.url,
+                        error: error.message,
+                        code: error.code,
+                        duration: `${duration}ms`,
+                        timestamp: new Date().toISOString()
+                    });
+                } else {
+                    console.error(`[HTTP CONFIG ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
+                        service: 'ApiService',
+                        method: error.config?.method?.toUpperCase(),
+                        url: error.config?.url,
+                        error: error.message,
+                        duration: `${duration}ms`,
+                        timestamp: new Date().toISOString()
+                    });
+                }
+
+                return Promise.reject(error);
+            }
+        );
 
         return client;
     }
@@ -175,7 +261,26 @@ export default class ApiService {
 
                     return resolve(data);
                 })
-                .catch(error => reject(Error(error)));
+                .catch(error => {
+                    // Use the generic error logging helper
+                    this._logApiError('_get', error, {
+                        url: requestUrl,
+                        query,
+                        operation,
+                        headers: error.config?.headers
+                    });
+
+                    // Handle specific HTTP status codes gracefully
+                    if (error.response?.status === 404) {
+                        return resolve(null); // Return null for 404s instead of rejecting
+                    }
+
+                    if (error.response?.status === 429) {
+                        return resolve(null); // Return null for rate limiting instead of rejecting
+                    }
+
+                    return reject(Error(error));
+                });
         });
     }
 
@@ -205,7 +310,26 @@ export default class ApiService {
                     const data = transform ? transform(result) : result;
                     return resolve(data);
                 })
-                .catch(error => reject(Error(error)));
+                .catch(error => {
+                    // Use the generic error logging helper
+                    this._logApiError('_get', error, {
+                        url: requestUrl,
+                        query,
+                        operation,
+                        headers: error.config?.headers
+                    });
+
+                    // Handle specific HTTP status codes gracefully
+                    if (error.response?.status === 404) {
+                        return resolve(null); // Return null for 404s instead of rejecting
+                    }
+
+                    if (error.response?.status === 429) {
+                        return resolve(null); // Return null for rate limiting instead of rejecting
+                    }
+
+                    return reject(Error(error));
+                });
         });
     }
 
