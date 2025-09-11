@@ -64,7 +64,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 productDetails = products;
 
                 productDetails = productDetails.filter((product, idx) => {
-                    if(query?.part && (query.part.trim() !== product?.part?.trim())) {
+                    if (query?.part && (query.part.trim() !== product?.part?.trim())) {
                         return false;
                     }
 
@@ -79,14 +79,16 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     });
 
                     // Filter and enhance products with fitment data
-                    productDetails = productDetails.filter(product => {
-                        if (+product.universal) {
-                            return true;
-                        }
-                        
-                        const fitmentData = fitmentMap.get(product.sku);
-                        return fitmentData && Array.isArray(fitmentData.fitments) && fitmentData.fitments.length > 0;
-                    });
+                    if (query?.part || (query?.filterByVehicle === "true")) {
+                        productDetails = productDetails.filter(product => {
+                            if (+product.universal) {
+                                return true;
+                            }
+
+                            const fitmentData = fitmentMap.get(product.sku);
+                            return fitmentData && Array.isArray(fitmentData.fitments) && fitmentData.fitments.length > 0;
+                        });
+                    }
 
                     productDetails = productDetails.map(product => {
                         if (+product.universal) {
@@ -95,7 +97,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
                         product.seRequired = false;
                         const fitmentData = fitmentMap.get(product.sku);
-                        
+
                         if (fitmentData && fitmentData.fitments) {
                             const notes = fitmentData.fitments.map(({ year, make, model, submodel_name, engine_text, fnotes, location, vehicle_title }) => {
                                 getSeRequiredAttributes(fitmentData.fitments, product, vehicle, submodel_name, engine_text);
@@ -211,18 +213,18 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         try {
             // Execute queries with individual error handling for non-critical failures
             const promiseResults = await Promise.allSettled(promises);
-            
+
             highlightsData = promiseResults[0]?.status === 'fulfilled' ? promiseResults[0].value : null;
             if (promiseResults[0]?.status === 'rejected') {
                 console.warn(`[${new Date().toISOString()}] Highlights cache miss (non-critical):`, promiseResults[0].reason?.message);
             }
-            
+
             productDetails = promiseResults[1]?.status === 'fulfilled' ? promiseResults[1].value : null;
             if (promiseResults[1]?.status === 'rejected') {
                 console.error(`[${new Date().toISOString()}] Product query failed:`, promiseResults[1].reason?.message);
                 throw new Error('Product data retrieval failed');
             }
-            
+
             productFitment = promiseResults[2]?.status === 'fulfilled' ? promiseResults[2].value : [{ fitments: [] }];
             if (promiseResults[2]?.status === 'rejected') {
                 console.warn(`[${new Date().toISOString()}] Fitment query failed (non-critical):`, promiseResults[2].reason?.message);

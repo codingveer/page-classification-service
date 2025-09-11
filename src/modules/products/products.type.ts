@@ -11,6 +11,7 @@ export interface QueryType {
     stk?: string;
     section?: string;
     part?: string;
+    filterByVehicle?: string;
 }
 
 export interface Vehicle {
