@@ -54,7 +54,8 @@ const PagesController = async (request: FastifyRequest<{
         pages = (pagesResponse as any)?.results 
         // pages = await _getPageTypeData(domain, uri, tid);
     } catch (error) {
-        console.error("Error in PagesController fetching page data:", error);
+        const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
+        console.error("Error in PagesController fetching page data:", errorMessage);
 
         if (error.message?.includes('not found') || error.message?.includes('404')) {
             const errorResponse = { message: "Page not found", error: "PAGE_NOT_FOUND" };

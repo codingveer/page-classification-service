@@ -27,7 +27,8 @@ async function startServer(): Promise<void> {
                 PageTypeCacheManagement.warmCacheOnStartup();
             }, 2000);
         } catch (error: any) {
-            console.error('[App] Error during cache warming:', error.message);
+            const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
+            console.error('[App] Error during cache warming:', errorMessage);
         }
     });
 }
