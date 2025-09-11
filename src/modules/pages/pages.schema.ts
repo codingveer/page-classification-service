@@ -1,4 +1,3 @@
-import reviews from "../../utils/shared/configs/services/articles/reviews";
 import { productSchema } from "../products/products.schema";
 
 const productDetailsSchema = {
