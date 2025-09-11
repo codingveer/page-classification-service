@@ -1,3 +1,4 @@
+import reviews from "../../utils/shared/configs/services/articles/reviews";
 import { productSchema } from "../products/products.schema";
 
 const productDetailsSchema = {
@@ -83,6 +84,7 @@ const productDetailsSchema = {
                     additionalProperties: true
                 },
                 relatedLinks: { type: ['null', 'object'] },
+                reviews: { type: 'array', items: {} },
                 videos: { type: 'array', items: {} },
             }
         },

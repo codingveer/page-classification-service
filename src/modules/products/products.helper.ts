@@ -88,6 +88,8 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle, pageData?: any) 
             }
         }
 
+        const selectedVehicle = getSelectedVehicle(vehicle)
+
         deleteExtraAttributes(product)
         delete product?.fitNotes;
 
@@ -103,7 +105,7 @@ const getFormattedProducts = (products: any, vehicle?: Vehicle, pageData?: any) 
             skuTitle,
             setKitProductIds,
             isUniversal: !!+product.universal,
-            ...(vehicle ? { selectedVehicle: vehicle } : {}),
+            ...(vehicle ? { selectedVehicle } : {}),
             upsellProductIds: product.upsell_productid ? product.upsell_productid : [],
             componentSkuQuantity: product?.componentSkuQuantity ? JSON.parse(product.componentSkuQuantity) : {},
             topLevelCategory: product?.topLevelCategory[0] || '',
@@ -443,6 +445,24 @@ const removeAttributesFromSetKitCall = (product) => {
     delete product.highlights
 }
 
+const getSelectedVehicle = (vehicle: Vehicle | null): Vehicle | null => {
+    if (!vehicle) {
+        return null;
+    }
+
+    const selectedVehicle: Partial<Vehicle> = {};
+
+    // Loop over each key in the vehicle object
+    Object.entries(vehicle).forEach(([key, value]) => {
+        // Only include the key if the value is truthy
+        if (value) {
+            selectedVehicle[key as keyof Vehicle] = value;
+        }
+    });
+
+    // Return null if no truthy values were found, otherwise return the filtered object
+    return Object.keys(selectedVehicle).length > 0 ? selectedVehicle as Vehicle : null;
+};
 
 export {
     formatProductUri,
