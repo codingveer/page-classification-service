@@ -33,11 +33,12 @@ export const getRealTimePricing = async (productId: string): Promise<any> => {
             return null; // Return null for rate limiting instead of throwing
         }
         console.error(`[${new Date().toISOString()}] Error: Real-time pricing | ProductID: ${productId} | ResponseTime: ${responseTime.toFixed(2)}ms | Status: ${error.response?.status || 'NETWORK_ERROR'}`);
-        console.error('Real-time pricing error details:', {
+        const logData = {
             message: error.message,
             status: error.response?.status,
             code: error.code,
-        });
+        };
+        console.error('Real-time pricing error details:', JSON.stringify(logData));
 
         return null;
     }

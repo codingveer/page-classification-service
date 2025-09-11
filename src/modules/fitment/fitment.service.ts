@@ -30,14 +30,16 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     } catch (error: any) {
         const responseTime = performance.now() - startTime;
         console.error(`[${new Date().toISOString()}] DB Error: Fitment query failed | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
-        console.error('Fitment query error details:', error?.message || error);
+        const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
+        console.error('Fitment query error details:', errorMessage);
         
         if (error.name === 'MongoNetworkError' || error.message?.includes('ECONNREFUSED')) {
-            console.error('Database connection error in fitment service:', {
+            const logData = {
                 code: error.code,
                 name: error.name,
                 message: error.message,
-            });
+            };
+            console.error('Database connection error in fitment service:', JSON.stringify(logData));
         }
         throw error;
     }

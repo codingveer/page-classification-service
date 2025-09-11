@@ -220,18 +220,18 @@ export class PageTypeCacheManagement {
                 const result = await PageTypePreloadService.preloadAllPageTypeData();
                 
                 if (result.success) {
-                    console.log('[CacheManagement] ✅ Cache successfully warmed on startup');
+                    console.log('[CacheManagement] Cache successfully warmed on startup');
                 } else {
-                    console.error('[CacheManagement] ❌ Failed to warm cache on startup:', result.error);
+                    console.error('[CacheManagement] Failed to warm cache on startup:', result.error);
                 }
             } else {
                 const { cacheAgeHours } = status.metadata;
                 const persistForever = PageTypePreloadService.shouldPersistCache();
                 
                 if (persistForever) {
-                    console.log(`[CacheManagement] ✅ Cache is healthy (${cacheAgeHours}h old) - PERSISTENT CACHE (no expiration)`);
+                    console.log(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - PERSISTENT CACHE (no expiration)`);
                 } else {
-                    console.log(`[CacheManagement] ✅ Cache is healthy (${cacheAgeHours}h old) - TTL: ${PageTypePreloadService.getCacheTTL()}s`);
+                    console.log(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - TTL: ${PageTypePreloadService.getCacheTTL()}s`);
                     
                     // Only refresh if cache is older than 12 hours and not persistent
                     if (cacheAgeHours > 12) {
@@ -239,15 +239,15 @@ export class PageTypeCacheManagement {
                         const result = await PageTypePreloadService.preloadAllPageTypeData();
                         
                         if (result.success) {
-                            console.log('[CacheManagement] ✅ Cache refreshed on startup');
+                            console.log('[CacheManagement] Cache refreshed on startup');
                         } else {
-                            console.error('[CacheManagement] ❌ Failed to refresh cache on startup:', result.error);
+                            console.error('[CacheManagement] Failed to refresh cache on startup:', result.error);
                         }
                     }
                 }
             }
         } catch (error: any) {
-            console.error('[CacheManagement] ❌ Error during startup cache warming:', error.message);
+            console.error('[CacheManagement] Error during startup cache warming:', error.message);
         }
     }
 
@@ -265,12 +265,12 @@ export class PageTypeCacheManagement {
                 const result = await PageTypePreloadService.preloadAllPageTypeData();
                 
                 if (result.success) {
-                    console.log('[CacheManagement] ✅ Periodic cache refresh completed');
+                    console.log('[CacheManagement] Periodic cache refresh completed');
                 } else {
-                    console.error('[CacheManagement] ❌ Periodic cache refresh failed:', result.error);
+                    console.error('[CacheManagement]  Periodic cache refresh failed:', result.error);
                 }
             } catch (error: any) {
-                console.error('[CacheManagement] ❌ Error during periodic cache refresh:', error.message);
+                console.error('[CacheManagement]  Error during periodic cache refresh:', error.message);
             }
         }, intervalMs);
     }
