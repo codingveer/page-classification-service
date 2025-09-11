@@ -33,11 +33,12 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
         console.error('Fitment query error details:', error?.message || error);
         
         if (error.name === 'MongoNetworkError' || error.message?.includes('ECONNREFUSED')) {
-            console.error('Database connection error in fitment service:', {
+            const logData = {
                 code: error.code,
                 name: error.name,
                 message: error.message,
-            });
+            };
+            console.error('Database connection error in fitment service:', JSON.stringify(logData));
         }
         throw error;
     }

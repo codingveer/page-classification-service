@@ -41,7 +41,7 @@ class EnhancedLogger {
             ...context
         };
 
-        console.log(`[HTTP REQUEST] ${method.toUpperCase()} ${url}`, logData);
+        console.log(`[HTTP REQUEST] ${method.toUpperCase()} ${url} ${JSON.stringify(logData)}`);
         return requestId;
     }
 
@@ -58,9 +58,9 @@ class EnhancedLogger {
         };
 
         if (status >= 400) {
-            console.error(`[HTTP ERROR] ${method.toUpperCase()} ${url} - ${status}`, logData);
+            console.error(`[HTTP ERROR] ${method.toUpperCase()} ${url} - ${status} ${JSON.stringify(logData)}`);
         } else {
-            console.log(`[HTTP SUCCESS] ${method.toUpperCase()} ${url} - ${status}`, logData);
+            console.log(`[HTTP SUCCESS] ${method.toUpperCase()} ${url} - ${status} ${JSON.stringify(logData)}`);
         }
     }
 
@@ -75,7 +75,7 @@ class EnhancedLogger {
             ...context
         };
 
-        console.warn(`[404 ERROR] ${service}:${method.toUpperCase()} ${url}`, logData);
+        console.warn(`[404 ERROR] ${service}:${method.toUpperCase()} ${url} ${JSON.stringify(logData)}`);
     }
 
     log429Error(service: string, method: string, url: string, context: LogContext = {}): void {
@@ -89,7 +89,7 @@ class EnhancedLogger {
             ...context
         };
 
-        console.warn(`[429 ERROR] ${service}:${method.toUpperCase()} ${url}`, logData);
+        console.warn(`[429 ERROR] ${service}:${method.toUpperCase()} ${url} ${JSON.stringify(logData)}`);
     }
 
     /**
@@ -108,13 +108,15 @@ class EnhancedLogger {
             ...context
         };
 
+        const fullUrl = error.config?.baseURL ? `${error.config.baseURL}${error.config.url}` : error.config?.url || 'unknown';
+
         if (error.response?.status === 404) {
-            this.log404Error(service, method, error.config?.url || 'unknown', {
+            this.log404Error(service, method, fullUrl, {
                 ...baseContext,
                 responseData: error.response?.data
             });
         } else if (error.response?.status === 429) {
-            this.log429Error(service, method, error.config?.url || 'unknown', {
+            this.log429Error(service, method, fullUrl, {
                 ...baseContext,
                 responseData: error.response?.data
             });
@@ -123,11 +125,11 @@ class EnhancedLogger {
                 ...baseContext,
                 error: error.message,
                 statusCode: error.response?.status,
-                url: error.config?.url,
+                url: fullUrl,
                 responseData: error.response?.data
             };
 
-            console.error(`[ERROR] ${service}:${method.toUpperCase()} - ${error.message}`, logData);
+            console.error(`[ERROR] ${service}:${method.toUpperCase()} - ${error.message} ${JSON.stringify(logData)}`);
         }
     }
 
@@ -142,7 +144,7 @@ class EnhancedLogger {
             ...context
         };
 
-        console.error(`[TIMEOUT ERROR] ${service}:${method.toUpperCase()} ${url}`, logData);
+        console.error(`[TIMEOUT ERROR] ${service}:${method.toUpperCase()} ${url} ${JSON.stringify(logData)}`);
     }
 
     logGenericError(message: string, context: LogContext = {}): void {
@@ -153,7 +155,7 @@ class EnhancedLogger {
             ...context
         };
 
-        console.error(`[GENERIC ERROR] ${message}`, logData);
+        console.error(`[GENERIC ERROR] ${message} ${JSON.stringify(logData)}`);
     }
 }
 

@@ -6,7 +6,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
     try {
         // Check if response was already sent by cache middleware
         if (reply.locals.cacheResponseSent) {
-            console.log(`[PageTypeController] Response already sent by cache middleware, skipping handler`);
+            // Response already sent by cache middleware, skipping handler
             return; // Response already sent, don't send again
         }
         
@@ -20,7 +20,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
         // Double-check if response was sent during handler execution
         if (reply.locals.cacheResponseSent) {
             if (isDebugMode) {
-                console.log(`[PageTypeController] Response sent during handler execution, skipping send`);
+                // Response sent during handler execution, skipping send
             }
             return;
         }
@@ -28,8 +28,6 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
         response["isPASresponse"] = true;
         if (isDebugMode) {
             console.log(`[PageTypeController] Sending response for: ${req.query.request_url}`);
-            console.log(`[PageTypeController] Response size: ${JSON.stringify(response).length} bytes`);
-            console.log(`[PageTypeController] Response preview: ${JSON.stringify(response).substring(0, 200)}...`);
         }
         
         // Mark that we are sending the response to prevent double sends
@@ -38,10 +36,10 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
     } catch (error) {
         // Check if response was already sent by cache middleware
         if (reply.locals.cacheResponseSent) {
-            console.log(`[PageTypeController] Error but response already sent by cache middleware`);
+            // Error but response already sent by cache middleware
             return; // Response already sent, don't send again
         }
-        console.log(`[PageTypeController] Sending error response for: ${req.query.request_url}`);
+        console.error(`[PageTypeController] Sending error response for: ${req.query.request_url}`);
         reply.locals.cacheResponseSent = true;
         return reply.code(500).send(error);
     }

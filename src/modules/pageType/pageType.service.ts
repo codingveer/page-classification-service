@@ -182,6 +182,7 @@ async function resolveParamTypesByPattern(
     request_url: string
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
     try {
+        const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
 
         for (const param of urlParams) {
             if (param === "univ") continue;
@@ -212,9 +213,6 @@ async function resolveParamTypesByPattern(
         // 1. Find all pattern keys that have the same number of segments as the URL params
         //    AND all expected types (except sku/univ) exist in paramsTypeData
         const availableTypes = paramsTypeData.map(item => item.type);
-        console.log(`[PatternMatch] Available types in data: [${availableTypes.join(', ')}]`);
-        console.log(`[PatternMatch] URL params: [${urlParams.join(', ')}]`);
-        
         const possiblePatterns = Object.keys(patternPriority).filter(key => {
             const expectedTypes = key.split('_');
             if (expectedTypes.length !== urlParams.length) return false;
@@ -223,13 +221,10 @@ async function resolveParamTypesByPattern(
                 type === "sku" || type === "univ" || availableTypes.includes(type)
             );
         });
-        
-        console.log(`[PatternMatch] Possible patterns for ${urlParams.length} params: [${possiblePatterns.join(', ')}]`);
 
         // 2. Try each possible pattern in order
         for (const patternKey of possiblePatterns) {
             const expectedTypes = patternKey.split('_');
-            console.log(`[PatternMatch] Trying pattern: ${patternKey} -> [${expectedTypes.join(', ')}]`);
             const finalParams: ParamTypeData[] = [];
             let valid = true;
 
@@ -316,17 +311,16 @@ async function resolveParamTypesByPattern(
             if (valid) {
                 const pageType = patternPriority[patternKey];
                 if (!pageType) {
-                    console.log(`[PatternMatch] Pattern ${patternKey} has no pageType mapping`);
                     continue;
                 }
-                console.log(`[PatternMatch] ✅ Pattern ${patternKey} matched! PageType: ${pageType}`);
+                if (isDebugMode) {
+                    console.log(`[PatternMatch] Pattern ${patternKey} matched! PageType: ${pageType}`);
+                }
                 return {
                     pageType,
                     paramTypes: expectedTypes,
                     paramsTypeData: finalParams,
                 };
-            } else {
-                console.log(`[PatternMatch] ❌ Pattern ${patternKey} failed validation`);
             }
         }
 
@@ -349,25 +343,18 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
     
     try {
         // Try Redis first
-        if (isDebugMode) {
-            console.log(`[PageType-${requestId}] 🔍 Attempting Redis lookup for keys: [${urlParams.join(', ')}]`);
-        }
         const cachedData = await PageTypePreloadService.getCachedPageTypeDataByKeys(urlParams);
         
         if (cachedData && cachedData.length > 0) {
             const duration = Math.round(performance.now() - startTime);
-            console.log(`[PageType-${requestId}] ✅ Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
             if (isDebugMode) {
-                console.log(`[PageType-${requestId}] 📊 Cache Performance: ${duration}ms (vs ~2500ms DB)`);
-                console.log(`[PageType-${requestId}] 🚀 Speed Improvement: ~${Math.round(2500/duration)}x faster`);
+                console.log(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
             }
             return cachedData;
         }
         
-        console.log(`[PageType-${requestId}] ⚠️  Redis MISS: No cached data found, falling back to DocumentDB`);
-        
     } catch (redisError: any) {
-        console.error(`[PageType-${requestId}] ❌ Redis ERROR: ${redisError.message}, falling back to DocumentDB`);
+        console.error(`[PageType-${requestId}] Redis ERROR: ${redisError.message}, falling back to DocumentDB`);
     }
     
     // Fallback to DocumentDB
@@ -378,19 +365,17 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
         }
         
         const paramsTypeQuery = { key: { $in: urlParams } };
-        console.log(`[PageType-${requestId}] 🗄️  Querying DocumentDB: ${JSON.stringify(paramsTypeQuery)}`);
-        
         const dbData = await PageTypeModel.find(paramsTypeQuery).lean();
         
         const duration = Math.round(performance.now() - startTime);
-        console.log(`[PageType-${requestId}] 🔄 DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
-        console.log(`[PageType-${requestId}] ⚡ Consider warming cache for better performance`);
+        if (isDebugMode) {
+            console.log(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
+        }
         
         return dbData as ParamTypeData[];
         
     } catch (dbError: any) {
-        console.error(`[PageType-${requestId}] ❌ DocumentDB ERROR: ${dbError.message}`);
-        console.log(`[PageType-${requestId}] 🔄 Database unavailable, returning empty array`);
+        console.error(`[PageType-${requestId}] DocumentDB ERROR: ${dbError.message}`);
         return [];
     }
 }
@@ -402,7 +387,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
     try {
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
         if (isDebugMode) {
-            console.log(`[PageType-${requestId}] 🚀 Starting pageType request: ${query.request_url}`);
+            console.log(`[PageType-${requestId}] Starting pageType request: ${query.request_url}`);
         }
         
         // Model getters may be sync, but we keep them together here for clarity.
@@ -470,13 +455,13 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         // Check if we have any data to work with
         if (!paramsTypeData || paramsTypeData.length === 0) {
-            console.log(`[PageType-${requestId}] ⚠️  No pageType data found for URL: ${request_url}`);
+            console.warn(`[PageType-${requestId}] No pageType data found for URL: ${request_url}`);
             return construct404Response(`No data found for URL: ${request_url}. Database may be unavailable.`);
         }
 
         // Emergency bypass for pattern matching - useful for production incidents
         if (process.env.SKIP_PATTERN_MATCHING === 'true') {
-            console.log(`[PageType-${requestId}] ⚠️  SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
+            console.log(`[PageType-${requestId}] SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
             
             const totalDuration = Math.round(performance.now() - requestStartTime);
             
@@ -526,15 +511,11 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         const totalDuration = Math.round(performance.now() - requestStartTime);
         if (isDebugMode) {
-            console.log(`[PageType-${requestId}] ✅ Request completed successfully in ${totalDuration}ms`);
-            console.log(`[PageType-${requestId}] 📋 Page Type: ${page_type}, Params: [${paramTypes.join(', ')}]`);
+            console.log(`[PageType-${requestId}] Request completed successfully in ${totalDuration}ms`);
+            console.log(`[PageType-${requestId}] Page Type: ${page_type}, Params: [${paramTypes.join(', ')}]`);
         }
         
         const response = constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc, isPagesCall);
-        if (isDebugMode) {
-            console.log(`[PageType-${requestId}] 📦 Response size: ${JSON.stringify(response).length} bytes`);
-            console.log(`[PageType-${requestId}] 📋 Response preview: ${JSON.stringify(response).substring(0, 200)}...`);
-        }
         
         return response;
     } catch (error: any) {

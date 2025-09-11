@@ -100,7 +100,7 @@ export const setCache = async (key: string, value: string) => {
         
         if (persistForever) {
             // Store without expiration (forever)
-            console.log(`[Redis] Storing key '${sanitizedKey}' without expiration (persistent cache)`);
+            // Storing key without expiration (persistent cache)
             return await redisClient.set(sanitizedKey, compressed.toString('base64'));
         } else {
             // Store with TTL (original behavior)
@@ -109,7 +109,7 @@ export const setCache = async (key: string, value: string) => {
                 console.error('INVALID TTL VALUE');
                 return null;
             }
-            console.log(`[Redis] Storing key '${sanitizedKey}' with TTL ${ttl} seconds`);
+            // Storing key with TTL
             return await redisClient.set(sanitizedKey, compressed.toString('base64'), 'EX', ttl);
         }
     } catch (err: any) {
