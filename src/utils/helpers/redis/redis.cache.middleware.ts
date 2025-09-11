@@ -29,7 +29,10 @@ export const redisGetCacheMiddleware = async (
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
-                    console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
+                    const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
+                    if (isDebugMode) {
+                        console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
+                    }
                     reply.locals.cacheResponseSent = true
                     const response = { ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey };
                     return reply.code(200).send(response);
