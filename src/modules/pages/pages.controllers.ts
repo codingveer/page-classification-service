@@ -48,13 +48,24 @@ const PagesController = async (request: FastifyRequest<{
 
     try {
         const query = {request_url: uri, site: domain}
-        console.time('pageTypeHandler');
-        const pagesResponse = await pageTypeHandler(query, true);
-        console.timeEnd('pageTypeHandler');
-        pages = (pagesResponse as any)?.results 
-        // pages = await _getPageTypeData(domain, uri, tid);
+        const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
+        
+        if (isDebugMode) {
+            console.time('pageTypeHandler');
+        }
+        
+        try {
+            const pagesResponse = await pageTypeHandler(query, true);
+            pages = (pagesResponse as any)?.results 
+            // pages = await _getPageTypeData(domain, uri, tid);
+        } finally {
+            if (isDebugMode) {
+                console.timeEnd('pageTypeHandler');
+            }
+        }
     } catch (error) {
-        console.error("Error in PagesController fetching page data:", error);
+        const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
+        console.error("Error in PagesController fetching page data:", errorMessage);
 
         if (error.message?.includes('not found') || error.message?.includes('404')) {
             const errorResponse = { message: "Page not found", error: "PAGE_NOT_FOUND" };
