@@ -34,27 +34,32 @@ export default class ApiService {
             ...context
         };
 
+        const fullUrl = error.config?.baseURL ? `${error.config.baseURL}${error.config.url}` : error.config?.url;
+
         if (error.response?.status === 404) {
-            console.warn(`[404 ERROR] ${this.constructor.name}: Resource not found`, {
+            const logData = {
                 ...baseContext,
                 statusCode: 404,
-                url: error.config?.url,
+                url: fullUrl,
                 responseData: error.response?.data
-            });
+            };
+            console.warn(`[404 ERROR] ${this.constructor.name}: Resource not found ${JSON.stringify(logData)}`);
         } else if (error.response?.status === 429) {
-            console.warn(`[429 ERROR] ${this.constructor.name}: Rate limited`, {
+            const logData = {
                 ...baseContext,
                 statusCode: 429,
-                url: error.config?.url,
+                url: fullUrl,
                 responseData: error.response?.data
-            });
+            };
+            console.warn(`[429 ERROR] ${this.constructor.name}: Rate limited ${JSON.stringify(logData)}`);
         } else {
-            console.error(`[ERROR] ${this.constructor.name}: Unexpected error`, {
+            const logData = {
                 ...baseContext,
                 error: error.message,
                 statusCode: error.response?.status,
-                url: error.config?.url
-            });
+                url: fullUrl
+            };
+            console.error(`[ERROR] ${this.constructor.name}: Unexpected error ${JSON.stringify(logData)}`);
         }
     }
 
@@ -136,50 +141,57 @@ export default class ApiService {
         client.interceptors.response.use(
             (response) => {
                 const duration = watch.stop();
-                console.log(`[HTTP RESPONSE] ${response.config.method?.toUpperCase()} ${response.config.url} - ${response.status}`, {
+                const fullUrl = response.config?.baseURL ? `${response.config.baseURL}${response.config.url}` : response.config?.url;
+                const logData = {
                     service: 'ApiService',
                     method: response.config.method?.toUpperCase(),
-                    url: response.config.url,
+                    url: fullUrl,
                     status: response.status,
                     duration: `${duration}ms`,
                     timestamp: new Date().toISOString()
-                });
+                };
+                console.log(`[HTTP RESPONSE] ${response.config.method?.toUpperCase()} ${fullUrl} - ${response.status} ${JSON.stringify(logData)}`);
                 return response;
             },
             (error) => {
                 const duration = watch.stop();
 
                 // Log HTTP errors with detailed context
+                const fullUrl = error.config?.baseURL ? `${error.config.baseURL}${error.config.url}` : error.config?.url;
+                
                 if (error.response) {
-                    console.error(`[HTTP ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url} - ${error.response.status}`, {
+                    const logData = {
                         service: 'ApiService',
                         method: error.config?.method?.toUpperCase(),
-                        url: error.config?.url,
+                        url: fullUrl,
                         status: error.response.status,
                         statusText: error.response.statusText,
                         responseData: error.response.data,
                         duration: `${duration}ms`,
                         timestamp: new Date().toISOString()
-                    });
+                    };
+                    console.error(`[HTTP ERROR] ${error.config?.method?.toUpperCase()} ${fullUrl} - ${error.response.status} ${JSON.stringify(logData)}`);
                 } else if (error.request) {
-                    console.error(`[HTTP NETWORK ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
+                    const logData = {
                         service: 'ApiService',
                         method: error.config?.method?.toUpperCase(),
-                        url: error.config?.url,
+                        url: fullUrl,
                         error: error.message,
                         code: error.code,
                         duration: `${duration}ms`,
                         timestamp: new Date().toISOString()
-                    });
+                    };
+                    console.error(`[HTTP NETWORK ERROR] ${error.config?.method?.toUpperCase()} ${fullUrl} ${JSON.stringify(logData)}`);
                 } else {
-                    console.error(`[HTTP CONFIG ERROR] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
+                    const logData = {
                         service: 'ApiService',
                         method: error.config?.method?.toUpperCase(),
-                        url: error.config?.url,
+                        url: fullUrl,
                         error: error.message,
                         duration: `${duration}ms`,
                         timestamp: new Date().toISOString()
-                    });
+                    };
+                    console.error(`[HTTP CONFIG ERROR] ${error.config?.method?.toUpperCase()} ${fullUrl} ${JSON.stringify(logData)}`);
                 }
 
                 return Promise.reject(error);

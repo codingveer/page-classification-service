@@ -38,27 +38,32 @@ export default class StructuredData extends ApiService {
             ...context
         };
 
+        const fullUrl = error.config?.baseURL ? `${error.config.baseURL}${error.config.url}` : error.config?.url;
+
         if (error.response?.status === 404) {
-            console.warn(`[404 ERROR] StructuredData: Resource not found`, {
+            const logData = {
                 ...baseContext,
                 statusCode: 404,
-                url: error.config?.url,
+                url: fullUrl,
                 responseData: error.response?.data
-            });
+            };
+            console.warn(`[404 ERROR] StructuredData: Resource not found ${JSON.stringify(logData)}`);
         } else if (error.response?.status === 429) {
-            console.warn(`[429 ERROR] StructuredData: Rate limited`, {
+            const logData = {
                 ...baseContext,
                 statusCode: 429,
-                url: error.config?.url,
+                url: fullUrl,
                 responseData: error.response?.data
-            });
+            };
+            console.warn(`[429 ERROR] StructuredData: Rate limited ${JSON.stringify(logData)}`);
         } else {
-            console.error(`[ERROR] StructuredData: Unexpected error`, {
+            const logData = {
                 ...baseContext,
                 error: error.message,
                 statusCode: error.response?.status,
-                url: error.config?.url
-            });
+                url: fullUrl
+            };
+            console.error(`[ERROR] StructuredData: Unexpected error ${JSON.stringify(logData)}`);
         }
     }
 

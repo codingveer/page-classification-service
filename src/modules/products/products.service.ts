@@ -125,12 +125,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             } catch (dbErr) {
                 console.error(`[${new Date().toISOString()}] DB Error (getMultipleProducts):`, dbErr);
                 if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
-                    console.error(`[${new Date().toISOString()}] Database connection error details:`, {
+                    const logData = {
                         code: dbErr.code,
                         name: dbErr.name,
                         message: dbErr.message,
                         stack: dbErr.stack,
-                    });
+                    };
+                    console.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
                 }
                 throw dbErr;
             }
@@ -230,12 +231,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         } catch (dbErr) {
             console.error(`[${new Date().toISOString()}] DB Error (findOne/aggregate):`, dbErr);
             if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
-                console.error(`[${new Date().toISOString()}] Database connection error details:`, {
+                const logData = {
                     code: dbErr.code,
                     name: dbErr.name,
                     message: dbErr.message,
                     stack: dbErr.stack,
-                });
+                };
+                console.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
             }
             throw dbErr;
         }
@@ -368,12 +370,13 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         console.error(`[${new Date().toISOString()}] Error Stack:`, err?.stack);
 
         if (err.name === 'MongoNetworkError' || err.message?.includes('ECONNREFUSED')) {
-            console.error(`[${new Date().toISOString()}] Database connection error details:`, {
+            const logData = {
                 code: err.code,
                 name: err.name,
                 message: err.message,
                 stack: err.stack,
-            });
+            };
+            console.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
         }
 
         throw err;
