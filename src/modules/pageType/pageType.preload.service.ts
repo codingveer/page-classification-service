@@ -177,7 +177,7 @@ export class PageTypePreloadService {
             return { success: true, stats };
 
         } catch (error: any) {
-            console.error('[PageTypePreload] ❌ Failed to preload pageType data:', error.message);
+            console.error('[PageTypePreload] Failed to preload pageType data:', error.message);
             return {
                 success: false,
                 stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
@@ -328,7 +328,7 @@ export class PageTypePreloadService {
 
         // If data is larger than 5MB, we need to chunk it
         if (jsonData.length > 5 * 1024 * 1024) {
-            console.log(`[PageTypePreload] ⚠️  ${dataType} is large (${sizeMB}MB), implementing chunking strategy...`);
+            console.log(`[PageTypePreload] ${dataType} is large (${sizeMB}MB), implementing chunking strategy...`);
 
             // For very large datasets, we'll store a reference indicating chunking is needed
             // and implement a different retrieval strategy
@@ -351,7 +351,7 @@ export class PageTypePreloadService {
             console.log(`[PageTypePreload] Stored ${dataType} (${sizeKB}KB)`);
         } catch (error: any) {
             if (error.message.includes('TOO LARGE')) {
-                console.error(`[PageTypePreload] 💥 ${dataType} too large (${sizeKB}KB): ${error.message}`);
+                console.error(`[PageTypePreload] ${dataType} too large (${sizeKB}KB): ${error.message}`);
 
                 // Store a reference instead of the data
                 const errorRef = {
