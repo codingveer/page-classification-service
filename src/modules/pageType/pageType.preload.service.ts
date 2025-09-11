@@ -192,7 +192,7 @@ export class PageTypePreloadService {
                 cacheKeys: cachePromises.length
             };
 
-            console.log('[PageTypePreload] Successfully preloaded pageType data:', stats);
+            console.log('[PageTypePreload] Successfully preloaded pageType data:', JSON.stringify(stats, null, 2));
             return { success: true, stats };
 
         } catch (error: any) {
@@ -268,7 +268,7 @@ export class PageTypePreloadService {
             });
 
             if (isDebugMode) {
-                console.log(`[PageTypePreload] 📊 Total cached keys loaded: ${totalCachedKeys}`);
+                console.log(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}`);
             }
 
             // Find matching items

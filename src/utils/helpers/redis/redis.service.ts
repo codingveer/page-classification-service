@@ -114,7 +114,7 @@ export const setCache = async (key: string, value: string) => {
         }
     } catch (err: any) {
         const sanitizedKey = sanitizeKey(key);
-        console.error("ERROR IN SETCACHE:", err.message, {originalKey: key, sanitizedKey});
+        console.error("ERROR IN SETCACHE:", err.message, `originalKey: ${key}, sanitizedKey: ${sanitizedKey}`);
         return null; // Don't throw, just return null to prevent uncaught exceptions
     }
 };

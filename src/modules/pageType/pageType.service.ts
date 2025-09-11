@@ -68,8 +68,9 @@ function constructIncompleteDetailsPDPparams(
 
         throw new Error("Incomplete /details PDP page URL: missing brand or SKU.");
     } catch (error: any) {
-        console.error(error.message || error);
-        throw new Error(error.message || error);
+        const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
+        console.error(errorMessage);
+        throw new Error(errorMessage);
     }
 }
 
@@ -486,7 +487,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
                 }
             };
             
-            console.log(`[PageType-${requestId}] 🚨 Emergency bypass response returned in ${totalDuration}ms`);
+            console.log(`[PageType-${requestId}] Emergency bypass response returned in ${totalDuration}ms`);
             return fallbackResponse;
         }
 
@@ -519,7 +520,8 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         
         return response;
     } catch (error: any) {
-        console.error("Error in pageTypeHandler", error.message || error);
+        const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
+        console.error("Error in pageTypeHandler", errorMessage);
 
         // Provide more specific error handling based on error type
         if (error.message?.includes('request_url is required')) {
