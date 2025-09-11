@@ -222,7 +222,8 @@ export class PageTypeCacheManagement {
                 if (result.success) {
                     console.log('[CacheManagement] Cache successfully warmed on startup');
                 } else {
-                    console.error('[CacheManagement] Failed to warm cache on startup:', result.error);
+                    const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
+                    console.error('[CacheManagement] Failed to warm cache on startup:', errorMessage);
                 }
             } else {
                 const { cacheAgeHours } = status.metadata;
@@ -241,7 +242,8 @@ export class PageTypeCacheManagement {
                         if (result.success) {
                             console.log('[CacheManagement] Cache refreshed on startup');
                         } else {
-                            console.error('[CacheManagement] Failed to refresh cache on startup:', result.error);
+                            const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
+                            console.error('[CacheManagement] Failed to refresh cache on startup:', errorMessage);
                         }
                     }
                 }
@@ -267,7 +269,8 @@ export class PageTypeCacheManagement {
                 if (result.success) {
                     console.log('[CacheManagement] Periodic cache refresh completed');
                 } else {
-                    console.error('[CacheManagement]  Periodic cache refresh failed:', result.error);
+                    const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
+                    console.error('[CacheManagement]  Periodic cache refresh failed:', errorMessage);
                 }
             } catch (error: any) {
                 console.error('[CacheManagement]  Error during periodic cache refresh:', error.message);

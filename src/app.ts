@@ -201,7 +201,8 @@ async function buildApp(): Promise<FastifyInstance> {
                         if (result.success) {
                             console.log('[Startup] Background cache warming completed successfully');
                         } else {
-                            console.error('[Startup] Background cache warming failed:', result.error);
+                            const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
+                            console.error('[Startup] Background cache warming failed:', errorMessage);
                         }
                     } else {
                         console.log('[Startup] Cache already healthy, skipping preload');
