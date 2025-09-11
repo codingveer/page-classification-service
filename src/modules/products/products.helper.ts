@@ -452,15 +452,12 @@ const getSelectedVehicle = (vehicle: Vehicle | null): Vehicle | null => {
 
     const selectedVehicle: Partial<Vehicle> = {};
 
-    // Loop over each key in the vehicle object
     Object.entries(vehicle).forEach(([key, value]) => {
-        // Only include the key if the value is truthy
         if (value) {
             selectedVehicle[key as keyof Vehicle] = value;
         }
     });
 
-    // Return null if no truthy values were found, otherwise return the filtered object
     return Object.keys(selectedVehicle).length > 0 ? selectedVehicle as Vehicle : null;
 };
 
