@@ -166,6 +166,7 @@ function constructResponse(paramsTypeData: ParamTypeData[], request_url: string,
             page_type,
             request_url: encodeSpecialCharacters(request_url),
             attributes,
+            ...(attributes?.sku?.sku.indexOf(".") !== -1 ? { append: 1 } : {}),
             ...(isPagesCall ? {productDetails: preFetchedSkuDoc} : {})
         },
     };
