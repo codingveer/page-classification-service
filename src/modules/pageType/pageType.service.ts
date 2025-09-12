@@ -4,7 +4,7 @@ import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 import productsHandler from "../products/products.service";
 import { PageTypePreloadService } from "./pageType.preload.service";
-import { encodeSpecialCharacters } from "./pageType.helper";
+import { decodeSpecialCharacters, encodeSpecialCharacters } from "./pageType.helper";
 
 type ProductLeanDoc = { p_id?: string; sku?: string; _id?: unknown } | null;
 type ParamTypeData = Record<string, any>;
@@ -197,7 +197,7 @@ async function resolveParamTypesByPattern(
             const matchesSku =
                 preFetchedSkuDoc &&
                 preFetchedSkuDoc.sku &&
-                [preFetchedSkuDoc.sku.toLowerCase(), preFetchedSkuDoc.sku.toUpperCase()].includes(param);
+                [preFetchedSkuDoc.sku.toLowerCase(), preFetchedSkuDoc.sku.toUpperCase()].includes(decodeSpecialCharacters(param));
 
             // If neither found in paramsTypeData nor matches SKU, return 404
             if (!existsInParams && !matchesSku) {
@@ -248,7 +248,7 @@ async function resolveParamTypesByPattern(
                 // 3a. Special handling for SKU: must match prefetched SKU doc
                 if (expectedType === "sku") {
                     const sku = (param || "").toUpperCase();
-                    if (preFetchedSkuDoc && preFetchedSkuDoc.sku?.toUpperCase() === sku && preFetchedSkuDoc.p_id) {
+                    if (preFetchedSkuDoc && preFetchedSkuDoc.sku?.toUpperCase() === decodeSpecialCharacters(sku) && preFetchedSkuDoc.p_id) {
                         finalParams.push(preFetchedSkuDoc);
                         continue;
                     }
@@ -446,7 +446,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         // Redis-first lookup for pageType data with DocumentDB fallback
         const pageTypesPromise = getPageTypeDataWithFallback(urlParams);
         const skuPromise: Promise<ProductLeanDoc> = shouldTrySku
-            ? (productsHandler({sku: skuCandidate, op: "getProductDetails"}) as Promise<ProductLeanDoc>)
+            ? (productsHandler({sku: decodeSpecialCharacters(skuCandidate) , op: "getProductDetails"}) as Promise<ProductLeanDoc>)
             : Promise.resolve(null);
 
         // Parallel wait
