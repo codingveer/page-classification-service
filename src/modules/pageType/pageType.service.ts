@@ -4,6 +4,7 @@ import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 import productsHandler from "../products/products.service";
 import { PageTypePreloadService } from "./pageType.preload.service";
+import { encodeSpecialCharacters } from "./pageType.helper";
 
 type ProductLeanDoc = { p_id?: string; sku?: string; _id?: unknown } | null;
 type ParamTypeData = Record<string, any>;
@@ -32,7 +33,7 @@ function constructPDPRedirectResponse(request_url: string, part: any): object {
             status_code: 301,
             site: "carparts.com",
             redirect_url,
-            request_url,
+            request_url: encodeSpecialCharacters(request_url),
         },
     };
 }
@@ -163,7 +164,7 @@ function constructResponse(paramsTypeData: ParamTypeData[], request_url: string,
             status_code: 200,
             site: "carparts.com",
             page_type,
-            request_url,
+            request_url: encodeSpecialCharacters(request_url),
             attributes,
             ...(isPagesCall ? {productDetails: preFetchedSkuDoc} : {})
         },
@@ -472,7 +473,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
                     status_code: 200,
                     site: "carparts.com",
                     page_type: "generic_page", // Safe fallback page type
-                    request_url: request_url,
+                    request_url: encodeSpecialCharacters(request_url),
                     attributes: paramsTypeData.reduce((acc, item) => {
                         const typeKey = item.type.toLowerCase();
                         acc[typeKey] = {
