@@ -13,28 +13,28 @@ export const redisGetCacheMiddleware = async (
 
     if (isRedisCachingEnabled) {
         try {
-            const redisCacheKey = 
-            `pas_${req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)}`
+            const redisCacheKey =
+                `pas_${req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)}`
             const cachedResponse = await getCache(redisCacheKey);
             reply.locals.redisCacheKey = redisCacheKey
 
             if (cachedResponse) {
                 // Check for successful response - handle both pageType and general response structures
                 const isPageTypeResponse = cachedResponse && cachedResponse.results && cachedResponse.results.status_code === 200;
-                const isGeneralSuccessResponse = cachedResponse && 
-                                               typeof cachedResponse === 'object' && 
-                                               cachedResponse.data && 
-                                               typeof cachedResponse.data === 'object' &&
-                                               Object.keys(cachedResponse.data).length > 0;
+                const isGeneralSuccessResponse = cachedResponse &&
+                    typeof cachedResponse === 'object' &&
+                    cachedResponse.data &&
+                    typeof cachedResponse.data === 'object' &&
+                    Object.keys(cachedResponse.data).length > 0;
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
-                
+
                 if (isSuccessfulResponse) {
                     const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
                     if (isDebugMode) {
                         console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
                     }
                     reply.locals.cacheResponseSent = true
-                    const response = { ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey };
+                    const response = { ...cachedResponse, isCachedResponse: true, cacheKey: redisCacheKey };
                     return reply.code(200).send(response);
                 } else {
                     // Don't serve cached error responses - let the handler process the request fresh
@@ -77,18 +77,18 @@ export const redisSetCacheMiddleware = async (
                 } else {
                     responseData = payload;
                 }
-                
+
                 // Check for successful response - handle both pageType and pages response structures
                 const isPageTypeResponse = responseData && responseData.results && responseData.results.status_code === 200;
-                const isGeneralSuccessResponse = responseData && 
-                                               typeof responseData === 'object' && 
-                                               responseData.data && 
-                                               typeof responseData.data === 'object' &&
-                                               Object.keys(responseData.data).length > 0;
+                const isGeneralSuccessResponse = responseData &&
+                    typeof responseData === 'object' &&
+                    responseData.data &&
+                    typeof responseData.data === 'object' &&
+                    Object.keys(responseData.data).length > 0;
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
-                
+
                 if (isSuccessfulResponse) {
-                    await setCache(redisCacheKey as string, JSON.stringify(payload));
+                    await setCache(redisCacheKey as string, JSON.stringify(payload), true);
                 }
             } catch (err) {
                 console.error("Failed to set cache:", err.message);
