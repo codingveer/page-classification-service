@@ -6,11 +6,11 @@ import { gzip, gunzip } from 'zlib';
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
 
-const { 
-    REDIS_ON, 
-    REDIS_HOST, 
-    REDIS_PORT, 
-    REDIS_PASSWORD, 
+const {
+    REDIS_ON,
+    REDIS_HOST,
+    REDIS_PORT,
+    REDIS_PASSWORD,
     REDIS_CACHE_TTL,
     CACHE_PERSIST_FOREVER = 'true' // New environment variable
 } = process.env;
@@ -66,7 +66,7 @@ if (REDIS_ON === 'true') {
     });
 }
 
-export const setCache = async (key: string, value: string) => {
+export const setCache = async (key: string, value: string, shouldSetTTL?: boolean) => {
     if (!redisClient) return null;
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
@@ -77,14 +77,14 @@ export const setCache = async (key: string, value: string) => {
             console.error('CACHE KEY MUST BE A NON-EMPTY STRING');
             return null;
         }
-        
+
         // Sanitize key to prevent length issues
         const sanitizedKey = sanitizeKey(key);
         if (sanitizedKey.length > 300) {
             console.error(`CACHE KEY STILL TOO LONG AFTER SANITIZATION: ${sanitizedKey.length} characters`);
             return null;
         }
-        
+
         if (typeof value !== 'string' && !Buffer.isBuffer(value)) {
             console.error('CACHE VALUE MUST BE A STRING OR BUFFER');
             return null;
@@ -93,12 +93,12 @@ export const setCache = async (key: string, value: string) => {
             console.error('CACHE VALUE IS TOO LARGE, MAXIMUM SIZE IS 10MB');
             return null;
         }
-        
+
         // Check if cache should persist forever
         const persistForever = CACHE_PERSIST_FOREVER === 'true';
         const compressed = await gzipAsync(Buffer.from(value, 'utf8'));
-        
-        if (persistForever) {
+
+        if (persistForever && !shouldSetTTL) {
             // Store without expiration (forever)
             // Storing key without expiration (persistent cache)
             return await redisClient.set(sanitizedKey, compressed.toString('base64'));
@@ -159,12 +159,12 @@ export const sanitizeKey = (key: string): string => {
         console.warn('[Redis] Invalid key provided, using fallback hash');
         return crypto.createHash('md5').update('fallback_' + Date.now()).digest('hex');
     }
-    
+
     // If key is longer than 290 chars (leaving room for prefix), hash it
     if (key.length > 290) {
         console.warn(`[Redis] Key too long (${key.length} chars), hashing it`);
         return crypto.createHash('md5').update(key).digest('hex');
     }
-    
+
     return key;
 };
