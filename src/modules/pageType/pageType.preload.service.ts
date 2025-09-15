@@ -37,6 +37,25 @@ export class PageTypePreloadService {
     private static readonly CACHE_VERSION = 'v1';
 
     /**
+     * Safely extract error message from error object
+     */
+    private static getErrorMessage(error: any): string {
+        if (typeof error === 'string') {
+            return error;
+        }
+        if (error && typeof error.message === 'string') {
+            return error.message;
+        }
+        if (error && typeof error.message === 'object') {
+            return JSON.stringify(error.message);
+        }
+        if (error && error.toString) {
+            return error.toString();
+        }
+        return 'Unknown error occurred';
+    }
+
+    /**
      * Check if cache should persist forever
      */
     static shouldPersistCache(): boolean {
@@ -99,7 +118,7 @@ export class PageTypePreloadService {
 
                 // Log if we had to modify the key (optional debug logging)
                 if (finalKey !== item.key) {
-                    console.log(`[PageTypePreload] 🔄 Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
+                    console.log(`[PageTypePreload] Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
                 }
 
                 indexedData[type][finalKey] = item;
@@ -120,7 +139,7 @@ export class PageTypePreloadService {
                         this.storeDataSafely(cacheKey, groupJson, `${type} group`)
                     );
                 } catch (error) {
-                    console.error(`[PageTypePreload] Error processing ${type} group:`, error.message);
+                    console.error(`[PageTypePreload] Error processing ${type} group:`, this.getErrorMessage(error));
                     // Continue with other types even if one fails
                 }
             }
@@ -137,7 +156,7 @@ export class PageTypePreloadService {
                         this.storeDataSafely(cacheKey, indexJson, `${type} index`)
                     );
                 } catch (error) {
-                    console.error(`[PageTypePreload] Error processing ${type} index:`, error.message);
+                    console.error(`[PageTypePreload] Error processing ${type} index:`, this.getErrorMessage(error));
                     // Continue with other types even if one fails
                 }
             }
@@ -173,15 +192,16 @@ export class PageTypePreloadService {
                 cacheKeys: cachePromises.length
             };
 
-            console.log('[PageTypePreload] ✅ Successfully preloaded pageType data:', stats);
+            console.log('[PageTypePreload] Successfully preloaded pageType data:', JSON.stringify(stats, null, 2));
             return { success: true, stats };
 
         } catch (error: any) {
-            console.error('[PageTypePreload] ❌ Failed to preload pageType data:', error.message);
+            const errorMessage = this.getErrorMessage(error);
+            console.error('[PageTypePreload] Failed to preload pageType data:', errorMessage);
             return {
                 success: false,
                 stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
-                error: error.message
+                error: errorMessage
             };
         }
     }
@@ -198,13 +218,13 @@ export class PageTypePreloadService {
             if (!keys || keys.length === 0) return [];
 
             if (isDebugMode) {
-                console.log(`[PageTypePreload] 🔍 Cache lookup for keys: [${keys.join(', ')}]`);
+                console.log(`[PageTypePreload] Cache lookup for keys: [${keys.join(', ')}]`);
             }
 
             // Get all indexed data for all types
             const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
             if (isDebugMode) {
-                console.log(`[PageTypePreload] 📦 Loading ${types.length} index keys from Redis...`);
+                console.log(`[PageTypePreload] Loading ${types.length} index keys from Redis...`);
             }
 
             const indexPromises = types.map(type =>
@@ -221,7 +241,7 @@ export class PageTypePreloadService {
                     const keyCount = Object.keys(indexedData).length;
                     totalCachedKeys += keyCount;
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] ✅ Loaded ${types[index]} index: ${keyCount} keys`);
+                        console.log(`[PageTypePreload] Loaded ${types[index]} index: ${keyCount} keys`);
                     }
                     Object.entries(indexedData).forEach(([key, value]) => {
                         let finalKey = key;
@@ -235,20 +255,20 @@ export class PageTypePreloadService {
 
                         // Log if we had to modify the key
                         if (finalKey !== key && isDebugMode) {
-                            console.log(`[PageTypePreload] 🔄 Key conflict resolved: '${key}' -> '${finalKey}'`);
+                            console.log(`[PageTypePreload] Key conflict resolved: '${key}' -> '${finalKey}'`);
                         }
 
                         allIndexedData[finalKey] = value;
                     });
                 } else {
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] ⚠️  ${types[index]} index: No data found`);
+                        console.log(`[PageTypePreload] ${types[index]} index: No data found`);
                     }
                 }
             });
 
             if (isDebugMode) {
-                console.log(`[PageTypePreload] 📊 Total cached keys loaded: ${totalCachedKeys}`);
+                console.log(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}`);
             }
 
             // Find matching items
@@ -257,7 +277,7 @@ export class PageTypePreloadService {
                 if (allIndexedData[key]) {
                     results.push(allIndexedData[key]);
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] ✅ Found: ${key} -> ${allIndexedData[key].type}`);
+                        console.log(`[PageTypePreload] Found: ${key} -> ${allIndexedData[key].type}`);
                     }
 
                     // Try suffixed versions (up to 3 suffixes)
@@ -266,27 +286,27 @@ export class PageTypePreloadService {
                         if (allIndexedData[suffixedKey]) {
                             results.push(allIndexedData[suffixedKey]);
                             if (isDebugMode) {
-                                console.log(`[PageTypePreload] ✅ Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
+                                console.log(`[PageTypePreload] Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
                             }
                         }
                     }
                 } else {
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] ❌ Missing: ${key}`);
+                        console.log(`[PageTypePreload] Missing: ${key}`);
                     }
                 }
             }
 
             const lookupDuration = Math.round(performance.now() - lookupStartTime);
             if (isDebugMode) {
-                console.log(`[PageTypePreload] 🎯 Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
+                console.log(`[PageTypePreload] Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
             }
 
             return results;
 
         } catch (error: any) {
             const lookupDuration = Math.round(performance.now() - lookupStartTime);
-            console.error(`[PageTypePreload] ❌ Cache lookup failed after ${lookupDuration}ms:`, error.message);
+            console.error(`[PageTypePreload] Cache lookup failed after ${lookupDuration}ms:`, this.getErrorMessage(error));
             return [];
         }
     }
@@ -300,7 +320,7 @@ export class PageTypePreloadService {
             const cached = await getCache(cacheKey);
             return cached || null;
         } catch (error) {
-            console.error(`[PageTypePreload] Error getting cached index for type ${type}:`, error);
+            console.error(`[PageTypePreload] Error getting cached index for type ${type}:`, this.getErrorMessage(error));
             return null;
         }
     }
@@ -314,7 +334,7 @@ export class PageTypePreloadService {
             const cached = await getCache(cacheKey);
             return cached || null;
         } catch (error) {
-            console.error(`[PageTypePreload] Error getting cached group for type ${type}:`, error);
+            console.error(`[PageTypePreload] Error getting cached group for type ${type}:`, this.getErrorMessage(error));
             return null;
         }
     }
@@ -328,7 +348,7 @@ export class PageTypePreloadService {
 
         // If data is larger than 5MB, we need to chunk it
         if (jsonData.length > 5 * 1024 * 1024) {
-            console.log(`[PageTypePreload] ⚠️  ${dataType} is large (${sizeMB}MB), implementing chunking strategy...`);
+            console.log(`[PageTypePreload] ${dataType} is large (${sizeMB}MB), implementing chunking strategy...`);
 
             // For very large datasets, we'll store a reference indicating chunking is needed
             // and implement a different retrieval strategy
@@ -341,29 +361,30 @@ export class PageTypePreloadService {
             };
 
             await setCache(cacheKey, JSON.stringify(chunkedRef));
-            console.log(`[PageTypePreload] 📝 Stored chunking reference for ${dataType}`);
+            console.log(`[PageTypePreload] Stored chunking reference for ${dataType}`);
             return;
         }
 
         // Try to store normally
         try {
             await setCache(cacheKey, jsonData);
-            console.log(`[PageTypePreload] ✅ Stored ${dataType} (${sizeKB}KB)`);
+            console.log(`[PageTypePreload] Stored ${dataType} (${sizeKB}KB)`);
         } catch (error: any) {
-            if (error.message.includes('TOO LARGE')) {
-                console.error(`[PageTypePreload] 💥 ${dataType} too large (${sizeKB}KB): ${error.message}`);
+            const errorMessage = this.getErrorMessage(error);
+            if (errorMessage.includes('TOO LARGE')) {
+                console.error(`[PageTypePreload] ${dataType} too large (${sizeKB}KB): ${errorMessage}`);
 
                 // Store a reference instead of the data
                 const errorRef = {
                     error: true,
                     dataType,
                     sizeKB,
-                    originalError: error.message,
+                    originalError: errorMessage,
                     solution: "Increase Redis memory limit or implement data chunking"
                 };
 
                 await setCache(cacheKey, JSON.stringify(errorRef));
-                console.log(`[PageTypePreload] 📝 Stored error reference for ${dataType}`);
+                console.log(`[PageTypePreload] Stored error reference for ${dataType}`);
             } else {
                 throw error; // Re-throw other errors
             }
@@ -395,7 +416,7 @@ export class PageTypePreloadService {
                 }
             };
         } catch (error: any) {
-            return { healthy: false, error: error.message };
+            return { healthy: false, error: this.getErrorMessage(error) };
         }
     }
 
@@ -417,7 +438,7 @@ export class PageTypePreloadService {
             console.log(`[PageTypePreload] Cleared ${keysToDelete.length} cache keys`);
             return { success: true, cleared: keysToDelete.length };
         } catch (error: any) {
-            console.error('[PageTypePreload] Error clearing cache:', error.message);
+            console.error('[PageTypePreload] Error clearing cache:', this.getErrorMessage(error));
             return { success: false, cleared: 0 };
         }
     }

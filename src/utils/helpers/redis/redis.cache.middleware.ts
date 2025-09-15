@@ -29,13 +29,14 @@ export const redisGetCacheMiddleware = async (
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
-                    console.log(`[PAS Cache] ✅ Serving cached response for: ${redisCacheKey}`);
+                    const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
+                    if (isDebugMode) {
+                        console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
+                    }
                     reply.locals.cacheResponseSent = true
                     const response = { ...cachedResponse, isCachedResponse: true, cacheKey : redisCacheKey };
-                    console.log(`[PAS Cache] 📦 Cached response size: ${JSON.stringify(response).length} bytes`);
                     return reply.code(200).send(response);
                 } else {
-                    console.log(`[PAS Cache] ⚠️  Ignoring cached error response for: ${redisCacheKey} (status: ${cachedResponse.results?.status_code || 'unknown'})`);
                     // Don't serve cached error responses - let the handler process the request fresh
                 }
             }
@@ -70,7 +71,7 @@ export const redisSetCacheMiddleware = async (
                     try {
                         responseData = JSON.parse(payload);
                     } catch (parseError) {
-                        console.log(`[PAS Cache] ⚠️  Cannot parse payload as JSON, treating as successful: ${redisCacheKey}`);
+                        console.warn(`[PAS Cache] Cannot parse payload as JSON, treating as successful: ${redisCacheKey}`);
                         responseData = { results: { status_code: 200 } };
                     }
                 } else {
@@ -87,18 +88,11 @@ export const redisSetCacheMiddleware = async (
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
                 
                 if (isSuccessfulResponse) {
-                    console.log(`[PAS Cache] 💾 Caching successful response for: ${redisCacheKey}`);
                     await setCache(redisCacheKey as string, JSON.stringify(payload));
-                } else {
-                    console.log(`[PAS Cache] 🚫 Not caching error response for: ${redisCacheKey} (status: ${responseData?.results?.status_code || reply.statusCode})`);
                 }
             } catch (err) {
                 console.error("Failed to set cache:", err.message);
             }
-        }
-    } else {
-        if (isRedisCachingEnabled) {
-            console.log(`[PAS Cache] ⚠️  Skipping cache set: responseSent=${cacheResponseSent}, statusCode=${reply.statusCode}`);
         }
     }
 };

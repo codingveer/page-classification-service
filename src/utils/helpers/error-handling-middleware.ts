@@ -4,30 +4,33 @@ import { ErrorHandler } from '../shared/errors/standardized/ErrorHandler';
 // Global error handler for unhandled 404 errors
 process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
     if (reason?.response?.status === 404) {
-        console.error(`[UNHANDLED 404 ERROR]`, {
+        const logData = {
             error: reason.message,
             status: reason.response?.status,
             url: reason.config?.url,
             method: reason.config?.method,
             responseData: reason.response?.data,
             timestamp: new Date().toISOString()
-        });
+        };
+        console.error(`[UNHANDLED 404 ERROR] ${JSON.stringify(logData)}`);
     } else if (reason?.message?.includes('404')) {
-        console.error(`[UNHANDLED 404 ERROR]`, {
+        const logData = {
             error: reason.message,
             stack: reason.stack,
             timestamp: new Date().toISOString()
-        });
+        };
+        console.error(`[UNHANDLED 404 ERROR] ${JSON.stringify(logData)}`);
     }
 });
 
 process.on('uncaughtException', (error: Error) => {
     if (error.message?.includes('404')) {
-        console.error(`[UNCAUGHT 404 ERROR]`, {
+        const logData = {
             error: error.message,
             stack: error.stack,
             timestamp: new Date().toISOString()
-        });
+        };
+        console.error(`[UNCAUGHT 404 ERROR] ${JSON.stringify(logData)}`);
     }
 });
 
@@ -43,11 +46,12 @@ export async function errorHandlingMiddleware(
 
     // Handle specific error types
     if (error.statusCode === 404 || error.status === 404) {
-        console.warn(`404 Error: ${error.message}`, {
+        const logData = {
             url: request.url,
             method: request.method,
             context
-        });
+        };
+        console.warn(`404 Error: ${error.message} ${JSON.stringify(logData)}`);
 
         return reply.code(404).send({
             error: 'Not Found',
@@ -58,11 +62,12 @@ export async function errorHandlingMiddleware(
     }
 
     if (error.statusCode === 429 || error.status === 429) {
-        console.warn(`429 Rate Limited: ${error.message}`, {
+        const logData = {
             url: request.url,
             method: request.method,
             context
-        });
+        };
+        console.warn(`429 Rate Limited: ${error.message} ${JSON.stringify(logData)}`);
 
         return reply.code(429).send({
             error: 'Too Many Requests',
@@ -74,11 +79,12 @@ export async function errorHandlingMiddleware(
 
     // Handle network errors
     if (error.code === 'ECONNREFUSED' || error.code === 'ETIMEDOUT') {
-        console.error(`Network Error: ${error.message}`, {
+        const logData = {
             url: request.url,
             method: request.method,
             context
-        });
+        };
+        console.error(`Network Error: ${error.message} ${JSON.stringify(logData)}`);
 
         return reply.code(503).send({
             error: 'Service Unavailable',
@@ -90,11 +96,12 @@ export async function errorHandlingMiddleware(
 
     // Handle validation errors
     if (error.statusCode === 400 || error.status === 400) {
-        console.warn(`400 Bad Request: ${error.message}`, {
+        const logData = {
             url: request.url,
             method: request.method,
             context
-        });
+        };
+        console.warn(`400 Bad Request: ${error.message} ${JSON.stringify(logData)}`);
 
         return reply.code(400).send({
             error: 'Bad Request',
@@ -105,12 +112,13 @@ export async function errorHandlingMiddleware(
     }
 
     // Default error handling
-    console.error(`Unhandled Error: ${error.message}`, {
+    const logData = {
         url: request.url,
         method: request.method,
         stack: error.stack,
         context
-    });
+    };
+    console.error(`Unhandled Error: ${error.message} ${JSON.stringify(logData)}`);
 
     return reply.code(500).send({
         error: 'Internal Server Error',
@@ -127,11 +135,12 @@ export async function notFoundHandler(
     request: FastifyRequest,
     reply: FastifyReply
 ) {
-    console.warn(`404 Route Not Found: ${request.method} ${request.url}`, {
+    const logData = {
         url: request.url,
         method: request.method,
         headers: request.headers
-    });
+    };
+    console.warn(`404 Route Not Found: ${request.method} ${request.url} ${JSON.stringify(logData)}`);
 
     return reply.code(404).send({
         error: 'Not Found',

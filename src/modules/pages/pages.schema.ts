@@ -83,6 +83,7 @@ const productDetailsSchema = {
                     additionalProperties: true
                 },
                 relatedLinks: { type: ['null', 'object'] },
+                reviews: { type: 'array', items: {} },
                 videos: { type: 'array', items: {} },
             }
         },

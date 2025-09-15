@@ -199,15 +199,16 @@ async function buildApp(): Promise<FastifyInstance> {
                         console.log('[Startup] Cache not healthy, preloading in background...');
                         const result = await PageTypePreloadService.preloadAllPageTypeData();
                         if (result.success) {
-                            console.log('[Startup] ✅ Background cache warming completed successfully');
+                            console.log('[Startup] Background cache warming completed successfully');
                         } else {
-                            console.error('[Startup] ❌ Background cache warming failed:', result.error);
+                            const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
+                            console.error('[Startup] Background cache warming failed:', errorMessage);
                         }
                     } else {
-                        console.log('[Startup] ✅ Cache already healthy, skipping preload');
+                        console.log('[Startup] Cache already healthy, skipping preload');
                     }
                 } catch (error: any) {
-                    console.error('[Startup] ❌ Background cache warming error:', error.message);
+                    console.error('[Startup] Background cache warming error:', error.message);
                     // Continue even if cache warming fails
                 }
             });

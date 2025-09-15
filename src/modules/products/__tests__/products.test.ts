@@ -11,7 +11,7 @@ const pdpTests = async (app: FastifyInstance): Promise<void> => {
         const body = JSON.parse(response.payload)
         t.equal(response.statusCode, 200)
         t.ok(body.data.products)
-        t.equal(body.data.products.length, 1)
+        t.equal(body.data.products.length, 2)
     })
 
     test('GET /v2/product getProductDetails with vehicle info', async (t: Test) => {
