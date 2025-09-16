@@ -266,7 +266,7 @@ const reorderProductAttributesAsPerGlobalSequence = (productAttributesOG, part) 
 
     if (!_.isEmpty(productAttributes)) {
         // global sequence from config
-        const globalSequence = _.cloneDeep(attrSequence[part]);
+        const globalSequence = _.cloneDeep(attrSequence[part] || {});
 
         // convert into required casing
         const caseConvertedGlobalSequenceKeys = _.map(
@@ -282,15 +282,20 @@ const reorderProductAttributesAsPerGlobalSequence = (productAttributesOG, part) 
         }
         // Add missing attributes at the end as before
         for (const [key, value] of Object.entries(productAttributes)) {
-            if (!reorderedAttr.hasOwnProperty(key)) {
+            if (!Object.prototype.hasOwnProperty.call(reorderedAttr, key)) {
                 reorderedAttr[key] = value;
             }
         }
 
         // once reordering is done, find the original keys from productAttributesOG and replace in reorderedAttr
+        const keyMap = {};
+        Object.keys(productAttributesOG).forEach(k => {
+            keyMap[k.replace(/[^A-Z0-9]/gi, "")] = k;
+        });
+
         const finalReorderedAttr = {};
         Object.entries(reorderedAttr).forEach(([key, value]) => {
-            const originalKey = Object.keys(productAttributesOG).find(k => k.replace(/[^A-Z0-9]/gi, "") === key);
+            const originalKey = keyMap[key];
             if (originalKey) {
                 finalReorderedAttr[originalKey] = value;
             } else {
