@@ -258,8 +258,6 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
 };
 
 const reorderProductAttributesAsPerGlobalSequence = (productAttributesOG, part) => {
-
-    // create a copy of productAttributesOG and uodate the new obj keys to not have spaces
     const productAttributes = {};
     Object.entries(productAttributesOG).forEach(([key, value]) => {
         const newKey = key.replace(/[^A-Z0-9]/gi, "");
@@ -302,6 +300,8 @@ const reorderProductAttributesAsPerGlobalSequence = (productAttributesOG, part) 
 
         return finalReorderedAttr;
     }
+
+    return {};
 };
 
 const config = {
