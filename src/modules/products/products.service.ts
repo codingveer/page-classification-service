@@ -153,7 +153,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
                 // }
                 const responseTime = performance.now() - startTime;
-                console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
+                if (process.env.isBot !== "true") console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
                 return formattedProducts
             }
 
@@ -362,7 +362,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         const responseTime = performance.now() - startTime;
-        console.log(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
+        if (process.env.isBot !== "true") console.log(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
         return response
 
     } catch (err) {

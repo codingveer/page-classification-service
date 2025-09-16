@@ -89,12 +89,14 @@ async function buildApp(): Promise<FastifyInstance> {
 
     app.addHook('onResponse', (request, reply, done) => {
         const duration = performance.now() - (request as any).performance.startTime;
-        request.log.info({ 
-            path: request.url, 
-            method: request.method, 
-            duration,
-            statusCode: reply.statusCode 
-        });
+        if (process.env.isBot !== "true") {
+            request.log.info({ 
+                path: request.url, 
+                method: request.method, 
+                duration,
+                statusCode: reply.statusCode 
+            });
+        }
         done();
     });
 
@@ -189,23 +191,23 @@ async function buildApp(): Promise<FastifyInstance> {
     app.addHook('onReady', async function() {
         // Only warm cache in production/development, not in tests
         if (process.env.NODE_ENV !== 'test') {
-            console.log('[Startup] Starting background cache warming...');
+            if (process.env.isBot !== "true") console.log('[Startup] Starting background cache warming...');
             
             // Run cache warming in background to avoid blocking startup
             setImmediate(async () => {
                 try {
                     const cacheStatus = await PageTypePreloadService.getCacheStatus();
                     if (!cacheStatus.healthy) {
-                        console.log('[Startup] Cache not healthy, preloading in background...');
+                        if (process.env.isBot !== "true") console.log('[Startup] Cache not healthy, preloading in background...');
                         const result = await PageTypePreloadService.preloadAllPageTypeData();
                         if (result.success) {
-                            console.log('[Startup] Background cache warming completed successfully');
+                            if (process.env.isBot !== "true") console.log('[Startup] Background cache warming completed successfully');
                         } else {
                             const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
                             console.error('[Startup] Background cache warming failed:', errorMessage);
                         }
                     } else {
-                        console.log('[Startup] Cache already healthy, skipping preload');
+                        if (process.env.isBot !== "true") console.log('[Startup] Cache already healthy, skipping preload');
                     }
                 } catch (error: any) {
                     console.error('[Startup] Background cache warming error:', error.message);

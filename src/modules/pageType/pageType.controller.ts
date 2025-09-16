@@ -13,7 +13,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
         
         if (isDebugMode) {
-            console.log(`[PageTypeController] Processing request: ${req.query.request_url}`);
+            if (process.env.isBot !== "true") console.log(`[PageTypeController] Processing request: ${req.query.request_url}`);
         }
         const response = await pageTypeHandler(req.query)
         
@@ -27,7 +27,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
         
         response["isPASresponse"] = true;
         if (isDebugMode) {
-            console.log(`[PageTypeController] Sending response for: ${req.query.request_url}`);
+            if (process.env.isBot !== "true") console.log(`[PageTypeController] Sending response for: ${req.query.request_url}`);
         }
         
         // Mark that we are sending the response to prevent double sends

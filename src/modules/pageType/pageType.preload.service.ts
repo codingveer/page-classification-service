@@ -74,7 +74,7 @@ export class PageTypePreloadService {
      */
     static async preloadAllPageTypeData(): Promise<{ success: boolean; stats: any; error?: string }> {
         try {
-            console.log('[PageTypePreload] Starting pageType data preload...');
+            if (process.env.isBot !== "true") console.log('[PageTypePreload] Starting pageType data preload...');
             const startTime = performance.now();
 
             const PageTypeModel = getPageTypeModel();
@@ -83,14 +83,14 @@ export class PageTypePreloadService {
             }
 
             // Fetch all pageType data from DocumentDB
-            console.log('[PageTypePreload] Fetching data from DocumentDB...');
+            if (process.env.isBot !== "true") console.log('[PageTypePreload] Fetching data from DocumentDB...');
             const allData = await PageTypeModel.find({}).lean() as unknown as PageTypeItem[];
 
             if (!allData || allData.length === 0) {
                 throw new Error('No pageType data found in DocumentDB');
             }
 
-            console.log(`[PageTypePreload] Found ${allData.length} pageType records`);
+            if (process.env.isBot !== "true") console.log(`[PageTypePreload] Found ${allData.length} pageType records`);
 
             // Group data by type for efficient lookups
             const groupedData: GroupedPageTypeData = {};
@@ -118,7 +118,7 @@ export class PageTypePreloadService {
 
                 // Log if we had to modify the key (optional debug logging)
                 if (finalKey !== item.key) {
-                    console.log(`[PageTypePreload] Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
+                    if (process.env.isBot !== "true") console.log(`[PageTypePreload] Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
                 }
 
                 indexedData[type][finalKey] = item;
@@ -132,7 +132,7 @@ export class PageTypePreloadService {
                 try {
                     const groupJson = JSON.stringify(items);
                     const sizeKB = Math.round(groupJson.length / 1024);
-                    console.log(`[PageTypePreload] ${type} group: ${items.length} items, ${sizeKB}KB`);
+                    if (process.env.isBot !== "true") console.log(`[PageTypePreload] ${type} group: ${items.length} items, ${sizeKB}KB`);
 
                     const cacheKey = this.getGroupCacheKey(type);
                     cachePromises.push(
@@ -224,7 +224,7 @@ export class PageTypePreloadService {
             // Get all indexed data for all types
             const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
             if (isDebugMode) {
-                console.log(`[PageTypePreload] Loading ${types.length} index keys from Redis...`);
+                if (process.env.isBot !== "true") console.log(`[PageTypePreload] Loading ${types.length} index keys from Redis...`);
             }
 
             const indexPromises = types.map(type =>
@@ -241,7 +241,7 @@ export class PageTypePreloadService {
                     const keyCount = Object.keys(indexedData).length;
                     totalCachedKeys += keyCount;
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] Loaded ${types[index]} index: ${keyCount} keys`);
+                        if (process.env.isBot !== "true") console.log(`[PageTypePreload] Loaded ${types[index]} index: ${keyCount} keys`);
                     }
                     Object.entries(indexedData).forEach(([key, value]) => {
                         let finalKey = key;
@@ -255,20 +255,20 @@ export class PageTypePreloadService {
 
                         // Log if we had to modify the key
                         if (finalKey !== key && isDebugMode) {
-                            console.log(`[PageTypePreload] Key conflict resolved: '${key}' -> '${finalKey}'`);
+                            if (process.env.isBot !== "true") console.log(`[PageTypePreload] Key conflict resolved: '${key}' -> '${finalKey}'`);
                         }
 
                         allIndexedData[finalKey] = value;
                     });
                 } else {
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] ${types[index]} index: No data found`);
+                        if (process.env.isBot !== "true") console.log(`[PageTypePreload] ${types[index]} index: No data found`);
                     }
                 }
             });
 
             if (isDebugMode) {
-                console.log(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}`);
+                if (process.env.isBot !== "true") console.log(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}`);
             }
 
             // Find matching items
@@ -277,7 +277,7 @@ export class PageTypePreloadService {
                 if (allIndexedData[key]) {
                     results.push(allIndexedData[key]);
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] Found: ${key} -> ${allIndexedData[key].type}`);
+                        if (process.env.isBot !== "true") console.log(`[PageTypePreload] Found: ${key} -> ${allIndexedData[key].type}`);
                     }
 
                     // Try suffixed versions (up to 3 suffixes)
@@ -286,20 +286,20 @@ export class PageTypePreloadService {
                         if (allIndexedData[suffixedKey]) {
                             results.push(allIndexedData[suffixedKey]);
                             if (isDebugMode) {
-                                console.log(`[PageTypePreload] Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
+                                if (process.env.isBot !== "true") console.log(`[PageTypePreload] Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
                             }
                         }
                     }
                 } else {
                     if (isDebugMode) {
-                        console.log(`[PageTypePreload] Missing: ${key}`);
+                        if (process.env.isBot !== "true") console.log(`[PageTypePreload] Missing: ${key}`);
                     }
                 }
             }
 
             const lookupDuration = Math.round(performance.now() - lookupStartTime);
             if (isDebugMode) {
-                console.log(`[PageTypePreload] Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
+                if (process.env.isBot !== "true") console.log(`[PageTypePreload] Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
             }
 
             return results;
@@ -361,7 +361,7 @@ export class PageTypePreloadService {
             };
 
             await setCache(cacheKey, JSON.stringify(chunkedRef));
-            console.log(`[PageTypePreload] Stored chunking reference for ${dataType}`);
+            if (process.env.isBot !== "true") console.log(`[PageTypePreload] Stored chunking reference for ${dataType}`);
             return;
         }
 
@@ -384,7 +384,7 @@ export class PageTypePreloadService {
                 };
 
                 await setCache(cacheKey, JSON.stringify(errorRef));
-                console.log(`[PageTypePreload] Stored error reference for ${dataType}`);
+                if (process.env.isBot !== "true") console.log(`[PageTypePreload] Stored error reference for ${dataType}`);
             } else {
                 throw error; // Re-throw other errors
             }
@@ -435,7 +435,7 @@ export class PageTypePreloadService {
             const deletePromises = keysToDelete.map(key => delCache(key));
             await Promise.all(deletePromises);
 
-            console.log(`[PageTypePreload] Cleared ${keysToDelete.length} cache keys`);
+            if (process.env.isBot !== "true") console.log(`[PageTypePreload] Cleared ${keysToDelete.length} cache keys`);
             return { success: true, cleared: keysToDelete.length };
         } catch (error: any) {
             console.error('[PageTypePreload] Error clearing cache:', this.getErrorMessage(error));

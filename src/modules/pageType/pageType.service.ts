@@ -317,7 +317,7 @@ async function resolveParamTypesByPattern(
                     continue;
                 }
                 if (isDebugMode) {
-                    console.log(`[PatternMatch] Pattern ${patternKey} matched! PageType: ${pageType}`);
+                    if (process.env.isBot !== "true") console.log(`[PatternMatch] Pattern ${patternKey} matched! PageType: ${pageType}`);
                 }
                 return {
                     pageType,
@@ -351,7 +351,7 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
         if (cachedData && cachedData.length > 0) {
             const duration = Math.round(performance.now() - startTime);
             if (isDebugMode) {
-                console.log(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
+                if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
             }
             return cachedData;
         }
@@ -372,7 +372,7 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
         
         const duration = Math.round(performance.now() - startTime);
         if (isDebugMode) {
-            console.log(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
+            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
         }
         
         return dbData as ParamTypeData[];
@@ -390,7 +390,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
     try {
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
         if (isDebugMode) {
-            console.log(`[PageType-${requestId}] Starting pageType request: ${query.request_url}`);
+            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Starting pageType request: ${query.request_url}`);
         }
         
         // Model getters may be sync, but we keep them together here for clarity.
@@ -464,7 +464,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         // Emergency bypass for pattern matching - useful for production incidents
         if (process.env.SKIP_PATTERN_MATCHING === 'true') {
-            console.log(`[PageType-${requestId}] SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
+            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
             
             const totalDuration = Math.round(performance.now() - requestStartTime);
             
@@ -489,7 +489,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
                 }
             };
             
-            console.log(`[PageType-${requestId}] Emergency bypass response returned in ${totalDuration}ms`);
+            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Emergency bypass response returned in ${totalDuration}ms`);
             return fallbackResponse;
         }
 
@@ -514,7 +514,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         const totalDuration = Math.round(performance.now() - requestStartTime);
         if (isDebugMode) {
-            console.log(`[PageType-${requestId}] Request completed successfully in ${totalDuration}ms`);
+            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Request completed successfully in ${totalDuration}ms`);
             console.log(`[PageType-${requestId}] Page Type: ${page_type}, Params: [${paramTypes.join(', ')}]`);
         }
         
