@@ -1,3 +1,4 @@
+import Logger from "../../utils/shared/core/Logger";
 import { PageTypePreloadService } from "./pageType.preload.service";
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 
@@ -18,6 +19,8 @@ interface PreloadResponse {
  * Provides endpoints and utilities for cache operations
  */
 export class PageTypeCacheManagement {
+
+    static shouldLog = process.env.isBot !== "true";
     
     /**
      * Register cache management routes
@@ -125,7 +128,7 @@ export class PageTypeCacheManagement {
         reply: FastifyReply
     ): Promise<PreloadResponse> {
         try {
-            if (process.env.isBot !== "true") console.log('[CacheManagement] Manual cache preload requested');
+            if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Manual cache preload requested');
             const result = await PageTypePreloadService.preloadAllPageTypeData();
             
             reply.code(result.success ? 200 : 500);
@@ -148,7 +151,7 @@ export class PageTypeCacheManagement {
         reply: FastifyReply
     ): Promise<{ success: boolean; cleared: number; error?: string }> {
         try {
-            if (process.env.isBot !== "true") console.log('[CacheManagement] Manual cache clear requested');
+            if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Manual cache clear requested');
             const result = await PageTypePreloadService.clearCache();
             
             reply.code(result.success ? 200 : 500);
@@ -171,7 +174,7 @@ export class PageTypeCacheManagement {
         reply: FastifyReply
     ): Promise<{ success: boolean; stats: any; cleared: number; error?: string }> {
         try {
-            if (process.env.isBot !== "true") console.log('[CacheManagement] Manual cache refresh requested');
+            if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Manual cache refresh requested');
             
             // First clear the cache
             const clearResult = await PageTypePreloadService.clearCache();
@@ -211,45 +214,45 @@ export class PageTypeCacheManagement {
      */
     static async warmCacheOnStartup(): Promise<void> {
         try {
-            if (process.env.isBot !== "true") console.log('[CacheManagement] Checking cache status on startup...');
+            if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Checking cache status on startup...');
             
             const status = await PageTypePreloadService.getCacheStatus();
             
             if (!status.healthy) {
-                if (process.env.isBot !== "true") console.log('[CacheManagement] Cache not healthy, preloading data...');
+                if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Cache not healthy, preloading data...');
                 const result = await PageTypePreloadService.preloadAllPageTypeData();
                 
                 if (result.success) {
-                    if (process.env.isBot !== "true") console.log('[CacheManagement] Cache successfully warmed on startup');
+                    if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Cache successfully warmed on startup');
                 } else {
                     const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
-                    console.error('[CacheManagement] Failed to warm cache on startup:', errorMessage);
+                    Logger.error('[CacheManagement] Failed to warm cache on startup:', errorMessage);
                 }
             } else {
                 const { cacheAgeHours } = status.metadata;
                 const persistForever = PageTypePreloadService.shouldPersistCache();
                 
                 if (persistForever) {
-                    console.log(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - PERSISTENT CACHE (no expiration)`);
+                    Logger.info(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - PERSISTENT CACHE (no expiration)`);
                 } else {
-                    console.log(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - TTL: ${PageTypePreloadService.getCacheTTL()}s`);
+                    Logger.info(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - TTL: ${PageTypePreloadService.getCacheTTL()}s`);
                     
                     // Only refresh if cache is older than 12 hours and not persistent
                     if (cacheAgeHours > 12) {
-                        if (process.env.isBot !== "true") console.log('[CacheManagement] Cache is stale, refreshing...');
+                        if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Cache is stale, refreshing...');
                         const result = await PageTypePreloadService.preloadAllPageTypeData();
                         
                         if (result.success) {
-                            if (process.env.isBot !== "true") console.log('[CacheManagement] Cache refreshed on startup');
+                            if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Cache refreshed on startup');
                         } else {
                             const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
-                            console.error('[CacheManagement] Failed to refresh cache on startup:', errorMessage);
+                            Logger.error('[CacheManagement] Failed to refresh cache on startup:', errorMessage);
                         }
                     }
                 }
             }
         } catch (error: any) {
-            console.error('[CacheManagement] Error during startup cache warming:', error.message);
+            Logger.error('[CacheManagement] Error during startup cache warming:', error.message);
         }
     }
 
@@ -259,21 +262,21 @@ export class PageTypeCacheManagement {
     static schedulePeriodicRefresh(intervalHours: number = 24): NodeJS.Timeout {
         const intervalMs = intervalHours * 60 * 60 * 1000;
         
-        if (process.env.isBot !== "true") console.log(`[CacheManagement] Scheduling periodic cache refresh every ${intervalHours} hours`);
+        if (PageTypeCacheManagement.shouldLog) Logger.info(`[CacheManagement] Scheduling periodic cache refresh every ${intervalHours} hours`);
         
         return setInterval(async () => {
             try {
-                if (process.env.isBot !== "true") console.log('[CacheManagement] Periodic cache refresh starting...');
+                if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Periodic cache refresh starting...');
                 const result = await PageTypePreloadService.preloadAllPageTypeData();
                 
                 if (result.success) {
-                    if (process.env.isBot !== "true") console.log('[CacheManagement] Periodic cache refresh completed');
+                    if (PageTypeCacheManagement.shouldLog) Logger.info('[CacheManagement] Periodic cache refresh completed');
                 } else {
                     const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
-                    console.error('[CacheManagement]  Periodic cache refresh failed:', errorMessage);
+                    Logger.error('[CacheManagement]  Periodic cache refresh failed:', errorMessage);
                 }
             } catch (error: any) {
-                console.error('[CacheManagement]  Error during periodic cache refresh:', error.message);
+                Logger.error('[CacheManagement]  Error during periodic cache refresh:', error.message);
             }
         }, intervalMs);
     }

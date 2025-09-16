@@ -5,6 +5,7 @@ import { decodeForPageType } from "../../utils/shared/decode";
 import productsHandler from "../products/products.service";
 import { PageTypePreloadService } from "./pageType.preload.service";
 import { decodeSpecialCharacters, encodeSpecialCharacters } from "./pageType.helper";
+import Logger from "../../utils/shared/core/Logger";
 
 type ProductLeanDoc = { p_id?: string; sku?: string; _id?: unknown } | null;
 type ParamTypeData = Record<string, any>;
@@ -186,6 +187,7 @@ async function resolveParamTypesByPattern(
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
     try {
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
+        const shouldLog = process.env.isBot !== "true";
 
         for (const param of urlParams) {
             if (param === "univ") continue;
@@ -316,8 +318,8 @@ async function resolveParamTypesByPattern(
                 if (!pageType) {
                     continue;
                 }
-                if (isDebugMode) {
-                    if (process.env.isBot !== "true") console.log(`[PatternMatch] Pattern ${patternKey} matched! PageType: ${pageType}`);
+                if (isDebugMode && shouldLog) {
+                    console.log(`[PatternMatch] Pattern ${patternKey} matched! PageType: ${pageType}`);
                 }
                 return {
                     pageType,
@@ -343,21 +345,22 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
     const startTime = performance.now();
     const requestId = Math.random().toString(36).substr(2, 9);
     const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-    
+    const shouldLog = process.env.isBot !== "true";
+
     try {
         // Try Redis first
         const cachedData = await PageTypePreloadService.getCachedPageTypeDataByKeys(urlParams);
         
         if (cachedData && cachedData.length > 0) {
             const duration = Math.round(performance.now() - startTime);
-            if (isDebugMode) {
-                if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
+            if (isDebugMode && shouldLog) {
+                Logger.info(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
             }
             return cachedData;
         }
         
     } catch (redisError: any) {
-        console.error(`[PageType-${requestId}] Redis ERROR: ${redisError.message}, falling back to DocumentDB`);
+        Logger.error(`[PageType-${requestId}] Redis ERROR: ${redisError.message}, falling back to DocumentDB`);
     }
     
     // Fallback to DocumentDB
@@ -371,14 +374,14 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
         const dbData = await PageTypeModel.find(paramsTypeQuery).lean();
         
         const duration = Math.round(performance.now() - startTime);
-        if (isDebugMode) {
-            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
+        if (isDebugMode && shouldLog) {
+            Logger.info(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
         }
         
         return dbData as ParamTypeData[];
         
     } catch (dbError: any) {
-        console.error(`[PageType-${requestId}] DocumentDB ERROR: ${dbError.message}`);
+        Logger.error(`[PageType-${requestId}] DocumentDB ERROR: ${dbError.message}`);
         return [];
     }
 }
@@ -386,11 +389,11 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
 const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
     const requestStartTime = performance.now();
     const requestId = Math.random().toString(36).substr(2, 9);
-    
+    const shouldLog = process.env.isBot !== "true";
     try {
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        if (isDebugMode) {
-            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Starting pageType request: ${query.request_url}`);
+        if (isDebugMode && shouldLog) {
+            Logger.info(`[PageType-${requestId}] Starting pageType request: ${query.request_url}`);
         }
         
         // Model getters may be sync, but we keep them together here for clarity.
@@ -464,10 +467,10 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         // Emergency bypass for pattern matching - useful for production incidents
         if (process.env.SKIP_PATTERN_MATCHING === 'true') {
-            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
-            
+            if (shouldLog) Logger.info(`[PageType-${requestId}] SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
+
             const totalDuration = Math.round(performance.now() - requestStartTime);
-            
+
             // Create a simple fallback response based on available data
             const fallbackResponse = {
                 results: {
@@ -489,7 +492,7 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
                 }
             };
             
-            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Emergency bypass response returned in ${totalDuration}ms`);
+            if (shouldLog) Logger.info(`[PageType-${requestId}] Emergency bypass response returned in ${totalDuration}ms`);
             return fallbackResponse;
         }
 
@@ -513,9 +516,9 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         if (!page_type) return construct404Response(`No page_type found for key: ${pageTypeMapingKey}`);
 
         const totalDuration = Math.round(performance.now() - requestStartTime);
-        if (isDebugMode) {
-            if (process.env.isBot !== "true") console.log(`[PageType-${requestId}] Request completed successfully in ${totalDuration}ms`);
-            console.log(`[PageType-${requestId}] Page Type: ${page_type}, Params: [${paramTypes.join(', ')}]`);
+        if (isDebugMode && shouldLog) {
+            Logger.info(`[PageType-${requestId}] Request completed successfully in ${totalDuration}ms`);
+            Logger.info(`[PageType-${requestId}] Page Type: ${page_type}, Params: [${paramTypes.join(', ')}]`);
         }
         
         const response = constructResponse(finalParamsTypeData, request_url, page_type, preFetchedSkuDoc, isPagesCall);

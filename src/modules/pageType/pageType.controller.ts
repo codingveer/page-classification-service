@@ -1,8 +1,10 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import pageTypeHandler from "./pageType.service";
 import { QueryType } from "./pageType.type";
+import Logger from "../../utils/shared/core/Logger";
 
 const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }>, reply: FastifyReply) => {
+    const shouldLog = process.env.isBot !== "true";
     try {
         // Check if response was already sent by cache middleware
         if (reply.locals.cacheResponseSent) {
@@ -13,7 +15,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
         
         if (isDebugMode) {
-            if (process.env.isBot !== "true") console.log(`[PageTypeController] Processing request: ${req.query.request_url}`);
+            if (shouldLog) Logger.info(`[PageTypeController] Processing request: ${req.query.request_url}`);
         }
         const response = await pageTypeHandler(req.query)
         
@@ -27,7 +29,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
         
         response["isPASresponse"] = true;
         if (isDebugMode) {
-            if (process.env.isBot !== "true") console.log(`[PageTypeController] Sending response for: ${req.query.request_url}`);
+            if (shouldLog) Logger.info(`[PageTypeController] Sending response for: ${req.query.request_url}`);
         }
         
         // Mark that we are sending the response to prevent double sends
@@ -39,7 +41,7 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
             // Error but response already sent by cache middleware
             return; // Response already sent, don't send again
         }
-        console.error(`[PageTypeController] Sending error response for: ${req.query.request_url}`);
+        Logger.error(`[PageTypeController] Sending error response for: ${req.query.request_url}`);
         reply.locals.cacheResponseSent = true;
         return reply.code(500).send(error);
     }
