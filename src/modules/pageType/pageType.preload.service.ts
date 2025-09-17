@@ -1,5 +1,6 @@
 import { getPageTypeModel } from "../../database/models/index";
 import { setCache, delCache, getCache } from "../../utils/helpers/redis/redis.service";
+import Logger from "../../utils/shared/core/Logger";
 
 interface PageTypeItem {
     id: number;
@@ -32,6 +33,7 @@ interface IndexedPageTypeData {
  * Total: 19 cache keys replace 17,732 database records
  */
 export class PageTypePreloadService {
+    private static shouldLog = process.env.isBot !== "true";
     private static readonly CACHE_PREFIX = 'pageType';
     private static readonly CACHE_TTL = 0; // 0 = No expiration (forever)
     private static readonly CACHE_VERSION = 'v1';
@@ -74,7 +76,7 @@ export class PageTypePreloadService {
      */
     static async preloadAllPageTypeData(): Promise<{ success: boolean; stats: any; error?: string }> {
         try {
-            console.log('[PageTypePreload] Starting pageType data preload...');
+            if (PageTypePreloadService.shouldLog) Logger.info('[PageTypePreload] Starting pageType data preload...');
             const startTime = performance.now();
 
             const PageTypeModel = getPageTypeModel();
@@ -83,14 +85,14 @@ export class PageTypePreloadService {
             }
 
             // Fetch all pageType data from DocumentDB
-            console.log('[PageTypePreload] Fetching data from DocumentDB...');
+            if (PageTypePreloadService.shouldLog) Logger.info('[PageTypePreload] Fetching data from DocumentDB...');
             const allData = await PageTypeModel.find({}).lean() as unknown as PageTypeItem[];
 
             if (!allData || allData.length === 0) {
                 throw new Error('No pageType data found in DocumentDB');
             }
 
-            console.log(`[PageTypePreload] Found ${allData.length} pageType records`);
+            if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] Found ${allData.length} pageType records`);
 
             // Group data by type for efficient lookups
             const groupedData: GroupedPageTypeData = {};
@@ -118,7 +120,7 @@ export class PageTypePreloadService {
 
                 // Log if we had to modify the key (optional debug logging)
                 if (finalKey !== item.key) {
-                    console.log(`[PageTypePreload] Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
+                    if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
                 }
 
                 indexedData[type][finalKey] = item;
@@ -132,14 +134,14 @@ export class PageTypePreloadService {
                 try {
                     const groupJson = JSON.stringify(items);
                     const sizeKB = Math.round(groupJson.length / 1024);
-                    console.log(`[PageTypePreload] ${type} group: ${items.length} items, ${sizeKB}KB`);
+                    if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] ${type} group: ${items.length} items, ${sizeKB}KB`);
 
                     const cacheKey = this.getGroupCacheKey(type);
                     cachePromises.push(
                         this.storeDataSafely(cacheKey, groupJson, `${type} group`)
                     );
                 } catch (error) {
-                    console.error(`[PageTypePreload] Error processing ${type} group:`, this.getErrorMessage(error));
+                    Logger.error(`[PageTypePreload] Error processing ${type} group:`, this.getErrorMessage(error));
                     // Continue with other types even if one fails
                 }
             }
@@ -149,14 +151,14 @@ export class PageTypePreloadService {
                 try {
                     const indexJson = JSON.stringify(indexed);
                     const sizeKB = Math.round(indexJson.length / 1024);
-                    console.log(`[PageTypePreload] ${type} index: ${Object.keys(indexed).length} keys, ${sizeKB}KB`);
+                    if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] ${type} index: ${Object.keys(indexed).length} keys, ${sizeKB}KB`);
 
                     const cacheKey = this.getIndexCacheKey(type);
                     cachePromises.push(
                         this.storeDataSafely(cacheKey, indexJson, `${type} index`)
                     );
                 } catch (error) {
-                    console.error(`[PageTypePreload] Error processing ${type} index:`, this.getErrorMessage(error));
+                    Logger.error(`[PageTypePreload] Error processing ${type} index:`, this.getErrorMessage(error));
                     // Continue with other types even if one fails
                 }
             }
@@ -192,12 +194,12 @@ export class PageTypePreloadService {
                 cacheKeys: cachePromises.length
             };
 
-            console.log('[PageTypePreload] Successfully preloaded pageType data:', JSON.stringify(stats, null, 2));
+            Logger.info('[PageTypePreload] Successfully preloaded pageType data:', JSON.stringify(stats, null, 2));
             return { success: true, stats };
 
         } catch (error: any) {
             const errorMessage = this.getErrorMessage(error);
-            console.error('[PageTypePreload] Failed to preload pageType data:', errorMessage);
+            Logger.error('[PageTypePreload] Failed to preload pageType data:', errorMessage);
             return {
                 success: false,
                 stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
@@ -213,18 +215,19 @@ export class PageTypePreloadService {
     static async getCachedPageTypeDataByKeys(keys: string[]): Promise<PageTypeItem[]> {
         const lookupStartTime = performance.now();
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
+        const shouldLog = PageTypePreloadService.shouldLog;
 
         try {
             if (!keys || keys.length === 0) return [];
 
-            if (isDebugMode) {
-                console.log(`[PageTypePreload] Cache lookup for keys: [${keys.join(', ')}]`);
+            if (isDebugMode && shouldLog) {
+                Logger.info(`[PageTypePreload] Cache lookup for keys: [${keys.join(', ')}]`);
             }
 
             // Get all indexed data for all types
             const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
-            if (isDebugMode) {
-                console.log(`[PageTypePreload] Loading ${types.length} index keys from Redis...`);
+            if (isDebugMode && shouldLog) {
+                Logger.info(`[PageTypePreload] Loading ${types.length} index keys from Redis...`);
             }
 
             const indexPromises = types.map(type =>
@@ -240,35 +243,35 @@ export class PageTypePreloadService {
                 if (indexedData) {
                     const keyCount = Object.keys(indexedData).length;
                     totalCachedKeys += keyCount;
-                    if (isDebugMode) {
-                        console.log(`[PageTypePreload] Loaded ${types[index]} index: ${keyCount} keys`);
+                    if (isDebugMode && shouldLog) {
+                        Logger.info(`[PageTypePreload] Loaded ${types[index]} index: ${keyCount} keys`);
                     }
                     Object.entries(indexedData).forEach(([key, value]) => {
                         let finalKey = key;
                         let suffix = 1;
 
                         // Check if key already exists, if so, find the next available suffix
-                        while (allIndexedData.hasOwnProperty(finalKey)) {
+                        while (Object.prototype.hasOwnProperty.call(allIndexedData, finalKey)) {
                             finalKey = `${key}_${suffix}`;
                             suffix++;
                         }
 
                         // Log if we had to modify the key
-                        if (finalKey !== key && isDebugMode) {
-                            console.log(`[PageTypePreload] Key conflict resolved: '${key}' -> '${finalKey}'`);
+                        if (finalKey !== key && isDebugMode && shouldLog) {
+                            Logger.info(`[PageTypePreload] Key conflict resolved: '${key}' -> '${finalKey}'`);
                         }
 
                         allIndexedData[finalKey] = value;
                     });
                 } else {
-                    if (isDebugMode) {
-                        console.log(`[PageTypePreload] ${types[index]} index: No data found`);
+                    if (isDebugMode && shouldLog) {
+                        Logger.info(`[PageTypePreload] ${types[index]} index: No data found`);
                     }
                 }
             });
 
-            if (isDebugMode) {
-                console.log(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}`);
+            if (isDebugMode && shouldLog) {
+                Logger.info(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}`);
             }
 
             // Find matching items
@@ -276,8 +279,8 @@ export class PageTypePreloadService {
             for (const key of keys) {
                 if (allIndexedData[key]) {
                     results.push(allIndexedData[key]);
-                    if (isDebugMode) {
-                        console.log(`[PageTypePreload] Found: ${key} -> ${allIndexedData[key].type}`);
+                    if (isDebugMode && shouldLog) {
+                        Logger.info(`[PageTypePreload] Found: ${key} -> ${allIndexedData[key].type}`);
                     }
 
                     // Try suffixed versions (up to 3 suffixes)
@@ -285,28 +288,28 @@ export class PageTypePreloadService {
                         const suffixedKey = `${key}_${suffix}`;
                         if (allIndexedData[suffixedKey]) {
                             results.push(allIndexedData[suffixedKey]);
-                            if (isDebugMode) {
-                                console.log(`[PageTypePreload] Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
+                            if (isDebugMode && shouldLog) {
+                                Logger.info(`[PageTypePreload] Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
                             }
                         }
                     }
                 } else {
-                    if (isDebugMode) {
-                        console.log(`[PageTypePreload] Missing: ${key}`);
+                    if (isDebugMode && shouldLog) {
+                        Logger.info(`[PageTypePreload] Missing: ${key}`);
                     }
                 }
             }
 
             const lookupDuration = Math.round(performance.now() - lookupStartTime);
-            if (isDebugMode) {
-                console.log(`[PageTypePreload] Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
+            if (isDebugMode && shouldLog) {
+                Logger.info(`[PageTypePreload] Cache lookup result: ${results.length}/${keys.length} items in ${lookupDuration}ms`);
             }
 
             return results;
 
         } catch (error: any) {
             const lookupDuration = Math.round(performance.now() - lookupStartTime);
-            console.error(`[PageTypePreload] Cache lookup failed after ${lookupDuration}ms:`, this.getErrorMessage(error));
+            Logger.error(`[PageTypePreload] Cache lookup failed after ${lookupDuration}ms:`, this.getErrorMessage(error));
             return [];
         }
     }
@@ -345,6 +348,7 @@ export class PageTypePreloadService {
     static async storeDataSafely(cacheKey: string, jsonData: string, dataType: string): Promise<void> {
         const sizeKB = Math.round(jsonData.length / 1024);
         const sizeMB = Math.round(sizeKB / 1024);
+        const shouldLog = PageTypePreloadService.shouldLog;
 
         // If data is larger than 5MB, we need to chunk it
         if (jsonData.length > 5 * 1024 * 1024) {
@@ -361,7 +365,7 @@ export class PageTypePreloadService {
             };
 
             await setCache(cacheKey, JSON.stringify(chunkedRef));
-            console.log(`[PageTypePreload] Stored chunking reference for ${dataType}`);
+            if (shouldLog) console.log(`[PageTypePreload] Stored chunking reference for ${dataType}`);
             return;
         }
 
@@ -384,7 +388,7 @@ export class PageTypePreloadService {
                 };
 
                 await setCache(cacheKey, JSON.stringify(errorRef));
-                console.log(`[PageTypePreload] Stored error reference for ${dataType}`);
+                if (shouldLog) console.log(`[PageTypePreload] Stored error reference for ${dataType}`);
             } else {
                 throw error; // Re-throw other errors
             }
@@ -425,6 +429,7 @@ export class PageTypePreloadService {
      */
     static async clearCache(): Promise<{ success: boolean; cleared: number }> {
         try {
+            const shouldLog = PageTypePreloadService.shouldLog;
             const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
             const keysToDelete = [
                 this.getMetadataCacheKey(),
@@ -435,7 +440,7 @@ export class PageTypePreloadService {
             const deletePromises = keysToDelete.map(key => delCache(key));
             await Promise.all(deletePromises);
 
-            console.log(`[PageTypePreload] Cleared ${keysToDelete.length} cache keys`);
+            if (shouldLog) console.log(`[PageTypePreload] Cleared ${keysToDelete.length} cache keys`);
             return { success: true, cleared: keysToDelete.length };
         } catch (error: any) {
             console.error('[PageTypePreload] Error clearing cache:', this.getErrorMessage(error));

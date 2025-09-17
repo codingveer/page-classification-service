@@ -31,7 +31,7 @@ export const redisGetCacheMiddleware = async (
                 if (isSuccessfulResponse) {
                     const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
                     if (isDebugMode) {
-                        console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
+                        if (process.env.isBot !== "true") console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
                     }
                     reply.locals.cacheResponseSent = true
                     const response = { ...cachedResponse, isCachedResponse: true, cacheKey: redisCacheKey };

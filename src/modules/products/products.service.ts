@@ -8,9 +8,11 @@ import stkVariants from "../../utils/helpers/stkVariants";
 import { productConstants } from "../../utils/data/product-constants";
 import { generateHighlightsCacheKey } from "../highlights/highlights.helper";
 import { getCache } from "../../utils/helpers/redis/redis.service";
+import Logger from "../../utils/shared/core/Logger";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
     const startTime = performance.now();
+    const shouldLog = process.env.isBot !== "true";
     try {
         let productIds = query?.productIds ? JSON.parse(query.productIds) : null
         const urlVehicle = {
@@ -125,7 +127,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 }
                 productIds = productDetails?.map(product => product?.p_id?.toString());
             } catch (dbErr) {
-                console.error(`[${new Date().toISOString()}] DB Error (getMultipleProducts):`, dbErr);
+                Logger.error(`[${new Date().toISOString()}] DB Error (getMultipleProducts):`, dbErr);
                 if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
                     const logData = {
                         code: dbErr.code,
@@ -133,7 +135,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                         message: dbErr.message,
                         stack: dbErr.stack,
                     };
-                    console.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
+                    Logger.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
                 }
                 throw dbErr;
             }
@@ -153,12 +155,12 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
                 // }
                 const responseTime = performance.now() - startTime;
-                console.log(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
+                if (shouldLog) Logger.info(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
                 return formattedProducts
             }
 
             const responseTime = performance.now() - startTime;
-            console.warn(`[${new Date().toISOString()}] No products found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
+            Logger.warn(`[${new Date().toISOString()}] No products found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
             return []
         }
 
@@ -216,22 +218,22 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
             highlightsData = promiseResults[0]?.status === 'fulfilled' ? promiseResults[0].value : null;
             if (promiseResults[0]?.status === 'rejected') {
-                console.warn(`[${new Date().toISOString()}] Highlights cache miss (non-critical):`, promiseResults[0].reason?.message);
+                Logger.warn(`[${new Date().toISOString()}] Highlights cache miss (non-critical):`, promiseResults[0].reason?.message);
             }
 
             productDetails = promiseResults[1]?.status === 'fulfilled' ? promiseResults[1].value : null;
             if (promiseResults[1]?.status === 'rejected') {
-                console.error(`[${new Date().toISOString()}] Product query failed:`, promiseResults[1].reason?.message);
+                Logger.error(`[${new Date().toISOString()}] Product query failed:`, promiseResults[1].reason?.message);
                 throw new Error('Product data retrieval failed');
             }
 
             productFitment = promiseResults[2]?.status === 'fulfilled' ? promiseResults[2].value : [{ fitments: [] }];
             if (promiseResults[2]?.status === 'rejected') {
-                console.warn(`[${new Date().toISOString()}] Fitment query failed (non-critical):`, promiseResults[2].reason?.message);
+                Logger.warn(`[${new Date().toISOString()}] Fitment query failed (non-critical):`, promiseResults[2].reason?.message);
                 productFitment = [{ fitments: [] }]; // Default fallback
             }
         } catch (dbErr) {
-            console.error(`[${new Date().toISOString()}] DB Error (findOne/aggregate):`, dbErr);
+            Logger.error(`[${new Date().toISOString()}] DB Error (findOne/aggregate):`, dbErr);
             if (dbErr.name === 'MongoNetworkError' || dbErr.message?.includes('ECONNREFUSED')) {
                 const logData = {
                     code: dbErr.code,
@@ -239,7 +241,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                     message: dbErr.message,
                     stack: dbErr.stack,
                 };
-                console.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
+                Logger.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
             }
             throw dbErr;
         }
@@ -262,7 +264,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
 
         if (!productDetails) {
             const responseTime = performance.now() - startTime;
-            console.error(`[${new Date().toISOString()}] No Product was found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
+            Logger.error(`[${new Date().toISOString()}] No Product was found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
             return []
         }
 
@@ -281,7 +283,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             try {
                 realtimePrice = await getRealTimePricing(productDetails.p_id);
             } catch (rtErr) {
-                console.error(`[${new Date().toISOString()}] RealTime Pricing Error (single):`, rtErr);
+                Logger.error(`[${new Date().toISOString()}] RealTime Pricing Error (single):`, rtErr);
             }
         }
 
@@ -362,14 +364,14 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         }
 
         const responseTime = performance.now() - startTime;
-        console.log(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
+        if (shouldLog) Logger.info(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
         return response
 
     } catch (err) {
         const responseTime = performance.now() - startTime;
-        console.error(`[${new Date().toISOString()}] 500 Error | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
-        console.error(`[${new Date().toISOString()}] Error Message:`, err?.message);
-        console.error(`[${new Date().toISOString()}] Error Stack:`, err?.stack);
+        Logger.error(`[${new Date().toISOString()}] 500 Error | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
+        Logger.error(`[${new Date().toISOString()}] Error Message:`, err?.message);
+        Logger.error(`[${new Date().toISOString()}] Error Stack:`, err?.stack);
 
         if (err.name === 'MongoNetworkError' || err.message?.includes('ECONNREFUSED')) {
             const logData = {
@@ -378,7 +380,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 message: err.message,
                 stack: err.stack,
             };
-            console.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
+            Logger.error(`[${new Date().toISOString()}] Database connection error details: ${JSON.stringify(logData)}`);
         }
 
         throw err;

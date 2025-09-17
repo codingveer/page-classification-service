@@ -8,6 +8,7 @@ import stkProducts from "../../utils/helpers/stkProducts";
 import stkVariants from "../../utils/helpers/stkVariants";
 import { getProductVehicleTitle } from "../pages/pages.helper";
 import { productConstants } from "../../utils/data/product-constants";
+import attrSequence from './attrSequence.json';
 
 const formatProductUri = (
     brand: string,
@@ -167,7 +168,7 @@ const transformProductAttributes = (attributes) => {
 }
 
 const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnotes }, isMultipleProductOperation = false) => {
-    let productAttr = {};
+    const productAttr = {};
 
     // Replace "&58;" with ":" (INS-351)
     if (attr.hasOwnProperty("Prop65Warning")) {
@@ -239,7 +240,7 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
     );
 
     // Add part and brand links
-    productAttr = {
+    const mergedProductAttr = {
         Part: `<a href="/${seoEncode(part)}" target="_blank">${part}</a>`,
         Brand: `<a href="/${seoEncode(brand)}" target="_blank">${brand}</a>`,
 
@@ -247,7 +248,65 @@ const formatProductAttributes = ({ attr, Location, part, brand, fitnote, allFnot
         ...productAttrWithoutOther,
     };
 
-    return isMultipleProductOperation ? productAttr : transformProductAttributes(productAttr);
+    const { Part, Brand, ...restAttrs } = mergedProductAttr;
+    const reorderedRestAttrs = reorderProductAttributesAsPerGlobalSequence(restAttrs, part);
+    const hasLocation = Boolean(productAttr["Location"]);
+    const finalProductAttr = { Part, Brand, ...(hasLocation ? { "Location": productAttr["Location"] } : {}), ...reorderedRestAttrs };
+
+    const test = isMultipleProductOperation ? finalProductAttr : transformProductAttributes(finalProductAttr);
+    return test;
+};
+
+const reorderProductAttributesAsPerGlobalSequence = (productAttributesOG, part) => {
+    const productAttributes = {};
+    Object.entries(productAttributesOG).forEach(([key, value]) => {
+        const newKey = key.replace(/[^A-Z0-9]/gi, "");
+        productAttributes[newKey] = value;
+    });
+
+    if (!_.isEmpty(productAttributes)) {
+        // global sequence from config
+        const globalSequence = _.cloneDeep(attrSequence[part] || {});
+
+        // convert into required casing
+        const caseConvertedGlobalSequenceKeys = _.map(
+            _.values(_.invert(globalSequence)),
+            (item) => _.replace(item, /[^A-Z0-9]/gi, "")
+        );
+
+        const reorderedAttr = {};
+        for (const key of caseConvertedGlobalSequenceKeys) {
+            if (productAttributes[key] !== undefined) {
+                reorderedAttr[key] = productAttributes[key];
+            }
+        }
+        // Add missing attributes at the end as before
+        for (const [key, value] of Object.entries(productAttributes)) {
+            if (!Object.prototype.hasOwnProperty.call(reorderedAttr, key)) {
+                reorderedAttr[key] = value;
+            }
+        }
+
+        // once reordering is done, find the original keys from productAttributesOG and replace in reorderedAttr
+        const keyMap = {};
+        Object.keys(productAttributesOG).forEach(k => {
+            keyMap[k.replace(/[^A-Z0-9]/gi, "")] = k;
+        });
+
+        const finalReorderedAttr = {};
+        Object.entries(reorderedAttr).forEach(([key, value]) => {
+            const originalKey = keyMap[key];
+            if (originalKey) {
+                finalReorderedAttr[originalKey] = value;
+            } else {
+                finalReorderedAttr[key] = value;
+            }
+        });
+
+        return finalReorderedAttr;
+    }
+
+    return {};
 };
 
 const config = {
@@ -475,5 +534,6 @@ export {
     getConditionsForFitments,
     getTools,
     toSnakeCaseString,
-    getSeRequiredAttributes
+    getSeRequiredAttributes,
+    reorderProductAttributesAsPerGlobalSequence
 }
