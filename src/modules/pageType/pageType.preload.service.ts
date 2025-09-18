@@ -45,6 +45,21 @@ export class PageTypePreloadService {
     private static cacheLoaded = false;
     private static cacheLoadTime = 0;
 
+    // Memory monitoring - lightweight estimate without JSON.stringify
+    private static getMemoryUsage(): number {
+        try {
+            let totalSize = 0;
+            for (const type in this.inMemoryCache) {
+                // Estimate: each key ~50 chars, each record ~200 chars
+                const recordCount = Object.keys(this.inMemoryCache[type]).length;
+                totalSize += recordCount * 250; // Rough estimate per record in bytes
+            }
+            return totalSize;
+        } catch {
+            return 0;
+        }
+    }
+
     /**
      * Safely extract error message from error object
      */
@@ -240,7 +255,7 @@ export class PageTypePreloadService {
                 memoryCacheKeys: memoryKeys
             };
 
-            Logger.info('[PageTypePreload] Successfully preloaded pageType data:', JSON.stringify(stats, null, 2));
+            Logger.info('[PageTypePreload] Successfully preloaded pageType data:', stats);
             return { success: true, stats };
 
         } catch (error: any) {

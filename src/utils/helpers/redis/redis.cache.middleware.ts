@@ -4,6 +4,7 @@ import {
 } from "fastify";
 import { getCache, getHashedKey, setCache, sanitizeKey } from "./redis.service";
 import { QueryType } from "../../../modules/pageType/pageType.type";
+import { getRouteTTLWithEnvOverride } from "./route-ttl-config";
 
 export const redisGetCacheMiddleware = async (
     req: FastifyRequest<{ Querystring: QueryType }>,
@@ -13,8 +14,28 @@ export const redisGetCacheMiddleware = async (
 
     if (isRedisCachingEnabled) {
         try {
-            const rawCacheKey =
-                `req_${req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)}`
+            // Add specific route prefixes to prevent key collisions between different request types
+            let routePrefix: string;
+            let keyData: string;
+
+            if (req.url.includes('/v3/pageType')) {
+                routePrefix = 'pageType';
+                keyData = getPageTypeCacheKey(req);
+            } else if (req.url.includes('/v2/product')) {
+                routePrefix = 'product';
+                keyData = getHashedKey(req.url);
+            } else if (req.url.includes('/v3/pages')) {
+                routePrefix = 'pages';
+                keyData = getHashedKey(req.url);
+            } else if (req.url.includes('/v2/fitment')) {
+                routePrefix = 'fitment';
+                keyData = getHashedKey(req.url);
+            } else {
+                routePrefix = 'general';
+                keyData = getHashedKey(req.url);
+            }
+
+            const rawCacheKey = `pas_${routePrefix}_${keyData}`;
             // Pre-sanitize the key to ensure consistency between set and get operations
             const redisCacheKey = sanitizeKey(rawCacheKey);
             const cachedResponse = await getCache(redisCacheKey, true);
@@ -95,8 +116,13 @@ export const redisSetCacheMiddleware = async (
                         cacheValue = JSON.stringify(payload);
                     }
 
-                    // Set TTL for request-level caching (different from pageType preload cache)
-                    await setCache(redisCacheKey as string, cacheValue, true, undefined, true);
+                    // Extract route prefix from cache key to determine TTL
+                    // Cache key format: "pas_routePrefix_keyData"
+                    const routePrefix = extractRoutePrefix(redisCacheKey as string);
+                    const customTTL = getRouteTTLWithEnvOverride(routePrefix);
+
+                    // Set cache with route-specific TTL
+                    await setCache(redisCacheKey as string, cacheValue, true, customTTL, true);
                 }
             } catch (err) {
                 console.error("Failed to set cache:", err.message);
@@ -112,7 +138,8 @@ const isCurrentRouteCachingEnabled = (req: FastifyRequest<{ Querystring: QueryTy
         const cacheableRoutes = [
             '/v3/pageType',
             '/v2/product',
-            '/v3/pages'
+            '/v3/pages',
+            '/v2/fitment'
         ];
         
         const isCacheableRoute = cacheableRoutes.some(route => req.url.startsWith(route));
@@ -135,5 +162,24 @@ const getPageTypeCacheKey = (req: FastifyRequest<{ Querystring: QueryType }>): s
         return requestUrl;
     } catch (error) {
         throw new Error("Error in getPageTypeCacheKey: " + error.message);
+    }
+};
+
+/**
+ * Extract route prefix from cache key
+ * Cache key format: "pas_routePrefix_keyData"
+ * @param cacheKey - The full cache key
+ * @returns Route prefix (pageType, product, pages, fitment, general)
+ */
+const extractRoutePrefix = (cacheKey: string): string => {
+    try {
+        // Split by underscore and get the second part (routePrefix)
+        const parts = cacheKey.split('_');
+        if (parts.length >= 2 && parts[0] === 'pas') {
+            return parts[1]; // routePrefix
+        }
+        return 'general'; // fallback
+    } catch (error) {
+        return 'general'; // fallback on error
     }
 };

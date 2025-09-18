@@ -40,29 +40,55 @@ if (REDIS_ON === 'true') {
             },
         });
     } else {
-        // Use Redis Cluster for production
-        const redisNodes = [
-            {
+        // Auto-detect cluster vs single instance for staging/production
+        const hosts = REDIS_HOST.split(',').map(h => h.trim());
+        const hasMultipleNodes = hosts.length > 1;
+        const forceClusterMode = process.env.REDIS_FORCE_CLUSTER_MODE === 'true';
+        const useCluster = hasMultipleNodes || forceClusterMode;
+
+        if (useCluster) {
+            // Use Redis Cluster for multiple nodes or when explicitly forced
+            const redisNodes = hosts.map(host => ({
+                host: host,
+                port: parseInt(REDIS_PORT, 10),
+            }));
+
+            redisClient = new Redis.Cluster(redisNodes, {
+                redisOptions: {
+                    password: REDIS_PASSWORD || "",
+                    maxRetriesPerRequest: 3,
+                },
+                clusterRetryStrategy: (times: number) => {
+                    if (times >= 10) {
+                        return undefined;
+                    }
+                    return Math.min(times * 100, 3000);
+                },
+            });
+            // Use structured logging instead of console.log for better performance
+            process.env.NODE_ENV !== 'production' && console.log(`Redis Cluster initialized with ${redisNodes.length} nodes`);
+        } else {
+            // Use single Redis instance for staging or single-node production
+            redisClient = new Redis({
                 host: REDIS_HOST,
                 port: parseInt(REDIS_PORT, 10),
-            }
-        ];
-
-        redisClient = new Redis.Cluster(redisNodes, {
-            redisOptions: {
                 password: REDIS_PASSWORD || "",
-            },
-            clusterRetryStrategy: (times: number) => {
-                if (times >= 10) {
-                    return undefined;
-                }
-                return Math.min(times * 100, 3000);
-            },
-        });
+                retryStrategy: (times: number) => {
+                    if (times >= 10) {
+                        return undefined;
+                    }
+                    return Math.min(times * 100, 3000);
+                },
+                maxRetriesPerRequest: 3,
+            });
+            process.env.NODE_ENV !== 'production' && console.log(`Redis single instance initialized: ${REDIS_HOST}:${REDIS_PORT}`);
+        }
     }
 
     redisClient.on('error', (err) => {
-        console.error(`Redis connection error (${isLocalDevelopment ? 'Single Instance' : 'Cluster'}):`, err.message);
+        const connectionType = isLocalDevelopment ? 'Local Dev' :
+                             (redisClient.constructor.name === 'Cluster') ? 'Cluster' : 'Single Instance';
+        console.error(`Redis connection error (${connectionType}):`, err.message);
     });
 }
 
@@ -100,6 +126,7 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
     let sanitizedKey: string | null = null;
     try {
         if (!redisClient.status || (redisClient.status !== 'ready' && redisClient.status !== 'connecting')) {
+            console.warn('Redis client not ready for setCache operation');
             return null;
         }
         // Skip sanitization if key is already pre-sanitized (from middleware)
@@ -117,12 +144,17 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
 
         // Check if cache should persist forever
         const persistForever = CACHE_PERSIST_FOREVER === 'true';
-        const compressed = await gzipAsync(Buffer.from(value, 'utf8'));
+
+        // Only compress if value is larger than 1KB to avoid CPU overhead on small payloads
+        const shouldCompress = Buffer.byteLength(value, 'utf8') > 1024;
+        const finalValue = shouldCompress ?
+            (await gzipAsync(Buffer.from(value, 'utf8'))).toString('base64') :
+            value;
 
         if (persistForever && !shouldSetTTL) {
             // Store without expiration (forever)
             // Storing key without expiration (persistent cache)
-            return await redisClient.set(sanitizedKey, compressed.toString('base64'));
+            return await redisClient.set(sanitizedKey, finalValue);
         } else {
             // Store with TTL (original behavior)
             let ttl: number;
@@ -141,7 +173,7 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
                 return null;
             }
             // Storing key with TTL
-            return await redisClient.set(sanitizedKey, compressed.toString('base64'), 'EX', ttl);
+            return await redisClient.set(sanitizedKey, finalValue, 'EX', ttl);
         }
     } catch (err: any) {
         const safeKey = sanitizedKey ?? sanitizeKey(key);
@@ -162,8 +194,15 @@ export const getCache = async (key: string, isPreSanitized?: boolean) => {
         if (!sanitizedKey) return null;
         const data = await redisClient.get(sanitizedKey);
         if (!data) return null;
-        const decompressed = await gunzipAsync(Buffer.from(data, 'base64'));
-        return decompressed ? JSON.parse(decompressed.toString()) : null;
+
+        // Try to decompress first (for backward compatibility), fall back to direct parsing
+        try {
+            const decompressed = await gunzipAsync(Buffer.from(data, 'base64'));
+            return decompressed ? JSON.parse(decompressed.toString()) : null;
+        } catch {
+            // Data is not compressed, parse directly
+            return JSON.parse(data);
+        }
     } catch (err: any) {
         const safeKey = sanitizedKey ?? sanitizeKey(key);
         console.error("Error in getCache:", err.message, `originalKey: ${key}`, `sanitizedKey: ${safeKey}`);

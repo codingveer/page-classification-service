@@ -233,7 +233,8 @@ export class PageTypeCacheManagement {
                 const persistForever = PageTypePreloadService.shouldPersistCache();
                 
                 if (persistForever) {
-                    Logger.info(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - PERSISTENT CACHE (no expiration)`);
+                    const memoryUsage = (PageTypePreloadService as any).getMemoryUsage?.() || 0;
+                    Logger.info(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - PERSISTENT CACHE (no expiration) - Memory: ${Math.round(memoryUsage / 1024)}KB`);
                 } else {
                     Logger.info(`[CacheManagement] Cache is healthy (${cacheAgeHours}h old) - TTL: ${PageTypePreloadService.getCacheTTL()}s`);
                     
