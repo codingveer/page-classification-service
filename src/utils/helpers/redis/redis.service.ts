@@ -185,7 +185,7 @@ export const getHashedKey = (url: string) => {
     return crypto.createHash('md5').update(url).digest('hex');
 };
 
-export const __setRedisClientForTesting = (client: any): void => {
+export const __setRedisClientForTesting = (client: Redis.Redis): void => {
     redisClient = client;
 };
 
