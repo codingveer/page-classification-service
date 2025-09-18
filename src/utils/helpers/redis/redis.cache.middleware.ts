@@ -88,7 +88,17 @@ export const redisSetCacheMiddleware = async (
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
 
                 if (isSuccessfulResponse) {
-                    await setCache(redisCacheKey as string, JSON.stringify(payload), true);
+                    let cacheValue: string;
+
+                    if (typeof payload === 'string') {
+                        cacheValue = payload;
+                    } else if (payload instanceof Buffer) {
+                        cacheValue = payload.toString('utf8');
+                    } else {
+                        cacheValue = JSON.stringify(payload);
+                    }
+
+                    await setCache(redisCacheKey as string, cacheValue, true);
                 }
             } catch (err) {
                 console.error("Failed to set cache:", err.message);

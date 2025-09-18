@@ -26,6 +26,7 @@ import pageTypeTests from '../modules/pageType/__tests__/index.test'
 import mongoose from 'mongoose'
 import tap from 'tap';
 import { basicPagesCallValidation, pagesCallWithVehicleFitmentsValidation, pagesMissingDomainValidation } from '../modules/pages/__tests__/pages.test'
+import redisCacheMiddlewareTests from '../utils/helpers/redis/__tests__/redis.cache.middleware.test'
 
 let app: any;
 (async () => {
@@ -49,7 +50,8 @@ let app: any;
         pagesCallWithVehicleFitmentsValidation(app),
         pagesMissingDomainValidation(app),
         pageTypeTests(app),
-        pdpTests(app)
+        pdpTests(app),
+        redisCacheMiddlewareTests()
     ])
 })()
 
