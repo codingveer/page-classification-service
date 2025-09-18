@@ -15,7 +15,7 @@ export const redisCacheMiddlewareTests = async (): Promise<void> => {
             './redis.service': {
                 getCache: async (key: string) => {
                     const raw = cacheStore.get(key);
-                    return raw ? JSON.parse(raw) : null;
+                    return raw ?? null;
                 },
                 setCache: async (key: string, value: string) => {
                     cachedKeys.push(key);
