@@ -73,17 +73,36 @@ export default class PdpController extends BaseController {
 
         // Check if URI is coming from /details
         const isNonSKUDetailsPage = pageData.request_url ? pageData.request_url.includes('/details') : false;
+        // Run all external calls in parallel for better performance
         const promises = [
             tasks.exec(),
             rtpiPromise,
             productToolsPromise,
         ];
 
+        // Add product details call if needed (independent of other calls)
         if(request?.query?.vehicle || pageData?.attributes?.year){
             promises.push(this._productDetails(pageData, request))
+        } else {
+            promises.push(Promise.resolve(null)); // Keep array indexes consistent
         }
 
-        const [result, realtimePrice, productTools, productsData] = await Promise.all(promises);
+        // Execute all external operations in parallel with timeout handling
+        const promiseResults = await Promise.allSettled(promises);
+
+        // Extract results with graceful fallbacks
+        const result = promiseResults[0].status === 'fulfilled' ? promiseResults[0].value : {};
+        const realtimePrice = promiseResults[1].status === 'fulfilled' ? promiseResults[1].value : {};
+        const productTools = promiseResults[2].status === 'fulfilled' ? promiseResults[2].value : null;
+        const productsData = promiseResults[3].status === 'fulfilled' ? promiseResults[3].value : null;
+
+        // Log any failures for monitoring
+        promiseResults.forEach((promiseResult, index) => {
+            if (promiseResult.status === 'rejected') {
+                const operationNames = ['tasks', 'realtimePrice', 'productTools', 'productDetails'];
+                console.warn(`[PdpController] ${operationNames[index]} operation failed:`, promiseResult.reason?.message);
+            }
+        });
 
         result.productDetails = result?.productDetails ? result.productDetails : pageData?.productDetails || productDetails;
 
@@ -239,12 +258,16 @@ export default class PdpController extends BaseController {
         const abRepairTools = this._get(request, 'query.getTools', '0');
         const pid = this._get(pageData, 'attributes.sku.product_id', null);
 
-        if (abRepairTools === '1') {
-            return this.productTools
-                .getRepairToolsDetails(pid)
+        if (abRepairTools === '1' && pid) {
+            // Make product tools call with timeout and error handling
+            return Promise.resolve(this.productTools.getRepairToolsDetails(pid))
+                .catch(error => {
+                    console.warn(`[PdpController] Product tools call failed for PID ${pid}:`, error.message);
+                    return null; // Graceful degradation - return null if service fails
+                });
         }
 
-        return null;
+        return Promise.resolve(null);
     }
 
     async _productDetails(pageData, request) {

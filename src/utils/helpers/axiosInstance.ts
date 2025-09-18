@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 const axiosInstance = axios.create({
+    timeout: 5000, // 5 second timeout for all requests
     headers: {
         common: {
             'Content-Type': 'application/json'

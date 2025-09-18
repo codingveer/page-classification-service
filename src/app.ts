@@ -11,6 +11,7 @@ import pageTypeRoute from './modules/pageType/pageType.route'
 import { redisGetCacheMiddleware, redisSetCacheMiddleware } from './utils/helpers/redis/redis.cache.middleware'
 import { getLiveData } from './database/lib/liveStore'
 import highlightsRoute from './modules/highlights/highlights.route'
+import healthRoutes from './modules/health/health.route'
 import fastifyCompress from '@fastify/compress'
 import { PagesOptions } from './modules/pages/pages.options'
 import { ProductsOptions } from './modules/products/products.options'
@@ -179,6 +180,7 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(fitmentRoute);
     app.register(pageTypeRoute);
     app.register(highlightsRoute);
+    app.register(healthRoutes);
 
     // Register cache management admin routes
     PageTypeCacheManagement.registerRoutes(app);

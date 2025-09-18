@@ -87,7 +87,7 @@ if (REDIS_ON === 'true') {
 
     redisClient.on('error', (err) => {
         const connectionType = isLocalDevelopment ? 'Local Dev' :
-                             (redisClient.constructor.name === 'Cluster') ? 'Cluster' : 'Single Instance';
+            (redisClient.constructor.name === 'Cluster') ? 'Cluster' : 'Single Instance';
         console.error(`Redis connection error (${connectionType}):`, err.message);
     });
 }
@@ -145,11 +145,28 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
         // Check if cache should persist forever
         const persistForever = CACHE_PERSIST_FOREVER === 'true';
 
-        // Only compress if value is larger than 1KB to avoid CPU overhead on small payloads
-        const shouldCompress = Buffer.byteLength(value, 'utf8') > 1024;
-        const finalValue = shouldCompress ?
-            (await gzipAsync(Buffer.from(value, 'utf8'))).toString('base64') :
-            value;
+        // Enhanced compression strategy: compress if value is larger than 512 bytes
+        const shouldCompress = Buffer.byteLength(value, 'utf8') > 512;
+        let finalValue = value;
+        let compressionFlag = '';
+
+        if (shouldCompress) {
+            try {
+                const compressed = await gzipAsync(Buffer.from(value, 'utf8'));
+                const compressionRatio = compressed.length / Buffer.byteLength(value, 'utf8');
+
+                // Only use compression if it reduces size by at least 20%
+                if (compressionRatio < 0.8) {
+                    finalValue = compressed.toString('base64');
+                    compressionFlag = 'gzip:';
+                }
+            } catch (compressionError) {
+                console.warn('Redis compression failed, storing uncompressed:', compressionError.message);
+            }
+        }
+
+        // Add compression flag prefix to identify compressed values
+        finalValue = compressionFlag + finalValue;
 
         if (persistForever && !shouldSetTTL) {
             // Store without expiration (forever)
@@ -195,13 +212,26 @@ export const getCache = async (key: string, isPreSanitized?: boolean) => {
         const data = await redisClient.get(sanitizedKey);
         if (!data) return null;
 
-        // Try to decompress first (for backward compatibility), fall back to direct parsing
+        // Enhanced decompression with prefix detection
         try {
-            const decompressed = await gunzipAsync(Buffer.from(data, 'base64'));
-            return decompressed ? JSON.parse(decompressed.toString()) : null;
-        } catch {
-            // Data is not compressed, parse directly
-            return JSON.parse(data);
+            if (data.startsWith('gzip:')) {
+                // Remove compression flag and decompress
+                const compressedData = data.substring(5);
+                const decompressed = await gunzipAsync(Buffer.from(compressedData, 'base64'));
+                return JSON.parse(decompressed.toString());
+            } else {
+                // Try legacy decompression for backward compatibility
+                try {
+                    const decompressed = await gunzipAsync(Buffer.from(data, 'base64'));
+                    return JSON.parse(decompressed.toString());
+                } catch {
+                    // Data is not compressed, parse directly
+                    return JSON.parse(data);
+                }
+            }
+        } catch (parseError) {
+            console.warn('Failed to parse Redis data:', parseError.message);
+            return null;
         }
     } catch (err: any) {
         const safeKey = sanitizedKey ?? sanitizeKey(key);

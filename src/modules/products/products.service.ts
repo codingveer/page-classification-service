@@ -275,9 +275,14 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         let realtimePrice = [];
         if (pageData && !pageData?.avoidRTPCall) {
             try {
-                realtimePrice = await getRealTimePricing(productDetails.p_id);
+                // Make RTPI call optional with timeout - don't block response
+                realtimePrice = await Promise.race([
+                    getRealTimePricing(productDetails.p_id),
+                    new Promise(resolve => setTimeout(() => resolve([]), 2000)) // 2s timeout fallback
+                ]);
             } catch (rtErr) {
-                Logger.error(`[${new Date().toISOString()}] RealTime Pricing Error (single):`, rtErr);
+                Logger.warn(`[${new Date().toISOString()}] RealTime Pricing Error (single) - using fallback:`, rtErr?.message);
+                realtimePrice = []; // Graceful degradation
             }
         }
 

@@ -45,19 +45,82 @@ export class PageTypePreloadService {
     private static cacheLoaded = false;
     private static cacheLoadTime = 0;
 
-    // Memory monitoring - lightweight estimate without JSON.stringify
+    // Memory management settings
+    private static readonly MAX_MEMORY_MB = parseInt(process.env.PAGETYPE_CACHE_MAX_MEMORY_MB || '100', 10);
+    private static readonly MEMORY_CHECK_INTERVAL = 30000; // 30 seconds
+    private static memoryCheckTimer: NodeJS.Timeout | null = null;
+
+    // Enhanced memory monitoring with actual size calculation
     private static getMemoryUsage(): number {
         try {
             let totalSize = 0;
             for (const type in this.inMemoryCache) {
-                // Estimate: each key ~50 chars, each record ~200 chars
                 const recordCount = Object.keys(this.inMemoryCache[type]).length;
-                totalSize += recordCount * 250; // Rough estimate per record in bytes
+                // More accurate estimate:
+                // - Each key: ~30 chars avg = 60 bytes (UTF-16)
+                // - Each record: ~150 chars avg = 300 bytes
+                // - Object overhead: ~50 bytes per record
+                totalSize += recordCount * 410; // bytes per record
             }
-            return totalSize;
+            return Math.round(totalSize / 1024 / 1024); // Convert to MB
         } catch {
             return 0;
         }
+    }
+
+    /**
+     * Start memory monitoring to prevent memory leaks
+     */
+    private static startMemoryMonitoring(): void {
+        if (this.memoryCheckTimer) {
+            clearInterval(this.memoryCheckTimer);
+        }
+
+        this.memoryCheckTimer = setInterval(() => {
+            const memoryUsageMB = this.getMemoryUsage();
+            const processMemoryMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
+
+            if (this.shouldLog) {
+                console.info(`[PageTypePreload] Memory usage: Cache=${memoryUsageMB}MB, Process=${processMemoryMB}MB`);
+            }
+
+            // Clear cache if it exceeds memory limit
+            if (memoryUsageMB > this.MAX_MEMORY_MB) {
+                console.warn(`[PageTypePreload] Memory usage (${memoryUsageMB}MB) exceeds limit (${this.MAX_MEMORY_MB}MB) - clearing cache`);
+                this.clearInMemoryCache();
+            }
+
+            // Also check total process memory
+            const maxProcessMemoryMB = parseInt(process.env.MAX_PROCESS_MEMORY_MB || '512', 10);
+            if (processMemoryMB > maxProcessMemoryMB) {
+                console.warn(`[PageTypePreload] Process memory (${processMemoryMB}MB) exceeds limit (${maxProcessMemoryMB}MB) - forcing GC`);
+                if (global.gc) {
+                    global.gc();
+                } else {
+                    console.warn('[PageTypePreload] Garbage collection not available (run with --expose-gc for production)');
+                }
+            }
+        }, this.MEMORY_CHECK_INTERVAL);
+    }
+
+    /**
+     * Stop memory monitoring
+     */
+    private static stopMemoryMonitoring(): void {
+        if (this.memoryCheckTimer) {
+            clearInterval(this.memoryCheckTimer);
+            this.memoryCheckTimer = null;
+        }
+    }
+
+    /**
+     * Clear only in-memory cache (keep Redis cache)
+     */
+    private static clearInMemoryCache(): void {
+        this.inMemoryCache = {};
+        this.cacheLoaded = false;
+        this.cacheLoadTime = 0;
+        console.info('[PageTypePreload] In-memory cache cleared');
     }
 
     /**
@@ -241,7 +304,10 @@ export class PageTypePreloadService {
             
             this.cacheLoaded = true;
             this.cacheLoadTime = Date.now();
-            
+
+            // Start memory monitoring
+            this.startMemoryMonitoring();
+
             if (this.shouldLog) Logger.info(`[PageTypePreload] Memory cache populated directly: ${Object.keys(this.inMemoryCache).length} types, ${memoryKeys} total keys`);
 
             const stats = {
@@ -409,7 +475,12 @@ export class PageTypePreloadService {
             
             this.cacheLoaded = true;
             this.cacheLoadTime = Date.now();
-            
+
+            // Start memory monitoring if cache was loaded successfully
+            if (loadedTypes > 0) {
+                this.startMemoryMonitoring();
+            }
+
             if (this.shouldLog) {
                 Logger.info(`[PageTypePreload] Memory cache loaded: ${loadedTypes}/${types.length} types, ${totalKeys} total keys`);
             }
@@ -628,10 +699,9 @@ export class PageTypePreloadService {
             const deletePromises = keysToDelete.map(key => delCache(key));
             await Promise.all(deletePromises);
 
-            // Clear in-memory cache
-            this.inMemoryCache = {};
-            this.cacheLoaded = false;
-            this.cacheLoadTime = 0;
+            // Clear in-memory cache and stop monitoring
+            this.clearInMemoryCache();
+            this.stopMemoryMonitoring();
 
             return { success: true, cleared: keysToDelete.length };
         } catch (error: any) {

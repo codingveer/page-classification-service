@@ -13,23 +13,40 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
 
     try {
         const connectionOptions: mongoose.ConnectOptions = {
-            serverSelectionTimeoutMS: 5000,
-            socketTimeoutMS: 45000,
+            // Reduced timeouts for faster failure detection
+            serverSelectionTimeoutMS: 3000, // Reduced from 5000ms
+            socketTimeoutMS: 20000, // Reduced from 45000ms
+            connectTimeoutMS: 5000, // Reduced from 10000ms
+            waitQueueTimeoutMS: 5000, // Reduced from 10000ms
+
+            // Network configuration
             family: 4,
-            maxPoolSize: 500,
             ssl: true,
             tls: true,
             tlsAllowInvalidCertificates: true,
             tlsAllowInvalidHostnames: true,
+
+            // Connection pool optimization
+            maxPoolSize: process.env.NODE_ENV === 'production' ? 200 : 50, // Reduced from 500
+            minPoolSize: 5, // Minimum connections to maintain
+            maxConnecting: 10, // Increased from 5 for better concurrency
+            maxIdleTimeMS: 30000, // Reduced from 60000ms
+
+            // Query optimization
             retryWrites: true,
             retryReads: true,
-            connectTimeoutMS: 10000,
-            heartbeatFrequencyMS: 10000,
-            maxIdleTimeMS: 60000,
-            waitQueueTimeoutMS: 10000,
-            maxConnecting: 5,
+            readPreference: 'secondaryPreferred', // Use secondary reads when possible
+
+            // Monitoring and heartbeat
+            heartbeatFrequencyMS: 5000, // Reduced from 10000ms for faster detection
+            serverMonitoringMode: 'stream', // Better monitoring
+
+            // Authentication
             authSource: 'admin',
-            authMechanism: 'SCRAM-SHA-1'
+            authMechanism: 'SCRAM-SHA-1',
+
+            // Buffer settings for better performance
+            // Note: bufferMaxEntries deprecated in newer mongoose versions
         };
 
         Logger.info('Connecting to DocumentDB...');
