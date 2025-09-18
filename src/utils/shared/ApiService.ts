@@ -1,6 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
 import { DOMAIN_MAPPINGS } from './domains';
-import Stopwatch from './Stopwatch';
 import isUrl from 'is-url';
 
 interface Opts {
@@ -130,32 +129,16 @@ export default class ApiService {
             timeout: parseInt(timeout as string, 10),
         });
 
-        const watch = Stopwatch.create();
-
         client.interceptors.request.use((config) => {
-            watch.start();
-
             return config;
         });
 
         client.interceptors.response.use(
             (response) => {
-                const duration = watch.stop();
                 const fullUrl = response.config?.baseURL ? `${response.config.baseURL}${response.config.url}` : response.config?.url;
-                const logData = {
-                    service: 'ApiService',
-                    method: response.config.method?.toUpperCase(),
-                    url: fullUrl,
-                    status: response.status,
-                    duration: `${duration}ms`,
-                    timestamp: new Date().toISOString()
-                };
-                console.log(`[HTTP RESPONSE] ${response.config.method?.toUpperCase()} ${fullUrl} - ${response.status} ${JSON.stringify(logData)}`);
                 return response;
             },
             (error) => {
-                const duration = watch.stop();
-
                 // Log HTTP errors with detailed context
                 const fullUrl = error.config?.baseURL ? `${error.config.baseURL}${error.config.url}` : error.config?.url;
                 
@@ -167,7 +150,6 @@ export default class ApiService {
                         status: error.response.status,
                         statusText: error.response.statusText,
                         responseData: error.response.data,
-                        duration: `${duration}ms`,
                         timestamp: new Date().toISOString()
                     };
                     console.error(`[HTTP ERROR] ${error.config?.method?.toUpperCase()} ${fullUrl} - ${error.response.status} ${JSON.stringify(logData)}`);
@@ -178,7 +160,6 @@ export default class ApiService {
                         url: fullUrl,
                         error: error.message,
                         code: error.code,
-                        duration: `${duration}ms`,
                         timestamp: new Date().toISOString()
                     };
                     console.error(`[HTTP NETWORK ERROR] ${error.config?.method?.toUpperCase()} ${fullUrl} ${JSON.stringify(logData)}`);
@@ -188,7 +169,6 @@ export default class ApiService {
                         method: error.config?.method?.toUpperCase(),
                         url: fullUrl,
                         error: error.message,
-                        duration: `${duration}ms`,
                         timestamp: new Date().toISOString()
                     };
                     console.error(`[HTTP CONFIG ERROR] ${error.config?.method?.toUpperCase()} ${fullUrl} ${JSON.stringify(logData)}`);

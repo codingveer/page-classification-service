@@ -11,8 +11,7 @@ import { getCache } from "../../utils/helpers/redis/redis.service";
 import Logger from "../../utils/shared/core/Logger";
 
 const productsHandler = async (query: QueryType, pageData?: any) => {
-    const startTime = performance.now();
-    const shouldLog = process.env.isBot !== "true";
+    const shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
     try {
         let productIds = query?.productIds ? JSON.parse(query.productIds) : null
         const urlVehicle = {
@@ -145,7 +144,6 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             // try {
             //     realtimePricings = await getRealTimePricing(idsString);
             // } catch (rtErr) {
-            //     console.error(`[${new Date().toISOString()}] RealTime Pricing Error:`, rtErr);
             // }
 
             if (productDetails?.length) {
@@ -154,13 +152,10 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
                 // if (realtimePricings) {
                 formattedProducts = updateProductsRealtimePricing(formattedProducts, realtimePricings, query, pageData)
                 // }
-                const responseTime = performance.now() - startTime;
-                if (shouldLog) Logger.info(`[${new Date().toISOString()}] Success: getMultipleProducts | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
                 return formattedProducts
             }
 
-            const responseTime = performance.now() - startTime;
-            Logger.warn(`[${new Date().toISOString()}] No products found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
+            Logger.warn(`[${new Date().toISOString()}] No products found | Status: 404`);
             return []
         }
 
@@ -263,8 +258,7 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
         })
 
         if (!productDetails) {
-            const responseTime = performance.now() - startTime;
-            Logger.error(`[${new Date().toISOString()}] No Product was found | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 404`);
+            Logger.error(`[${new Date().toISOString()}] No Product was found | Status: 404`);
             return []
         }
 
@@ -363,13 +357,10 @@ const productsHandler = async (query: QueryType, pageData?: any) => {
             ...productConstants
         }
 
-        const responseTime = performance.now() - startTime;
-        if (shouldLog) Logger.info(`[${new Date().toISOString()}] Success: getProduct | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
         return response
 
     } catch (err) {
-        const responseTime = performance.now() - startTime;
-        Logger.error(`[${new Date().toISOString()}] 500 Error | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
+        Logger.error(`[${new Date().toISOString()}] 500 Error | Status: 500`);
         Logger.error(`[${new Date().toISOString()}] Error Message:`, err?.message);
         Logger.error(`[${new Date().toISOString()}] Error Stack:`, err?.stack);
 

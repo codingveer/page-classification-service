@@ -81,20 +81,11 @@ async function buildApp(): Promise<FastifyInstance> {
         done();
     });
 
-    app.addHook('onRequest', (request, reply, done) => {
-        (request as any).performance = {
-            startTime: performance.now()
-        };
-        done();
-    });
-
     app.addHook('onResponse', (request, reply, done) => {
-        const duration = performance.now() - (request as any).performance.startTime;
         if (shouldLog) {
             request.log.info({ 
                 path: request.url, 
                 method: request.method, 
-                duration,
                 statusCode: reply.statusCode 
             });
         }
@@ -157,6 +148,10 @@ async function buildApp(): Promise<FastifyInstance> {
     app.register(async (instance) => {
         await instance.register(fastifyCompress, { global: false })
 
+        // Apply cache middleware to this nested instance
+        instance.addHook('preHandler', redisGetCacheMiddleware)
+        instance.addHook('onSend', redisSetCacheMiddleware)
+
         instance.get('/v3/pages', PagesOptions)
         instance.get('/v2/product', ProductsOptions)
     })
@@ -188,35 +183,7 @@ async function buildApp(): Promise<FastifyInstance> {
     // Register cache management admin routes
     PageTypeCacheManagement.registerRoutes(app);
 
-    // Add startup cache warming hook (non-blocking)
-    app.addHook('onReady', async function() {
-        // Only warm cache in production/development, not in tests
-        if (process.env.NODE_ENV !== 'test') {
-            if (shouldLog) console.log('[Startup] Starting background cache warming...');
-            
-            // Run cache warming in background to avoid blocking startup
-            setImmediate(async () => {
-                try {
-                    const cacheStatus = await PageTypePreloadService.getCacheStatus();
-                    if (!cacheStatus.healthy) {
-                        if (shouldLog) console.log('[Startup] Cache not healthy, preloading in background...');
-                        const result = await PageTypePreloadService.preloadAllPageTypeData();
-                        if (result.success) {
-                            if (shouldLog) console.log('[Startup] Background cache warming completed successfully');
-                        } else {
-                            const errorMessage = typeof result.error === 'string' ? result.error : JSON.stringify(result.error);
-                            console.error('[Startup] Background cache warming failed:', errorMessage);
-                        }
-                    } else {
-                        if (shouldLog) console.log('[Startup] Cache already healthy, skipping preload');
-                    }
-                } catch (error: any) {
-                    console.error('[Startup] Background cache warming error:', error.message);
-                    // Continue even if cache warming fails
-                }
-            });
-        }
-    });
+    // Cache warming is now handled in server.ts to avoid duplication
     app.setErrorHandler(errorHandlingMiddleware);
     app.setNotFoundHandler(notFoundHandler);
 

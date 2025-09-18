@@ -8,7 +8,6 @@ interface LogContext {
     method?: string;
     url?: string;
     status?: number;
-    duration?: number;
     error?: string;
     requestId?: string;
     timestamp?: string;
@@ -45,14 +44,13 @@ class EnhancedLogger {
         return requestId;
     }
 
-    logHttpResponse(requestId: string, method: string, url: string, status: number, duration: number, context: LogContext = {}): void {
+    logHttpResponse(requestId: string, method: string, url: string, status: number, context: LogContext = {}): void {
         const logData = {
             requestId,
             type: 'HTTP_RESPONSE',
             method: method.toUpperCase(),
             url,
             status,
-            duration: `${duration}ms`,
             timestamp: new Date().toISOString(),
             ...context
         };
@@ -133,13 +131,12 @@ class EnhancedLogger {
         }
     }
 
-    logTimeoutError(service: string, method: string, url: string, timeout: number, context: LogContext = {}): void {
+    logTimeoutError(service: string, method: string, url: string, context: LogContext = {}): void {
         const logData = {
             type: 'TIMEOUT_ERROR',
             service,
             method: method.toUpperCase(),
             url,
-            timeout: `${timeout}ms`,
             timestamp: new Date().toISOString(),
             ...context
         };
@@ -170,25 +167,21 @@ export function withEnhancedLogging<T>(
     context: LogContext = {}
 ): Promise<T> {
     const requestId = enhancedLogger.logHttpRequest(method, url, { service, ...context });
-    const startTime = Date.now();
 
     return requestFn()
         .then(result => {
-            const duration = Date.now() - startTime;
-            enhancedLogger.logHttpResponse(requestId, method, url, 200, duration, { service, ...context });
+            enhancedLogger.logHttpResponse(requestId, method, url, 200, { service, ...context });
             return result;
         })
         .catch(error => {
-            const duration = Date.now() - startTime;
-            
             if (error.response?.status === 404) {
-                enhancedLogger.log404Error(service, method, url, { requestId, duration, ...context });
+                enhancedLogger.log404Error(service, method, url, { requestId, ...context });
             } else if (error.response?.status === 429) {
-                enhancedLogger.log429Error(service, method, url, { requestId, duration, ...context });
+                enhancedLogger.log429Error(service, method, url, { requestId, ...context });
             } else if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
-                enhancedLogger.logTimeoutError(service, method, url, duration, { requestId, ...context });
+                enhancedLogger.logTimeoutError(service, method, url, { requestId, ...context });
             } else {
-                enhancedLogger.logHttpResponse(requestId, method, url, error.response?.status || 500, duration, { 
+                enhancedLogger.logHttpResponse(requestId, method, url, error.response?.status || 500, { 
                     service, 
                     error: error.message, 
                     ...context 

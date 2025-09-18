@@ -20,7 +20,7 @@ interface PreloadResponse {
  */
 export class PageTypeCacheManagement {
 
-    static shouldLog = process.env.isBot !== "true";
+    static shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
     
     /**
      * Register cache management routes
@@ -137,7 +137,7 @@ export class PageTypeCacheManagement {
             reply.code(500);
             return {
                 success: false,
-                stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
+                stats: { totalRecords: 0, types: [], typeCounts: {}, cacheKeys: 0 },
                 error: `Error preloading cache: ${error.message}`
             };
         }
@@ -182,7 +182,7 @@ export class PageTypeCacheManagement {
                 reply.code(500);
                 return {
                     success: false,
-                    stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
+                    stats: { totalRecords: 0, types: [], typeCounts: {}, cacheKeys: 0 },
                     cleared: 0,
                     error: 'Failed to clear cache before refresh'
                 };
@@ -202,7 +202,7 @@ export class PageTypeCacheManagement {
             reply.code(500);
             return {
                 success: false,
-                stats: { totalRecords: 0, types: [], typeCounts: {}, duration: '0ms', cacheKeys: 0 },
+                stats: { totalRecords: 0, types: [], typeCounts: {}, cacheKeys: 0 },
                 cleared: 0,
                 error: `Error refreshing cache: ${error.message}`
             };

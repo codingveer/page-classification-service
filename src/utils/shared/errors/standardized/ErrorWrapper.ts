@@ -29,47 +29,32 @@ export class ErrorWrapper {
     }
 
     /**
-     * Wrap service method with performance tracking and error handling
+     * Wrap service method with error handling (performance tracking removed)
      */
     static async wrapServiceWithMetrics<T>(
         serviceMethod: () => Promise<T>,
         operation: string,
         context: ErrorContext = {}
     ): Promise<T> {
-        const startTime = performance.now();
-        
         try {
             const result = await serviceMethod();
-            const duration = performance.now() - startTime;
             
             // Log successful operation
             Logger.info(`Service operation completed`, {
                 operation,
-                duration: `${duration.toFixed(2)}ms`,
                 context
             });
             
             return result;
         } catch (error) {
-            const duration = performance.now() - startTime;
             const standardizedError = ErrorHandler.createStandardizedError(
                 error,
-                {
-                    ...context,
-                    duration: `${duration.toFixed(2)}ms`
-                },
+                context,
                 operation
             );
 
-            // Log the error with performance metrics
-            Logger.error(`Service error in ${operation}`, {
-                ...standardizedError.toLogFormat(),
-                performance: {
-                    duration: `${duration.toFixed(2)}ms`,
-                    startTime,
-                    endTime: performance.now()
-                }
-            });
+            // Log the error
+            Logger.error(`Service error in ${operation}`, standardizedError.toLogFormat());
 
             throw standardizedError;
         }

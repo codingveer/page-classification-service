@@ -52,8 +52,8 @@ let app: any;
         pagesMissingDomainValidation(app),
         pageTypeTests(app),
         pdpTests(app),
-        redisCacheMiddlewareTests()
-        redisServiceCacheTests()
+        redisCacheMiddlewareTests(),
+        redisServiceCacheTests(),
     ])
 })()
 

@@ -4,7 +4,7 @@ import { QueryType } from "./pageType.type";
 import Logger from "../../utils/shared/core/Logger";
 
 const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }>, reply: FastifyReply) => {
-    const shouldLog = process.env.isBot !== "true";
+    const shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
     try {
         // Check if response was already sent by cache middleware
         if (reply.locals.cacheResponseSent) {
@@ -12,25 +12,14 @@ const PageTypeController = async (req: FastifyRequest<{ Querystring: QueryType }
             return; // Response already sent, don't send again
         }
         
-        const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        
-        if (isDebugMode) {
-            if (shouldLog) Logger.info(`[PageTypeController] Processing request: ${req.query.request_url}`);
-        }
         const response = await pageTypeHandler(req.query)
         
         // Double-check if response was sent during handler execution
         if (reply.locals.cacheResponseSent) {
-            if (isDebugMode) {
-                // Response sent during handler execution, skipping send
-            }
             return;
         }
         
         response["isPASresponse"] = true;
-        if (isDebugMode) {
-            if (shouldLog) Logger.info(`[PageTypeController] Sending response for: ${req.query.request_url}`);
-        }
         
         // Mark that we are sending the response to prevent double sends
         reply.locals.cacheResponseSent = true;

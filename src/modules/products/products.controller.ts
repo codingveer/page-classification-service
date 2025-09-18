@@ -11,8 +11,7 @@ const productsController = async (req: FastifyRequest<{ Querystring: PdpQuery }>
         if (!Array.isArray(response)) {
             productData = [response]
         }
-        const duration = performance.now() - (req as any).performance.startTime;
-        return reply.code(200).send({ data: { products: productData, responseTime: `${duration.toFixed(2)}ms`  } });
+        return reply.code(200).send({ data: { products: productData } });
     } catch (error) {
         return reply.code(500).send(error)
     }

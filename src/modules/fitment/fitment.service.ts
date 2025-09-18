@@ -4,7 +4,6 @@ import decode from "../../utils/shared/decode";
 import { getFitmentModel } from "../../database/models";
 
 const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) => {
-    const startTime = performance.now();
     const { sku, size = 5, offset = 0, vehicle = {} } = query
 
     const isClientCallWithVehicle = !isServerCall && Object.keys(vehicle).length;
@@ -12,8 +11,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     const VehicleFitments = getFitmentModel();
     
     if (!VehicleFitments) {
-        const responseTime = performance.now() - startTime;
-        console.error(`[${new Date().toISOString()}] Error: Fitment model not available | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
+        console.error(`[${new Date().toISOString()}] Error: Fitment model not available | Status: 500`);
         throw new Error('Fitment model not available - check database connection');
     }
 
@@ -28,8 +26,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             .lean();
         
     } catch (error: any) {
-        const responseTime = performance.now() - startTime;
-        console.error(`[${new Date().toISOString()}] DB Error: Fitment query failed | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 500`);
+        console.error(`[${new Date().toISOString()}] DB Error: Fitment query failed | Status: 500`);
         const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
         console.error('Fitment query error details:', errorMessage);
         
@@ -48,8 +45,6 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
     
     // Early return if no fitment data found
     if (!allVehicleFitments.length) {
-        const responseTime = performance.now() - startTime;
-        console.log(`[${new Date().toISOString()}] Success: fitment (no data) | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200`);
         return {
             total_vehicle_fitments: 0,
             vehicle_fitments: [],
@@ -110,7 +105,6 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                         result[yearLessString].vehicleTitles[year] = fitments.titles[vehicleTitle];
                     }
                 } else {
-                    console.warn(`Skipping invalid vehicle ID format: ${value}`);
                 }
             }
             return result;
@@ -234,9 +228,6 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             vehicleTitle
         }))
     }
-
-    const responseTime = performance.now() - startTime;
-    console.log(`[${new Date().toISOString()}] Success: fitment | ResponseTime: ${responseTime.toFixed(2)}ms | Status: 200 | Total: ${totalVehicleFitments} | Returned: ${paginatedFitments.length}`);
 
     return {
         total_vehicle_fitments: totalVehicleFitments,

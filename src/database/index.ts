@@ -11,7 +11,6 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
         return mongoose.connection;
     }
 
-    const startTime = process.hrtime.bigint();
     try {
         const connectionOptions: mongoose.ConnectOptions = {
             serverSelectionTimeoutMS: 5000,
@@ -35,9 +34,7 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
 
         Logger.info('Connecting to DocumentDB...');
         const connection = await mongoose.connect(process.env.DOCDB_URI, connectionOptions);
-        const endTime = process.hrtime.bigint();
-        const duration = Number(endTime - startTime) / 1_000_000; // Convert to milliseconds
-        Logger.info(`DocumentDB connection established in ${duration.toFixed(2)}ms`);
+        Logger.info('DocumentDB connection established');
 
         isConnected = true;
         retryCount = 0;

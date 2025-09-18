@@ -96,8 +96,7 @@ export const redisServiceCacheTests = async (): Promise<void> => {
     });
 };
 
-const directRunUrl = new URL(process.argv[1], 'file://').href;
-if (import.meta.url === directRunUrl) {
+if (require.main === module) {
     void redisServiceCacheTests();
 }
 

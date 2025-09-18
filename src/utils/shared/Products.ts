@@ -276,8 +276,6 @@ export default class Products extends ApiService implements ProductsInterface {
                 return images;
             })
             .catch((error) => {
-                console.log(JSON.stringify(error))
-
                 return null;
             });
     }
@@ -324,8 +322,6 @@ export default class Products extends ApiService implements ProductsInterface {
                 return videos;
             })
             .catch((error) => {
-                console.log(JSON.stringify(error))
-
                 return null;
             });
     }

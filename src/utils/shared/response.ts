@@ -1,6 +1,5 @@
 import HTTP from 'http-status-codes';
 import Debugger from './Debugger';
-import Stopwatch from './Stopwatch';
 
 interface Data {
     error: Body
@@ -195,18 +194,13 @@ export default (request, response) => {
 
     // record debug data when debug is enabled.
     if (Boolean(query.debug) === true) {
-        const watch = Stopwatch.create();
-        watch.start();
-
         Object.assign(response, {
             withData(data) {
                 const debug: {
-                    elapsed: number;
                     version: string;
                     env: string;
                     devVersion?: string
                 } = {
-                    elapsed: watch.stop(),
                     version: process.env.npm_package_version,
                     env: process.env.NODE_ENV,
                 };

@@ -77,7 +77,7 @@ class Logger {
    */
     static _transportOptions() {
         const consoleOpts = {
-            level: DEBUG ? 'debug' : 'info',
+            level: DEBUG ? 'debug' : 'warn',
             handleExceptions: true,
             json: false,
             colorize: true,

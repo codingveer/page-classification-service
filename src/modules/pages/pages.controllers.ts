@@ -48,21 +48,9 @@ const PagesController = async (request: FastifyRequest<{
 
     try {
         const query = {request_url: uri, site: domain}
-        const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        
-        if (isDebugMode) {
-            console.time('pageTypeHandler');
-        }
-        
-        try {
-            const pagesResponse = await pageTypeHandler(query, true);
-            pages = (pagesResponse as any)?.results 
-            // pages = await _getPageTypeData(domain, uri, tid);
-        } finally {
-            if (isDebugMode) {
-                console.timeEnd('pageTypeHandler');
-            }
-        }
+        const pagesResponse = await pageTypeHandler(query, true);
+        pages = (pagesResponse as any)?.results;
+        // pages = await _getPageTypeData(domain, uri, tid);
     } catch (error) {
         const errorMessage = typeof error === 'string' ? error : (error?.message || JSON.stringify(error));
         console.error("Error in PagesController fetching page data:", errorMessage);
@@ -72,9 +60,10 @@ const PagesController = async (request: FastifyRequest<{
             return reply.code(404).send(errorResponse);
         }
 
-        const errorResponse = { message: "Error fetching page data", error: "INTERNAL_ERROR" };
+        const errorResponse = { message: "Internal server error", error: "INTERNAL_ERROR" };
         return reply.code(500).send(errorResponse);
     }
+    
     const responseCode = +pages?.status_code || pages?.status || 404;
 
     switch (responseCode) {

@@ -12,7 +12,8 @@ const {
     REDIS_PORT,
     REDIS_PASSWORD,
     REDIS_CACHE_TTL,
-    CACHE_PERSIST_FOREVER = 'true' // New environment variable
+    CACHE_PERSIST_FOREVER = 'true', // New environment variable
+    REQUEST_CACHE_TTL = '3600' // TTL for request-level caching (1 hour default)
 } = process.env;
 
 let redisClient: any = null;
@@ -60,7 +61,6 @@ if (REDIS_ON === 'true') {
         });
     }
 
-    redisClient.on('connect', () => console.info(`Redis client connected (${isLocalDevelopment ? 'Single Instance' : 'Cluster'})`, REDIS_HOST));
     redisClient.on('error', (err) => {
         console.error(`Redis connection error (${isLocalDevelopment ? 'Single Instance' : 'Cluster'}):`, err.message);
     });
@@ -68,14 +68,12 @@ if (REDIS_ON === 'true') {
 
 export const sanitizeKey = (key: string): string => {
     if (!key || typeof key !== 'string') {
-        console.warn('[Redis] Invalid key provided, using fallback hash');
         const randomFallback = crypto.randomBytes(16).toString('hex');
         return crypto.createHash('md5').update('fallback_' + randomFallback).digest('hex');
     }
 
     // If key is longer than 290 chars (leaving room for prefix), hash it
     if (key.length > 290) {
-        console.warn(`[Redis] Key too long (${key.length} chars), hashing it`);
         return crypto.createHash('md5').update(key).digest('hex');
     }
 
@@ -97,15 +95,15 @@ const getValidatedCacheKey = (key: string): string | null => {
     return sanitizedKey;
 };
 
-export const setCache = async (key: string, value: string, shouldSetTTL?: boolean) => {
+export const setCache = async (key: string, value: string, shouldSetTTL?: boolean, customTTL?: number, isPreSanitized?: boolean) => {
     if (!redisClient) return null;
     let sanitizedKey: string | null = null;
     try {
-        if (!redisClient.status || redisClient.status !== 'ready') {
-            console.warn("Redis cluster is down, skipping setCache.");
+        if (!redisClient.status || (redisClient.status !== 'ready' && redisClient.status !== 'connecting')) {
             return null;
         }
-        sanitizedKey = getValidatedCacheKey(key);
+        // Skip sanitization if key is already pre-sanitized (from middleware)
+        sanitizedKey = isPreSanitized ? key : getValidatedCacheKey(key);
         if (!sanitizedKey) return null;
 
         if (typeof value !== 'string' && !Buffer.isBuffer(value)) {
@@ -127,7 +125,17 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
             return await redisClient.set(sanitizedKey, compressed.toString('base64'));
         } else {
             // Store with TTL (original behavior)
-            const ttl: number = parseInt(REDIS_CACHE_TTL || '86400', 10);
+            let ttl: number;
+            if (customTTL) {
+                ttl = customTTL;
+            } else if (shouldSetTTL) {
+                // Use request-level cache TTL for pas_* keys
+                ttl = parseInt(REQUEST_CACHE_TTL || '3600', 10);
+            } else {
+                // Use default cache TTL for pageType preload cache
+                ttl = parseInt(REDIS_CACHE_TTL || '86400', 10);
+            }
+            
             if (isNaN(ttl) || ttl <= 0) {
                 console.error('INVALID TTL VALUE');
                 return null;
@@ -142,15 +150,15 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
     }
 };
 
-export const getCache = async (key: string) => {
+export const getCache = async (key: string, isPreSanitized?: boolean) => {
     if (!redisClient) return null;
     let sanitizedKey: string | null = null;
     try {
-        if (!redisClient.status || redisClient.status !== 'ready') {
-            console.warn("Redis cluster is down, skipping getCache.");
+        if (!redisClient.status || (redisClient.status !== 'ready' && redisClient.status !== 'connecting')) {
             return null;
         }
-        sanitizedKey = getValidatedCacheKey(key);
+        // Skip sanitization if key is already pre-sanitized (from middleware)
+        sanitizedKey = isPreSanitized ? key : getValidatedCacheKey(key);
         if (!sanitizedKey) return null;
         const data = await redisClient.get(sanitizedKey);
         if (!data) return null;
@@ -167,8 +175,7 @@ export const delCache = async (key: string) => {
     if (!redisClient) return null;
     let sanitizedKey: string | null = null;
     try {
-        if (!redisClient.status || redisClient.status !== 'ready') {
-            console.warn("Redis cluster is down, skipping delCache.");
+        if (!redisClient.status || (redisClient.status !== 'ready' && redisClient.status !== 'connecting')) {
             return null;
         }
         sanitizedKey = getValidatedCacheKey(key);
@@ -185,7 +192,7 @@ export const getHashedKey = (url: string) => {
     return crypto.createHash('md5').update(url).digest('hex');
 };
 
-export const __setRedisClientForTesting = (client: Redis.Redis): void => {
+export const __setRedisClientForTesting = (client: any): void => {
     redisClient = client;
 };
 

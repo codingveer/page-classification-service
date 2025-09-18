@@ -187,7 +187,7 @@ async function resolveParamTypesByPattern(
 ): Promise<{ pageType: string; paramTypes: string[]; paramsTypeData: ParamTypeData[] } | object> {
     try {
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        const shouldLog = process.env.isBot !== "true";
+        const shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
 
         for (const param of urlParams) {
             if (param === "univ") continue;
@@ -318,9 +318,6 @@ async function resolveParamTypesByPattern(
                 if (!pageType) {
                     continue;
                 }
-                if (isDebugMode && shouldLog) {
-                    console.log(`[PatternMatch] Pattern ${patternKey} matched! PageType: ${pageType}`);
-                }
                 return {
                     pageType,
                     paramTypes: expectedTypes,
@@ -342,28 +339,59 @@ async function resolveParamTypesByPattern(
  * This function provides comprehensive logging for cache performance tracking
  */
 async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTypeData[]> {
-    const startTime = performance.now();
     const requestId = Math.random().toString(36).substr(2, 9);
     const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-    const shouldLog = process.env.isBot !== "true";
+    const shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
 
     try {
         // Try Redis first
         const cachedData = await PageTypePreloadService.getCachedPageTypeDataByKeys(urlParams);
         
         if (cachedData && cachedData.length > 0) {
-            const duration = Math.round(performance.now() - startTime);
             if (isDebugMode && shouldLog) {
-                Logger.info(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items in ${duration}ms`);
+                Logger.info(`[PageType-${requestId}] Redis HIT: Found ${cachedData.length}/${urlParams.length} items`);
             }
-            return cachedData;
+            
+            // Check if we have all requested items in cache
+            if (cachedData.length === urlParams.length) {
+                // Complete cache hit - return cached data
+                return cachedData;
+            } else {
+                // Partial cache hit - log but don't trigger repopulation
+                if (shouldLog) {
+                    Logger.info(`[PageType-${requestId}] Partial cache hit: Found ${cachedData.length}/${urlParams.length} items, falling back to DocumentDB for missing items`);
+                }
+            }
+        } else {
+            // Complete cache miss - only trigger repopulation if cache is unhealthy
+            if (shouldLog) {
+                Logger.warn(`[PageType-${requestId}] Complete cache miss: No items found in cache`);
+            }
+            
+            // Only trigger repopulation if cache is actually unhealthy
+            setImmediate(async () => {
+                try {
+                    const cacheStatus = await PageTypePreloadService.getCacheStatus();
+                    if (!cacheStatus.healthy) {
+                        if (shouldLog) Logger.info(`[PageType-${requestId}] Background repopulation: Cache not healthy, preloading...`);
+                        const result = await PageTypePreloadService.repopulateCacheIfNeeded();
+                        if (result.success) {
+                            if (shouldLog) Logger.info(`[PageType-${requestId}] Background repopulation completed successfully`);
+                        } else if (result.error !== 'Repopulation already in progress' && result.error !== 'Repopulation attempted too recently') {
+                            Logger.error(`[PageType-${requestId}] Background repopulation failed:`, result.error);
+                        }
+                    }
+                } catch (error: any) {
+                    Logger.error(`[PageType-${requestId}] Background repopulation error:`, error.message);
+                }
+            });
         }
         
     } catch (redisError: any) {
         Logger.error(`[PageType-${requestId}] Redis ERROR: ${redisError.message}, falling back to DocumentDB`);
     }
     
-    // Fallback to DocumentDB
+    // Fallback to DocumentDB for missing items or complete miss
     try {
         const PageTypeModel = getPageTypeModel();
         if (!PageTypeModel) {
@@ -373,9 +401,8 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
         const paramsTypeQuery = { key: { $in: urlParams } };
         const dbData = await PageTypeModel.find(paramsTypeQuery).lean();
         
-        const duration = Math.round(performance.now() - startTime);
         if (isDebugMode && shouldLog) {
-            Logger.info(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items in ${duration}ms`);
+            Logger.info(`[PageType-${requestId}] DocumentDB FALLBACK: Found ${dbData.length}/${urlParams.length} items`);
         }
         
         return dbData as ParamTypeData[];
@@ -387,9 +414,8 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
 }
 
 const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
-    const requestStartTime = performance.now();
     const requestId = Math.random().toString(36).substr(2, 9);
-    const shouldLog = process.env.isBot !== "true";
+    const shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
     try {
         const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
         if (isDebugMode && shouldLog) {
@@ -461,15 +487,12 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
 
         // Check if we have any data to work with
         if (!paramsTypeData || paramsTypeData.length === 0) {
-            console.warn(`[PageType-${requestId}] No pageType data found for URL: ${request_url}`);
             return construct404Response(`No data found for URL: ${request_url}. Database may be unavailable.`);
         }
 
         // Emergency bypass for pattern matching - useful for production incidents
         if (process.env.SKIP_PATTERN_MATCHING === 'true') {
             if (shouldLog) Logger.info(`[PageType-${requestId}] SKIP_PATTERN_MATCHING enabled - returning simple fallback`);
-
-            const totalDuration = Math.round(performance.now() - requestStartTime);
 
             // Create a simple fallback response based on available data
             const fallbackResponse = {
@@ -487,12 +510,11 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
                         };
                         return acc;
                     }, {} as any),
-                    bypass_mode: true,
-                    processing_time_ms: totalDuration
+                    bypass_mode: true
                 }
             };
             
-            if (shouldLog) Logger.info(`[PageType-${requestId}] Emergency bypass response returned in ${totalDuration}ms`);
+            if (shouldLog) Logger.info(`[PageType-${requestId}] Emergency bypass response returned`);
             return fallbackResponse;
         }
 
@@ -515,9 +537,8 @@ const pageTypeHandler = async (query: QueryType, isPagesCall?: boolean) => {
         const page_type = patternPriority[pageTypeMapingKey];
         if (!page_type) return construct404Response(`No page_type found for key: ${pageTypeMapingKey}`);
 
-        const totalDuration = Math.round(performance.now() - requestStartTime);
         if (isDebugMode && shouldLog) {
-            Logger.info(`[PageType-${requestId}] Request completed successfully in ${totalDuration}ms`);
+            Logger.info(`[PageType-${requestId}] Request completed successfully`);
             Logger.info(`[PageType-${requestId}] Page Type: ${page_type}, Params: [${paramTypes.join(', ')}]`);
         }
         

@@ -2,7 +2,7 @@ import {
     type FastifyReply,
     type FastifyRequest,
 } from "fastify";
-import { getCache, getHashedKey, setCache } from "./redis.service";
+import { getCache, getHashedKey, setCache, sanitizeKey } from "./redis.service";
 import { QueryType } from "../../../modules/pageType/pageType.type";
 
 export const redisGetCacheMiddleware = async (
@@ -13,9 +13,11 @@ export const redisGetCacheMiddleware = async (
 
     if (isRedisCachingEnabled) {
         try {
-            const redisCacheKey =
-                `pas_${req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)}`
-            const cachedResponse = await getCache(redisCacheKey);
+            const rawCacheKey =
+                `req_${req.url.includes('/v3/pageType') ? getPageTypeCacheKey(req) : getHashedKey(req.url)}`
+            // Pre-sanitize the key to ensure consistency between set and get operations
+            const redisCacheKey = sanitizeKey(rawCacheKey);
+            const cachedResponse = await getCache(redisCacheKey, true);
             reply.locals.redisCacheKey = redisCacheKey
 
             if (cachedResponse) {
@@ -29,10 +31,6 @@ export const redisGetCacheMiddleware = async (
                 const isSuccessfulResponse = isPageTypeResponse || isGeneralSuccessResponse;
 
                 if (isSuccessfulResponse) {
-                    const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-                    if (isDebugMode) {
-                        if (process.env.isBot !== "true") console.log(`[PAS Cache] Serving cached response for: ${redisCacheKey}`);
-                    }
                     reply.locals.cacheResponseSent = true
                     const response = { ...cachedResponse, isCachedResponse: true, cacheKey: redisCacheKey };
                     return reply.code(200).send(response);
@@ -71,7 +69,6 @@ export const redisSetCacheMiddleware = async (
                     try {
                         responseData = JSON.parse(payload);
                     } catch (parseError) {
-                        console.warn(`[PAS Cache] Cannot parse payload as JSON, treating as successful: ${redisCacheKey}`);
                         responseData = { results: { status_code: 200 } };
                     }
                 } else {
@@ -98,7 +95,8 @@ export const redisSetCacheMiddleware = async (
                         cacheValue = JSON.stringify(payload);
                     }
 
-                    await setCache(redisCacheKey as string, cacheValue, true);
+                    // Set TTL for request-level caching (different from pageType preload cache)
+                    await setCache(redisCacheKey as string, cacheValue, true, undefined, true);
                 }
             } catch (err) {
                 console.error("Failed to set cache:", err.message);
@@ -107,10 +105,21 @@ export const redisSetCacheMiddleware = async (
     }
 };
 
-// CHEKCING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
+// CHECKING IF REDIS CACHING IS ENABLED FOR THE CURRENT ROUTE
 const isCurrentRouteCachingEnabled = (req: FastifyRequest<{ Querystring: QueryType }>): boolean => {
     try {
-        return process.env.REDIS_ON === 'true' && req.query?.skip_cache !== 'true'
+        // Only cache specific high-value routes to reduce Redis entries
+        const cacheableRoutes = [
+            '/v3/pageType',
+            '/v2/product',
+            '/v3/pages'
+        ];
+        
+        const isCacheableRoute = cacheableRoutes.some(route => req.url.startsWith(route));
+        
+        return process.env.REDIS_ON === 'true' && 
+               req.query?.skip_cache !== 'true' &&
+               isCacheableRoute;
     } catch (error) {
         console.error('error in isCurrentRouteCachingEnabled', error.message)
         return false
