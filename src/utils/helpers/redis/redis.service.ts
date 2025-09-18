@@ -66,24 +66,46 @@ if (REDIS_ON === 'true') {
     });
 }
 
+export const sanitizeKey = (key: string): string => {
+    if (!key || typeof key !== 'string') {
+        console.warn('[Redis] Invalid key provided, using fallback hash');
+        return crypto.createHash('md5').update('fallback_' + Date.now()).digest('hex');
+    }
+
+    // If key is longer than 290 chars (leaving room for prefix), hash it
+    if (key.length > 290) {
+        console.warn(`[Redis] Key too long (${key.length} chars), hashing it`);
+        return crypto.createHash('md5').update(key).digest('hex');
+    }
+
+    return key;
+};
+
+const getValidatedCacheKey = (key: string): string | null => {
+    if (typeof key !== 'string' || key.trim().length === 0) {
+        console.error('CACHE KEY MUST BE A NON-EMPTY STRING');
+        return null;
+    }
+
+    const sanitizedKey = sanitizeKey(key);
+    if (sanitizedKey.length > 300) {
+        console.error(`CACHE KEY STILL TOO LONG AFTER SANITIZATION: ${sanitizedKey.length} characters`);
+        return null;
+    }
+
+    return sanitizedKey;
+};
+
 export const setCache = async (key: string, value: string, shouldSetTTL?: boolean) => {
     if (!redisClient) return null;
+    let sanitizedKey: string | null = null;
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
             console.warn("Redis cluster is down, skipping setCache.");
             return null;
         }
-        if (typeof key !== 'string' || key.trim().length === 0) {
-            console.error('CACHE KEY MUST BE A NON-EMPTY STRING');
-            return null;
-        }
-
-        // Sanitize key to prevent length issues
-        const sanitizedKey = sanitizeKey(key);
-        if (sanitizedKey.length > 300) {
-            console.error(`CACHE KEY STILL TOO LONG AFTER SANITIZATION: ${sanitizedKey.length} characters`);
-            return null;
-        }
+        sanitizedKey = getValidatedCacheKey(key);
+        if (!sanitizedKey) return null;
 
         if (typeof value !== 'string' && !Buffer.isBuffer(value)) {
             console.error('CACHE VALUE MUST BE A STRING OR BUFFER');
@@ -113,39 +135,47 @@ export const setCache = async (key: string, value: string, shouldSetTTL?: boolea
             return await redisClient.set(sanitizedKey, compressed.toString('base64'), 'EX', ttl);
         }
     } catch (err: any) {
-        const sanitizedKey = sanitizeKey(key);
-        console.error("ERROR IN SETCACHE:", err.message, `originalKey: ${key}, sanitizedKey: ${sanitizedKey}`);
+        const safeKey = sanitizedKey ?? sanitizeKey(key);
+        console.error("ERROR IN SETCACHE:", err.message, `originalKey: ${key}, sanitizedKey: ${safeKey}`);
         return null; // Don't throw, just return null to prevent uncaught exceptions
     }
 };
 
 export const getCache = async (key: string) => {
     if (!redisClient) return null;
+    let sanitizedKey: string | null = null;
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
             console.warn("Redis cluster is down, skipping getCache.");
             return null;
         }
-        const data = await redisClient.get(key);
+        sanitizedKey = getValidatedCacheKey(key);
+        if (!sanitizedKey) return null;
+        const data = await redisClient.get(sanitizedKey);
         if (!data) return null;
         const decompressed = await gunzipAsync(Buffer.from(data, 'base64'));
         return decompressed ? JSON.parse(decompressed.toString()) : null;
-    } catch (err) {
-        console.error("Error in getCache:", err.message);
+    } catch (err: any) {
+        const safeKey = sanitizedKey ?? sanitizeKey(key);
+        console.error("Error in getCache:", err.message, `originalKey: ${key}`, `sanitizedKey: ${safeKey}`);
         return null;
     }
 };
 
-export const delCache = async (key) => {
+export const delCache = async (key: string) => {
     if (!redisClient) return null;
+    let sanitizedKey: string | null = null;
     try {
         if (!redisClient.status || redisClient.status !== 'ready') {
             console.warn("Redis cluster is down, skipping delCache.");
             return null;
         }
-        return await redisClient.del(key);
-    } catch (err) {
-        console.error("Error in delCache:", err.message);
+        sanitizedKey = getValidatedCacheKey(key);
+        if (!sanitizedKey) return null;
+        return await redisClient.del(sanitizedKey);
+    } catch (err: any) {
+        const safeKey = sanitizedKey ?? sanitizeKey(key);
+        console.error("Error in delCache:", err.message, `originalKey: ${key}`, `sanitizedKey: ${safeKey}`);
         return null;
     }
 };
@@ -154,17 +184,10 @@ export const getHashedKey = (url: string) => {
     return crypto.createHash('md5').update(url).digest('hex');
 };
 
-export const sanitizeKey = (key: string): string => {
-    if (!key || typeof key !== 'string') {
-        console.warn('[Redis] Invalid key provided, using fallback hash');
-        return crypto.createHash('md5').update('fallback_' + Date.now()).digest('hex');
-    }
+export const __setRedisClientForTesting = (client: any): void => {
+    redisClient = client;
+};
 
-    // If key is longer than 290 chars (leaving room for prefix), hash it
-    if (key.length > 290) {
-        console.warn(`[Redis] Key too long (${key.length} chars), hashing it`);
-        return crypto.createHash('md5').update(key).digest('hex');
-    }
-
-    return key;
+export const __resetRedisClientForTesting = (): void => {
+    redisClient = null;
 };
