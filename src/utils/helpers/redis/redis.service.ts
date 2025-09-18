@@ -69,7 +69,8 @@ if (REDIS_ON === 'true') {
 export const sanitizeKey = (key: string): string => {
     if (!key || typeof key !== 'string') {
         console.warn('[Redis] Invalid key provided, using fallback hash');
-        return crypto.createHash('md5').update('fallback_' + Date.now()).digest('hex');
+        const randomFallback = crypto.randomBytes(16).toString('hex');
+        return crypto.createHash('md5').update('fallback_' + randomFallback).digest('hex');
     }
 
     // If key is longer than 290 chars (leaving room for prefix), hash it
