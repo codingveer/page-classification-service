@@ -22,7 +22,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
             { sku: String(sku).toUpperCase() },
             { _id: 0, fitments: 1, fnote: 1, titles: 1 } // Only return needed fields
         )
-            .maxTimeMS(600) // Add timeout to prevent hanging queries
+            .maxTimeMS(process.env.NODE_ENV === 'test' ? 30000 : 5000) // Longer timeout for tests
             .lean();
         
     } catch (error: any) {
