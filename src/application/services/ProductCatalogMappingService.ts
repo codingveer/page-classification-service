@@ -8,6 +8,23 @@ import { ProductMappingConfiguration } from '../../domain/entities/ProductCatalo
 import { ProductCacheService, ProductAggregatorLogger } from '../../domain/contracts/ServiceContracts';
 import { ProductMappingRepository } from '../../domain/contracts/RepositoryContracts';
 
+export interface ProductCatalogMappingServiceInterface {
+    getCategoryMapping(category: string): Promise<Record<string, number> | null>;
+    getAllCategoryMappings(): Promise<Record<string, Record<string, number>>>;
+    setCategoryMapping(category: string, mappings: Record<string, number>): Promise<void>;
+    invalidateCategoryCache(category?: string): Promise<void>;
+    validateMappingConfiguration(mappingConfig: ProductMappingConfiguration): Promise<boolean>;
+    getCatalogMappingStatistics(): Promise<{ totalCategories: number; totalMappings: number; lastUpdated: Date; }>;
+
+    // Backward compatibility methods
+    getMapping(category: string): Promise<Record<string, number> | null>;
+    getAllMappings(): Promise<Record<string, Record<string, number>>>;
+    setMapping(category: string, mappings: Record<string, number>): Promise<void>;
+    invalidateCache(category?: string): Promise<void>;
+    validateMapping(mappingConfig: ProductMappingConfiguration): Promise<boolean>;
+    getMappingStats(): Promise<{ totalCategories: number; totalMappings: number; lastUpdated: Date | null; }>;
+}
+
 export class ProductCatalogMappingService {
     constructor(
         private readonly mappingRepository: ProductMappingRepository<ProductMappingConfiguration>,
@@ -35,7 +52,7 @@ export class ProductCatalogMappingService {
             this.logger.debug('Retrieved product catalog mapping from repository', { category });
             return mappingConfig.mappings;
         } catch (error) {
-            this.logger.error('Failed to get product catalog mapping', error as Error, { category });
+            this.logger.error('Failed to get product catalog mapping', { category, error: error instanceof Error ? error.message : 'Unknown error' });
             throw error;
         }
     }
@@ -61,7 +78,7 @@ export class ProductCatalogMappingService {
             this.logger.debug('Retrieved all product catalog mappings from repository');
             return result;
         } catch (error) {
-            this.logger.error('Failed to get all product catalog mappings', error as Error);
+            this.logger.error('Failed to get all product catalog mappings', { error: error instanceof Error ? error.message : 'Unknown error' });
             throw error;
         }
     }
@@ -83,7 +100,7 @@ export class ProductCatalogMappingService {
                 count: Object.keys(mappings).length
             });
         } catch (error) {
-            this.logger.error('Failed to set product catalog mapping', error as Error, { category });
+            this.logger.error('Failed to set product catalog mapping', { category, error: error instanceof Error ? error.message : 'Unknown error' });
             throw error;
         }
     }
@@ -98,7 +115,7 @@ export class ProductCatalogMappingService {
                 this.logger.debug('Invalidated all product catalog mappings cache');
             }
         } catch (error) {
-            this.logger.error('Failed to invalidate product catalog cache', error as Error, { category });
+            this.logger.error('Failed to invalidate product catalog cache', { category, error: error instanceof Error ? error.message : 'Unknown error' });
         }
     }
 
@@ -116,7 +133,7 @@ export class ProductCatalogMappingService {
 
             return true;
         } catch (error) {
-            this.logger.error('Failed to validate product catalog mapping configuration', error as Error);
+            this.logger.error('Failed to validate product catalog mapping configuration', { error: error instanceof Error ? error.message : 'Unknown error' });
             return false;
         }
     }
@@ -138,7 +155,7 @@ export class ProductCatalogMappingService {
                 lastUpdated: new Date()
             };
         } catch (error) {
-            this.logger.error('Failed to get product catalog mapping statistics', error as Error);
+            this.logger.error('Failed to get product catalog mapping statistics', { error: error instanceof Error ? error.message : 'Unknown error' });
             throw error;
         }
     }

@@ -53,6 +53,37 @@ export class InMemoryProductMappingRepository implements ProductMappingRepositor
         return true;
     }
 
+    // BaseRepository interface implementation
+    async findById(id: string): Promise<ProductMappingConfiguration | null> {
+        return this.getConfiguration(id);
+    }
+
+    async findAll(): Promise<ProductMappingConfiguration[]> {
+        return Array.from(this.mappingStorage.values());
+    }
+
+    async save(entity: ProductMappingConfiguration): Promise<ProductMappingConfiguration> {
+        await this.setConfiguration(entity.category, entity);
+        return entity;
+    }
+
+    async update(id: string, entity: Partial<ProductMappingConfiguration>): Promise<ProductMappingConfiguration | null> {
+        const existing = await this.findById(id);
+        if (!existing) {
+            return null;
+        }
+
+        const updated = { ...existing, ...entity, lastUpdated: new Date() };
+        await this.save(updated);
+        return updated;
+    }
+
+    async delete(id: string): Promise<boolean> {
+        const existed = this.mappingStorage.has(id);
+        this.mappingStorage.delete(id);
+        return existed;
+    }
+
     // Additional helper methods for in-memory repository
     clearAllConfigurations(): void {
         this.mappingStorage.clear();

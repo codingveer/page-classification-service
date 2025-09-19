@@ -26,11 +26,14 @@ export interface ProductCatalogRepository extends BaseRepository<CatalogProduct>
     search(query: string, filters?: ProductSearchFilter): Promise<CatalogProduct[]>;
 }
 
-export interface ProductMappingRepository<T = ProductMappingConfiguration> {
+export interface ProductMappingRepository<T = ProductMappingConfiguration> extends BaseRepository<T> {
     getConfiguration(key: string): Promise<T | null>;
     setConfiguration(key: string, value: T): Promise<void>;
     getAllConfigurations(): Promise<Record<string, T>>;
     validateConfiguration(config: T): boolean;
+    batchInsert?(entities: T[]): Promise<void>;
+    findBySku?(sku: string): Promise<T[]>;
+    getStats?(): Promise<any>;
 }
 
 // Type aliases for backward compatibility during transition

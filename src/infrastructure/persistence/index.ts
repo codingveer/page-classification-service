@@ -3,3 +3,5 @@
  */
 
 export * from './InMemoryProductMappingRepository';
+export * from './MongoProductMappingRepository';
+export * from './StkProductsMigrationService';

@@ -6,18 +6,20 @@
 export interface ProductCacheService {
     get<T>(key: string): Promise<T | null>;
     set<T>(key: string, value: T, ttl?: number): Promise<void>;
-    del(key: string): Promise<void>;
+    delete(key: string): Promise<void>;
+    del?(key: string): Promise<void>; // Backward compatibility
     clear(): Promise<void>;
     exists(key: string): Promise<boolean>;
-    ttl(key: string): Promise<number>;
+    ttl?(key: string): Promise<number>;
+    getStats?(): Promise<any>;
 }
 
 export interface ProductAggregatorLogger {
-    debug(message: string, meta?: Record<string, any>): void;
-    info(message: string, meta?: Record<string, any>): void;
-    warn(message: string, meta?: Record<string, any>): void;
-    error(message: string, error?: Error, meta?: Record<string, any>): void;
-    performance(message: string, duration: number, meta?: Record<string, any>): void;
+    debug(message: string, meta?: any): void;
+    info(message: string, meta?: any): void;
+    warn(message: string, meta?: any): void;
+    error(message: string, meta?: any): void;
+    performance(message: string, duration: number, meta?: any): void;
 }
 
 export interface CatalogMonitoringService {

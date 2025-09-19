@@ -3,3 +3,4 @@
  */
 
 export * from './RedisProductCacheService';
+export * from './ProductionCacheService';

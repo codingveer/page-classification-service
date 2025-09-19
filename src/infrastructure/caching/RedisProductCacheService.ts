@@ -42,6 +42,10 @@ export class RedisProductCacheService implements ProductCacheService {
         }
     }
 
+    async delete(key: string): Promise<void> {
+        return this.del(key);
+    }
+
     async clear(): Promise<void> {
         try {
             // Note: Redis service doesn't expose flushall, pattern-based deletion would be needed

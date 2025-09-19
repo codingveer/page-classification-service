@@ -3,5 +3,6 @@
  */
 
 export * from './ProductCatalogMappingService';
+export * from './DatabaseProductMappingService';
 // Backward compatibility
 export * from './ProductMappingService';
