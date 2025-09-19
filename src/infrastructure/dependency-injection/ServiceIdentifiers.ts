@@ -1,0 +1,49 @@
+/**
+ * Service Identifiers for Product Aggregator Dependency Injection
+ * Contains all service symbols used for dependency injection in the product catalog system
+ */
+
+export const PRODUCT_CATALOG_SERVICE_IDENTIFIERS = {
+    // Core Product Catalog Services
+    PRODUCT_AGGREGATOR_LOGGER: Symbol('ProductAggregatorLogger'),
+    PRODUCT_CACHE_SERVICE: Symbol('ProductCacheService'),
+    CATALOG_MONITORING_SERVICE: Symbol('CatalogMonitoringService'),
+    PRODUCT_CONFIGURATION_SERVICE: Symbol('ProductConfigurationService'),
+
+    // Product Catalog Repositories
+    PRODUCT_CATALOG_REPOSITORY: Symbol('ProductCatalogRepository'),
+    PRODUCT_MAPPING_REPOSITORY: Symbol('ProductMappingRepository'),
+
+    // Product Catalog Application Services
+    PRODUCT_CATALOG_MAPPING_SERVICE: Symbol('ProductCatalogMappingService'),
+    CATALOG_VALIDATION_SERVICE: Symbol('CatalogValidationService'),
+
+    // External Connections
+    DATABASE_CONNECTION: Symbol('DatabaseConnection'),
+    REDIS_CONNECTION: Symbol('RedisConnection'),
+} as const;
+
+export type ProductCatalogServiceIdentifiers = typeof PRODUCT_CATALOG_SERVICE_IDENTIFIERS[keyof typeof PRODUCT_CATALOG_SERVICE_IDENTIFIERS];
+
+// Backward compatibility
+export const SERVICE_KEYS = {
+    // Core Services
+    LOGGER: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.PRODUCT_AGGREGATOR_LOGGER,
+    CACHE: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.PRODUCT_CACHE_SERVICE,
+    MONITORING: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.CATALOG_MONITORING_SERVICE,
+    CONFIGURATION: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.PRODUCT_CONFIGURATION_SERVICE,
+
+    // Repositories
+    PRODUCT_REPOSITORY: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.PRODUCT_CATALOG_REPOSITORY,
+    CONFIGURATION_REPOSITORY: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.PRODUCT_MAPPING_REPOSITORY,
+
+    // Services
+    PRODUCT_MAPPING_SERVICE: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.PRODUCT_CATALOG_MAPPING_SERVICE,
+    VALIDATION_SERVICE: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.CATALOG_VALIDATION_SERVICE,
+
+    // Database
+    DATABASE_CONNECTION: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.DATABASE_CONNECTION,
+    REDIS_CONNECTION: PRODUCT_CATALOG_SERVICE_IDENTIFIERS.REDIS_CONNECTION,
+} as const;
+
+export type ServiceKeys = typeof SERVICE_KEYS[keyof typeof SERVICE_KEYS];
