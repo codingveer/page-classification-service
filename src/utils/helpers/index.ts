@@ -1,8 +1,4 @@
 
-export function capitalizeFirstLetter(input: string) {
-    return input.charAt(0).toUpperCase() + input.slice(1).toLowerCase();
-}
-
 export const defaults = {
     maxRecords: 500,
     cpVLPURL: "/vehicle/",
@@ -37,7 +33,3 @@ export const defaults = {
     imageUrl: "https://cld.partsimg.com/image/upload/d_noimage.jpg/images/",
     jpgImageFileExtension: ".jpg",
 };
-
-export function getWholesaleFilter(wos?: string) {
-    return wos ? { wholesale: wos === 'true' ? 1 : 0 } : {};
-}

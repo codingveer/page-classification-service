@@ -101,7 +101,7 @@ export default class Catalog extends SeoApiService {
 
     getElsVehicleFitments(requestParams) {
         const fn = () => fitmentsHandler(requestParams, true).then((result: FitmentResponse) => ({
-            vehicleFitments: result.vehicle_fitments,
+            vehicleFitments: Array.isArray(result.vehicle_fitments) ? result.vehicle_fitments : [],
             totalVehicleFitments: result.total_vehicle_fitments,
             fitNotes: result.fitNotes,
             seRequired: result.seRequired

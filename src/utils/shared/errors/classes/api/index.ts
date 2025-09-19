@@ -1,4 +1,4 @@
-// export * from './CustomError';
+export * from './CustomError';
 export * from './ContentError';
 export * from './BlogsError';
 // export * from './BreadcrumbsError';

@@ -1,4 +1,4 @@
-import { InventoryBody, InventoryDetails, InventoryRes, InventoryResponse } from '../../modules/inventory/inventory.type';
+import { InventoryBody, InventoryDetails, InventoryRes, InventoryResponse } from './inventory.types';
 import ApiService from './ApiService';
 import TIMEOUTS from './timeouts';
 import config from './configs/services/inventory';

@@ -230,7 +230,7 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
 
     return {
         total_vehicle_fitments: totalVehicleFitments,
-        vehicle_fitments: paginatedFitments,
+        vehicle_fitments: Array.isArray(paginatedFitments) ? paginatedFitments : [],
         ...(isServerCall ?{seRequired: seRequiredInfo.seRequired} : {}),
         ...(isServerCall ? { fitNotes } : {}),
     };

@@ -1,5 +1,5 @@
 import Promise from 'bluebird';
-import { makeServiceError, makesArrayJsonApiError } from './make';
+import { makeServiceError } from './make';
 
 /**
  * Error handler for composite calls.
@@ -11,8 +11,4 @@ import { makeServiceError, makesArrayJsonApiError } from './make';
 export function compositeErrorHandler(error) {
 
     return Promise.resolve({ error: makeServiceError(error) });
-}
-
-export function compositeWithCaptchaErrorHandler(error) {
-    return Promise.resolve({ error: makesArrayJsonApiError(error) });
 }
