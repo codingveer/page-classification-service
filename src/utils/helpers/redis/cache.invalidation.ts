@@ -108,8 +108,8 @@ class CacheInvalidationManager {
         timeSpent: number;
     }> {
         const startTime = Date.now();
-        let invalidated = 0;
-        let errors = 0;
+        const invalidated = 0;
+        const errors = 0;
 
         const pattern = this.patterns[type];
         if (!pattern) {

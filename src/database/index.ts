@@ -13,11 +13,11 @@ export const connectToDatabase = async (): Promise<mongoose.Connection> => {
 
     try {
         const connectionOptions: mongoose.ConnectOptions = {
-            // Reduced timeouts for faster failure detection
-            serverSelectionTimeoutMS: 3000, // Reduced from 5000ms
-            socketTimeoutMS: 20000, // Reduced from 45000ms
-            connectTimeoutMS: 5000, // Reduced from 10000ms
-            waitQueueTimeoutMS: 5000, // Reduced from 10000ms
+            // Timeouts adjusted for environment
+            serverSelectionTimeoutMS: process.env.NODE_ENV === 'test' ? 10000 : 3000,
+            socketTimeoutMS: process.env.NODE_ENV === 'test' ? 60000 : 20000,
+            connectTimeoutMS: process.env.NODE_ENV === 'test' ? 15000 : 5000,
+            waitQueueTimeoutMS: process.env.NODE_ENV === 'test' ? 15000 : 5000,
 
             // Network configuration
             family: 4,

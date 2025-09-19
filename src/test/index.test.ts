@@ -58,8 +58,14 @@ let app: any;
 })()
 
 tap.teardown(async () => {
-    await app?.close();
-    (global as any).__manualDisconnect = true;
-    await mongoose.disconnect();
-    (global as any).__manualDisconnect = false;
+    try {
+        if (app) {
+            await app.close();
+        }
+        (global as any).__manualDisconnect = true;
+        await mongoose.disconnect();
+        (global as any).__manualDisconnect = false;
+    } catch (error) {
+        console.error('Teardown error:', error);
+    }
 });

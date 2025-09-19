@@ -27,22 +27,6 @@ async function mongoosePlugin(fastify) {
         fastify.decorate('mongoose', { mongoose });
         setLiveData({ catalogName: "catalog", fitmentName: "fitment", pageTypeName: "pagetypes" });
 
-        // Load live configuration
-        // Logger.info('Loading live configuration...');
-        // const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema);
-        // const doc = await LiveCollection.findOne();
-
-        // if (doc) {
-        //     setLiveData({ 
-        //         catalogName: doc.catalog, 
-        //         fitmentName: doc.fitment, 
-        //         pageTypeName: doc.pagetypes 
-        //     });
-        //     Logger.info('Live configuration loaded successfully');
-        // } else {
-        //     Logger.warn('No live configuration found in live_collections collection');
-        // }
-
         // Add connection monitoring
         mongoose.connection.on('disconnected', () => {
             if ((global as any).__manualDisconnect) {

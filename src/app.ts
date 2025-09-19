@@ -19,8 +19,6 @@ import { PageTypeCacheManagement } from './modules/pageType/pageType.cache.manag
 import PageTypePreloadService from './modules/pageType/pageType.preload.service'
 import { ErrorHandler } from './utils/shared/errors/standardized'
 import { errorHandlingMiddleware, notFoundHandler } from './utils/helpers/error-handling-middleware'
-// import { LiveCollectionSchema } from './database/schema'
-// import mongoose from 'mongoose'
 
 //DEFINING AN EMPTY OBJECT TYPE "locals"
 interface Locals {
@@ -161,22 +159,6 @@ async function buildApp(): Promise<FastifyInstance> {
         return getLiveData()
     })
 
-    // app.post('/refresh-live-config', async (req, reply) => {
-    //     const LiveCollection = mongoose.model('Live_collections', LiveCollectionSchema)
-    //     const doc = await LiveCollection.findOne().lean();
-    //     if (!doc) {
-    //         return reply.code(404).send({ error: 'Live config not found' });
-    //     }
-    //     setLiveData({
-    //         catalogName: doc.catalog,
-    //         fitmentName: doc.fitment,
-    //         pageTypeName: doc.pagetypes
-    //     });
-    //     reply.send({ status: 'refreshed', data: doc })
-    // })
-
-    // app.register(pagesRoute);
-    // app.register(productsRoute);
     app.register(fitmentRoute);
     app.register(pageTypeRoute);
     app.register(highlightsRoute);

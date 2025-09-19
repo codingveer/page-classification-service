@@ -1,7 +1,6 @@
 import _, { get, toUpper } from 'lodash';
 import { stringify } from 'qs';
 import { EXPECTATION_FAILED } from 'http-status-codes';
-// import allSettled from 'promise.allsettled';
 import ApiService from './ApiService';
 import timeouts from './configs/timeouts';
 import { urls, turnto } from './configs/services';

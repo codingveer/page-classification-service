@@ -104,7 +104,6 @@ const fitmentsHandler = async (query: QueryType, isServerCall: boolean = false) 
                     if (vehicleTitle) {
                         result[yearLessString].vehicleTitles[year] = fitments.titles[vehicleTitle];
                     }
-                } else {
                 }
             }
             return result;

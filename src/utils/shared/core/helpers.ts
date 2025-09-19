@@ -532,20 +532,6 @@ export function getUpdatedPricing(pricing, newPrice = {}) {
     return finalPrice;
 }
 
-export function foo(data) {
-    const result = `${data} is foo`;
-    const resultFormatted = `${result} formatted`;
-
-    return resultFormatted;
-}
-
-
-export function bar(data) {
-    const result = `${data} is bar`;
-    const resultFormatted = `${result} formatted`;
-
-    return resultFormatted;
-}
 
 
 export function stripTags(str = '') {
