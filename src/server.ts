@@ -6,13 +6,13 @@ import buildApp from './app'
 import { PageTypeCacheManagement } from './modules/pageType/pageType.cache.management'
 import { PageTypePreloadService } from './modules/pageType/pageType.preload.service'
 
-const PORT = process.env.PORT ?? 5000
+const PORT = process.env.PORT ?? 8006
 const HOST = process.env.HOST ?? 'localhost'
 
 async function startServer(): Promise<void> {
     const app = await buildApp()
 
-    app.listen(PORT, HOST, (error) => {
+    app.listen({ port: Number(PORT), host: HOST }, (error) => {
         if (error) {
             app.log.error(error);
             app.swagger();
