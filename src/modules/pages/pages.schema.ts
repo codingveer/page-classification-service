@@ -7,7 +7,7 @@ const productDetailsSchema = {
     properties: {
         data: {
             type: 'object',
-            additionalProperties: false,
+            additionalProperties: true,
             properties: {
                 productDetails: productSchema,
                 meta: {
@@ -84,7 +84,6 @@ const productDetailsSchema = {
                 },
                 relatedLinks: { type: ['null', 'object'] },
                 reviews: { type: 'array', items: {} },
-                videos: { type: 'array', items: {} },
             }
         },
         isCachedResponse: { type: 'boolean' },

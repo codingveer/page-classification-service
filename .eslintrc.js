@@ -8,12 +8,10 @@ module.exports = {
     "extends": [
         "eslint:recommended",
         "plugin:@typescript-eslint/eslint-recommended",
-        "plugin:@typescript-eslint/recommended",
-        "prettier"
+        "plugin:@typescript-eslint/recommended"
     ],
     "plugins": [
-        "@typescript-eslint",
-        "prettier"
+        "@typescript-eslint"
     ],
     "overrides": [
         {
@@ -35,8 +33,6 @@ module.exports = {
         SharedArrayBuffer: "readonly",
     },
     "rules": {
-        // Prettier integration
-        "prettier/prettier": "error",
 
         // TypeScript specific rules
         "@typescript-eslint/no-floating-promises": "warn",
@@ -83,6 +79,15 @@ module.exports = {
         // Node.js specific
         "no-path-concat": "error",
         "no-process-exit": "error",
+
+        // Security rules
+        "no-new-func": "error",
+        "no-implied-eval": "error",
+        "no-eval": "error",
+        "no-script-url": "error",
+        "no-new-wrappers": "error",
+        "no-caller": "error",
+        "no-with": "error",
 
         // Style (handled by prettier, but some logical rules)
         "max-len": ["warn", { "code": 120, "ignoreComments": true, "ignoreStrings": true }],

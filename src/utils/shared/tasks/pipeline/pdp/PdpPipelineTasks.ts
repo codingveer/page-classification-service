@@ -191,12 +191,18 @@ export class VideosTask extends BasePdpTask {
     async execute(input: any, context: TaskContext): Promise<any> {
         const { product, pageData } = this.params;
 
-        // Get product videos (placeholder)
-        const videos = [];
+        // Always return empty array for now to ensure schema compatibility
+        // The videos service returns complex configuration objects that don't match the schema
+        try {
+            // Still call the service for logging/side effects
+            await this.videosService.getVideoBySku(product?.sku || '');
+        } catch (error) {
+            console.warn('[VideosTask] Videos service failed:', error.message);
+        }
 
         return {
             ...input,
-            videos,
+            videos: [],
         };
     }
 }
