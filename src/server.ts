@@ -4,7 +4,7 @@ configDotenv({ path: envFile })
 import 'newrelic'
 import buildApp from './app'
 import { PageTypeCacheManagement } from './modules/pageType/pageType.cache.management'
-import { PageTypePreloadService } from './modules/pageType/pageType.preload.service'
+import PageTypePreloadService from './modules/pageType/pageType.preload.service'
 
 const PORT = process.env.PORT ?? 8006
 const HOST = process.env.HOST ?? 'localhost'

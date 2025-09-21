@@ -1,6 +1,6 @@
 import { getPageTypeModel } from "../../../database/models/index";
 import { ProductAggregatorLogger } from '../../../domain/contracts/ServiceContracts';
-import { GroupedPageTypeData, IndexedPageTypeData, PageTypeItem } from './PageTypeCacheService';
+import { GroupedPageTypeData, IndexedPageTypeData, PageTypeItem } from '../types/PageTypeInterfaces';
 
 /**
  * Data access service for PageType entities
@@ -17,10 +17,12 @@ export class PageTypeDataService {
 
         try {
             const PageTypeModel = getPageTypeModel() as any;
-            const records = await PageTypeModel.findAll({
-                attributes: ['id', 'value', 'type', 'key', 'make_key', 'make_id', 'cylinder', 'liter'],
-                raw: true
-            });
+            if (!PageTypeModel) {
+                throw new Error('PageTypeModel not available - check database connection');
+            }
+
+            // Use MongoDB/Mongoose syntax (original implementation)
+            const records = await PageTypeModel.find({}).lean() as unknown as PageTypeItem[];
 
             this.logger.info('PageType data fetched successfully', {
                 totalRecords: records.length
@@ -42,18 +44,14 @@ export class PageTypeDataService {
 
         try {
             const PageTypeModel = getPageTypeModel() as any;
-            const records = await PageTypeModel.findAll({
-                where: { type },
-                attributes: ['id', 'value', 'type', 'key', 'make_key', 'make_id', 'cylinder', 'liter'],
-                raw: true
-            });
+            const records = await PageTypeModel.find({ type }).lean() as unknown as PageTypeItem[];
 
             this.logger.debug('PageType data fetched by type', {
                 type,
                 count: records.length
             });
 
-            return records as PageTypeItem[];
+            return records;
 
         } catch (error) {
             this.logger.error('Failed to fetch PageType data by type', { type, error: error instanceof Error ? error.message : 'Unknown error' });
@@ -69,15 +67,11 @@ export class PageTypeDataService {
 
         try {
             const PageTypeModel = getPageTypeModel() as any;
-            const record = await PageTypeModel.findOne({
-                where: { type, key },
-                attributes: ['id', 'value', 'type', 'key', 'make_key', 'make_id', 'cylinder', 'liter'],
-                raw: true
-            });
+            const record = await PageTypeModel.findOne({ type, key }).lean() as unknown as PageTypeItem;
 
             if (record) {
                 this.logger.debug('PageType item found', { type, key });
-                return record as PageTypeItem;
+                return record;
             } else {
                 this.logger.debug('PageType item not found', { type, key });
                 return null;
@@ -99,21 +93,21 @@ export class PageTypeDataService {
             const PageTypeModel = getPageTypeModel() as any;
 
             // Get total count
-            const totalCount = await PageTypeModel.count();
+            const totalCount = await PageTypeModel.countDocuments();
 
-            // Get count by type
-            const typeCountsRaw = await PageTypeModel.findAll({
-                attributes: [
-                    'type',
-                    [PageTypeModel.sequelize?.fn('COUNT', PageTypeModel.sequelize?.col('id')), 'count']
-                ],
-                group: ['type'],
-                raw: true
-            });
+            // Get count by type using MongoDB aggregation
+            const typeCountsRaw = await PageTypeModel.aggregate([
+                {
+                    $group: {
+                        _id: '$type',
+                        count: { $sum: 1 }
+                    }
+                }
+            ]);
 
             const typeCounts: { [type: string]: number } = {};
             typeCountsRaw.forEach((item: any) => {
-                typeCounts[item.type] = parseInt(item.count, 10);
+                typeCounts[item._id] = item.count;
             });
 
             const stats: DatabaseStats = {
@@ -132,54 +126,48 @@ export class PageTypeDataService {
     }
 
     /**
-     * Search PageType data with filters
+     * Search PageType data with filters (simplified for MongoDB)
      */
     async search(searchParams: PageTypeSearchParams): Promise<PageTypeSearchResult> {
         this.logger.debug('Searching PageType data', searchParams);
 
         try {
             const PageTypeModel = getPageTypeModel() as any;
-            const whereClause: any = {};
+            const queryFilter: any = {};
 
             // Apply filters
             if (searchParams.type) {
-                whereClause.type = searchParams.type;
+                queryFilter.type = searchParams.type;
             }
 
             if (searchParams.value) {
-                whereClause.value = {
-                    [(PageTypeModel.sequelize?.Op?.iLike || 'iLike') as any]: `%${searchParams.value}%`
-                };
+                queryFilter.value = new RegExp(searchParams.value, 'i'); // Case-insensitive regex
             }
 
             if (searchParams.key) {
-                whereClause.key = {
-                    [(PageTypeModel.sequelize?.Op?.iLike || 'iLike') as any]: `%${searchParams.key}%`
-                };
+                queryFilter.key = new RegExp(searchParams.key, 'i');
             }
 
             if (searchParams.make_id) {
-                whereClause.make_id = searchParams.make_id;
+                queryFilter.make_id = searchParams.make_id;
             }
 
             // Execute search with pagination
-            const offset = ((searchParams.page || 1) - 1) * (searchParams.limit || 50);
+            const page = searchParams.page || 1;
             const limit = searchParams.limit || 50;
+            const skip = (page - 1) * limit;
 
-            const { count, rows } = await PageTypeModel.findAndCountAll({
-                where: whereClause,
-                attributes: ['id', 'value', 'type', 'key', 'make_key', 'make_id', 'cylinder', 'liter'],
-                offset,
-                limit,
-                raw: true
-            });
+            const [items, total] = await Promise.all([
+                PageTypeModel.find(queryFilter).skip(skip).limit(limit).lean(),
+                PageTypeModel.countDocuments(queryFilter)
+            ]);
 
             const result: PageTypeSearchResult = {
-                items: rows as PageTypeItem[],
-                total: count,
-                page: searchParams.page || 1,
-                limit: searchParams.limit || 50,
-                totalPages: Math.ceil(count / (searchParams.limit || 50))
+                items: items as PageTypeItem[],
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
             };
 
             this.logger.debug('PageType search completed', {
@@ -204,10 +192,10 @@ export class PageTypeDataService {
             const PageTypeModel = getPageTypeModel() as any;
 
             // Test basic query
-            await PageTypeModel.findOne({ limit: 1 });
+            await PageTypeModel.findOne();
 
-            // Check if table has data
-            const count = await PageTypeModel.count();
+            // Check if collection has data
+            const count = await PageTypeModel.countDocuments();
 
             const result: ValidationResult = {
                 isValid: true,
@@ -274,6 +262,129 @@ export class PageTypeDataService {
         });
 
         return indexed;
+    }
+
+    /**
+     * Static method: Fetch all PageType data from database
+     */
+    static async fetchAllPageTypes(): Promise<{ data: PageTypeItem[]; totalCount: number; queryTime: number }> {
+        const instance = new PageTypeDataService(console as any); // Temporary logger
+        const result = await instance.fetchAllFromDatabase();
+        const data = Object.values(result).flat();
+        return {
+            data,
+            totalCount: data.length,
+            queryTime: 0 // Would need to be measured in fetchAllFromDatabase
+        };
+    }
+
+    /**
+     * Static method: Validate PageType data integrity
+     */
+    static validatePageTypeData(data: PageTypeItem[]): {
+        isValid: boolean;
+        errors: string[];
+        summary: {
+            totalRecords: number;
+            uniqueTypes: number;
+            uniqueKeys: number;
+            duplicateKeys: string[];
+        };
+    } {
+        const errors: string[] = [];
+        const uniqueTypes = new Set<string>();
+        const keyOccurrences = new Map<string, number>();
+        const duplicateKeys: string[] = [];
+
+        data.forEach((item, index) => {
+            if (!item.id) errors.push(`Record ${index}: Missing id`);
+            if (!item.value) errors.push(`Record ${index}: Missing value`);
+            if (!item.type) errors.push(`Record ${index}: Missing type`);
+            if (!item.key) errors.push(`Record ${index}: Missing key`);
+
+            if (item.type) uniqueTypes.add(item.type);
+            if (item.key) {
+                const count = keyOccurrences.get(item.key) || 0;
+                keyOccurrences.set(item.key, count + 1);
+                if (count === 1) duplicateKeys.push(item.key);
+            }
+        });
+
+        return {
+            isValid: errors.length === 0,
+            errors,
+            summary: {
+                totalRecords: data.length,
+                uniqueTypes: uniqueTypes.size,
+                uniqueKeys: keyOccurrences.size,
+                duplicateKeys
+            }
+        };
+    }
+
+    /**
+     * Static method: Transform flat data to grouped format
+     */
+    static transformToGroupedData(data: PageTypeItem[]): GroupedPageTypeData {
+        const grouped: GroupedPageTypeData = {};
+        data.forEach(item => {
+            if (!grouped[item.type]) {
+                grouped[item.type] = [];
+            }
+            grouped[item.type].push(item);
+        });
+        return grouped;
+    }
+
+    /**
+     * Static method: Transform grouped data to indexed format
+     */
+    static transformToIndexedData(groupedData: GroupedPageTypeData): { [type: string]: IndexedPageTypeData } {
+        const indexed: { [type: string]: IndexedPageTypeData } = {};
+        Object.entries(groupedData).forEach(([type, items]) => {
+            indexed[type] = {};
+            items.forEach(item => {
+                indexed[type][item.key] = item;
+            });
+        });
+        return indexed;
+    }
+
+    /**
+     * Static method: Get data statistics
+     */
+    static getDataStatistics(data: PageTypeItem[]): {
+        totalRecords: number;
+        typeBreakdown: Record<string, number>;
+        makeBreakdown: Record<string, number>;
+        averageValueLength: number;
+        emptyValues: number;
+    } {
+        const typeBreakdown: Record<string, number> = {};
+        const makeBreakdown: Record<string, number> = {};
+        let totalValueLength = 0;
+        let emptyValues = 0;
+
+        data.forEach(item => {
+            typeBreakdown[item.type] = (typeBreakdown[item.type] || 0) + 1;
+            if (item.make_id) {
+                const makeKey = `make_${item.make_id}`;
+                makeBreakdown[makeKey] = (makeBreakdown[makeKey] || 0) + 1;
+            }
+            if (item.value && item.value.trim()) {
+                totalValueLength += item.value.length;
+            } else {
+                emptyValues++;
+            }
+        });
+
+        return {
+            totalRecords: data.length,
+            typeBreakdown,
+            makeBreakdown,
+            averageValueLength: data.length > 0 ? Math.round(totalValueLength / data.length) : 0,
+            emptyValues
+        };
     }
 
     /**

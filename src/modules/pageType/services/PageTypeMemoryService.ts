@@ -1,344 +1,391 @@
-import { ProductAggregatorLogger } from '../../../domain/contracts/ServiceContracts';
-import { IndexedPageTypeData, PageTypeItem } from './PageTypeCacheService';
+import Logger from '../../../utils/shared/core/Logger';
+import { PageTypeItem, GroupedPageTypeData, IndexedPageTypeData, MemoryStats } from '../types/PageTypeInterfaces';
 
 /**
- * In-memory cache service for PageType data
- * Provides ultra-fast access to frequently used PageType data
+ * Handles in-memory caching operations for PageType data
+ * Provides fast lookup with memory management and monitoring
  */
 export class PageTypeMemoryService {
-    private inMemoryCache: { [type: string]: IndexedPageTypeData } = {};
-    private cacheLoaded = false;
-    private cacheLoadTime = 0;
-    private readonly MAX_MEMORY_MB: number;
-    private memoryCheckInterval?: NodeJS.Timeout;
-
-    constructor(
-        private logger: ProductAggregatorLogger,
-        maxMemoryMB: number = 100
-    ) {
-        this.MAX_MEMORY_MB = maxMemoryMB;
-        this.startMemoryMonitoring();
-    }
+    private static inMemoryCache: { [type: string]: IndexedPageTypeData } = {};
+    private static cacheLoaded = false;
+    private static cacheLoadTime = 0;
+    private static readonly MAX_MEMORY_MB = parseInt(process.env.PAGETYPE_CACHE_MAX_MEMORY_MB || '100', 10);
 
     /**
-     * Load data into memory cache
+     * Initialize in-memory cache from grouped data
      */
-    async loadIntoMemory(type: string, data: IndexedPageTypeData): Promise<void> {
+    static loadFromGroupedData(groupedData: GroupedPageTypeData): void {
+        const startTime = Date.now();
+
         try {
-            // Check memory usage before loading
-            if (this.getMemoryUsageMB() + this.estimateDataSize(data) > this.MAX_MEMORY_MB) {
-                this.logger.warn('Memory limit reached, clearing cache before loading', {
-                    type,
-                    currentUsage: this.getMemoryUsageMB(),
-                    maxLimit: this.MAX_MEMORY_MB
+            // Clear existing cache
+            this.clearInMemoryCache();
+
+            // Convert grouped data to indexed format for fast lookups
+            for (const [type, items] of Object.entries(groupedData)) {
+                const indexed: IndexedPageTypeData = {};
+
+                items.forEach(item => {
+                    indexed[item.key] = item;
                 });
-                this.clearMemoryCache();
+
+                this.inMemoryCache[type] = indexed;
             }
 
-            this.inMemoryCache[type] = data;
-            this.cacheLoadTime = Date.now();
+            this.cacheLoaded = true;
+            this.cacheLoadTime = Date.now() - startTime;
 
-            if (!this.cacheLoaded) {
-                this.cacheLoaded = true;
-            }
-
-            this.logger.debug('PageType data loaded into memory', {
-                type,
-                count: Object.keys(data).length,
-                memoryUsageMB: this.getMemoryUsageMB()
+            const stats = this.getMemoryStats();
+            Logger.info(`[PageTypeMemoryService] In-memory cache loaded successfully`, {
+                types: Object.keys(groupedData).length,
+                totalRecords: Object.values(groupedData).reduce((sum, items) => sum + items.length, 0),
+                memorySizeMB: stats.cacheUsageMB,
+                loadTimeMs: this.cacheLoadTime
             });
 
         } catch (error) {
-            this.logger.error('Failed to load PageType data into memory', {
-                type,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
+            Logger.error('[PageTypeMemoryService] Failed to load in-memory cache:', error);
+            this.cacheLoaded = false;
             throw error;
         }
     }
 
     /**
-     * Get data from memory cache
+     * Get a single item by key and type
      */
-    getFromMemory(type: string, key: string): PageTypeItem | null {
+    static getItem(type: string, key: string): PageTypeItem | null {
         try {
-            const typeData = this.inMemoryCache[type];
-            if (!typeData) {
-                this.logger.debug('Type not found in memory cache', { type });
+            if (!this.cacheLoaded || !this.inMemoryCache[type]) {
                 return null;
             }
 
-            const item = typeData[key];
-            if (!item) {
-                this.logger.debug('Key not found in memory cache', { type, key });
-                return null;
-            }
-
-            this.logger.debug('Memory cache hit', { type, key });
-            return item;
-
+            return this.inMemoryCache[type][key] || null;
         } catch (error) {
-            this.logger.error('Failed to get data from memory cache', {
-                type,
-                key,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
+            Logger.error(`[PageTypeMemoryService] Failed to get item:`, { type, key, error });
             return null;
         }
     }
 
     /**
-     * Check if type exists in memory cache
+     * Get all items for a specific type
      */
-    hasType(type: string): boolean {
-        return this.inMemoryCache.hasOwnProperty(type);
-    }
+    static getItemsByType(type: string): PageTypeItem[] {
+        try {
+            if (!this.cacheLoaded || !this.inMemoryCache[type]) {
+                return [];
+            }
 
-    /**
-     * Check if specific key exists in memory cache
-     */
-    hasKey(type: string, key: string): boolean {
-        const typeData = this.inMemoryCache[type];
-        return typeData ? typeData.hasOwnProperty(key) : false;
-    }
-
-    /**
-     * Get all data for a specific type
-     */
-    getAllForType(type: string): PageTypeItem[] {
-        const typeData = this.inMemoryCache[type];
-        if (!typeData) {
+            return Object.values(this.inMemoryCache[type]);
+        } catch (error) {
+            Logger.error(`[PageTypeMemoryService] Failed to get items by type:`, { type, error });
             return [];
         }
-
-        return Object.values(typeData);
     }
 
     /**
-     * Clear memory cache
+     * Get indexed data for a specific type
      */
-    clearMemoryCache(): void {
-        const previousSize = this.getMemoryUsageMB();
-        this.inMemoryCache = {};
-        this.cacheLoaded = false;
-        this.cacheLoadTime = 0;
+    static getIndexedData(type: string): IndexedPageTypeData | null {
+        try {
+            if (!this.cacheLoaded) {
+                return null;
+            }
 
-        this.logger.info('Memory cache cleared', {
-            previousMemoryUsageMB: previousSize,
-            currentMemoryUsageMB: this.getMemoryUsageMB()
-        });
-    }
-
-    /**
-     * Remove specific type from memory cache
-     */
-    removeType(type: string): void {
-        if (this.inMemoryCache[type]) {
-            delete this.inMemoryCache[type];
-
-            this.logger.debug('Type removed from memory cache', {
-                type,
-                memoryUsageMB: this.getMemoryUsageMB()
-            });
+            return this.inMemoryCache[type] || null;
+        } catch (error) {
+            Logger.error(`[PageTypeMemoryService] Failed to get indexed data:`, { type, error });
+            return null;
         }
     }
 
     /**
-     * Get memory cache statistics
+     * Check if cache is loaded and healthy
      */
-    getMemoryStats(): MemoryCacheStats {
-        const types = Object.keys(this.inMemoryCache);
-        const totalItems = types.reduce((sum, type) => {
-            return sum + Object.keys(this.inMemoryCache[type]).length;
-        }, 0);
+    static isCacheReady(): boolean {
+        return this.cacheLoaded && Object.keys(this.inMemoryCache).length > 0;
+    }
+
+    /**
+     * Get cache statistics
+     */
+    static getCacheInfo(): {
+        isLoaded: boolean;
+        loadTime: number;
+        typesCount: number;
+        totalRecords: number;
+    } {
+        const totalRecords = Object.values(this.inMemoryCache)
+            .reduce((sum, typeData) => sum + Object.keys(typeData).length, 0);
 
         return {
             isLoaded: this.cacheLoaded,
             loadTime: this.cacheLoadTime,
-            types: types,
-            typeCount: types.length,
-            totalItems,
-            memoryUsageMB: this.getMemoryUsageMB(),
-            maxMemoryMB: this.MAX_MEMORY_MB,
-            memoryUtilization: (this.getMemoryUsageMB() / this.MAX_MEMORY_MB) * 100
+            typesCount: Object.keys(this.inMemoryCache).length,
+            totalRecords
         };
     }
 
     /**
-     * Preload multiple types efficiently
+     * Get memory usage statistics
      */
-    async preloadTypes(data: { [type: string]: IndexedPageTypeData }): Promise<void> {
-        this.logger.info('Starting memory cache preload', {
-            typeCount: Object.keys(data).length
-        });
+    static getMemoryStats(): MemoryStats {
+        try {
+            let totalSize = 0;
+            const typesLoaded = Object.keys(this.inMemoryCache);
+            let recordCount = 0;
 
-        // Clear existing cache first
-        this.clearMemoryCache();
+            for (const type in this.inMemoryCache) {
+                const typeRecordCount = Object.keys(this.inMemoryCache[type]).length;
+                recordCount += typeRecordCount;
 
-        // Load each type
-        for (const [type, typeData] of Object.entries(data)) {
-            await this.loadIntoMemory(type, typeData);
+                // More accurate estimate:
+                // - Each key: ~30 chars avg = 60 bytes (UTF-16)
+                // - Each record: ~150 chars avg = 300 bytes
+                // - Object overhead: ~50 bytes per record
+                totalSize += typeRecordCount * 410; // bytes per record
+            }
+
+            const cacheUsageMB = Math.round(totalSize / 1024 / 1024); // Convert to MB
+            const processUsageMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
+
+            return {
+                cacheUsageMB,
+                processUsageMB,
+                recordCount,
+                typesLoaded
+            };
+        } catch (error) {
+            Logger.error('[PageTypeMemoryService] Failed to get memory stats:', error);
+            return {
+                cacheUsageMB: 0,
+                processUsageMB: 0,
+                recordCount: 0,
+                typesLoaded: []
+            };
         }
-
-        this.logger.info('Memory cache preload completed', this.getMemoryStats());
     }
 
     /**
-     * Warm up memory cache with frequently accessed data
+     * Check if memory usage is within limits
      */
-    async warmUpWithFrequentData(
-        frequentTypes: string[],
-        dataProvider: (type: string) => Promise<IndexedPageTypeData | null>
-    ): Promise<void> {
-        this.logger.info('Starting memory cache warm-up', {
-            frequentTypes
-        });
+    static isMemoryUsageHealthy(): boolean {
+        const stats = this.getMemoryStats();
+        return stats.cacheUsageMB <= this.MAX_MEMORY_MB;
+    }
 
-        for (const type of frequentTypes) {
-            try {
-                const data = await dataProvider(type);
-                if (data) {
-                    await this.loadIntoMemory(type, data);
+    /**
+     * Clear all in-memory cache
+     */
+    static clearInMemoryCache(): void {
+        try {
+            const beforeStats = this.getMemoryStats();
+
+            this.inMemoryCache = {};
+            this.cacheLoaded = false;
+            this.cacheLoadTime = 0;
+
+            // Force garbage collection if available
+            if (global.gc) {
+                global.gc();
+            }
+
+            const afterStats = this.getMemoryStats();
+
+            Logger.info('[PageTypeMemoryService] In-memory cache cleared', {
+                beforeMemoryMB: beforeStats.cacheUsageMB,
+                afterMemoryMB: afterStats.cacheUsageMB,
+                recordsCleared: beforeStats.recordCount
+            });
+
+        } catch (error) {
+            Logger.error('[PageTypeMemoryService] Failed to clear in-memory cache:', error);
+        }
+    }
+
+    /**
+     * Update a single item in cache
+     */
+    static updateItem(type: string, key: string, item: PageTypeItem): boolean {
+        try {
+            if (!this.cacheLoaded) {
+                return false;
+            }
+
+            if (!this.inMemoryCache[type]) {
+                this.inMemoryCache[type] = {};
+            }
+
+            this.inMemoryCache[type][key] = item;
+
+            Logger.debug(`[PageTypeMemoryService] Updated item in cache:`, { type, key });
+            return true;
+
+        } catch (error) {
+            Logger.error(`[PageTypeMemoryService] Failed to update item:`, { type, key, error });
+            return false;
+        }
+    }
+
+    /**
+     * Remove a single item from cache
+     */
+    static removeItem(type: string, key: string): boolean {
+        try {
+            if (!this.cacheLoaded || !this.inMemoryCache[type]) {
+                return false;
+            }
+
+            if (this.inMemoryCache[type][key]) {
+                delete this.inMemoryCache[type][key];
+                Logger.debug(`[PageTypeMemoryService] Removed item from cache:`, { type, key });
+                return true;
+            }
+
+            return false;
+
+        } catch (error) {
+            Logger.error(`[PageTypeMemoryService] Failed to remove item:`, { type, key, error });
+            return false;
+        }
+    }
+
+    /**
+     * Search items by criteria
+     */
+    static searchItems(criteria: {
+        type?: string;
+        make_id?: number;
+        value?: string;
+        partial?: boolean;
+    }): PageTypeItem[] {
+        try {
+            if (!this.cacheLoaded) {
+                return [];
+            }
+
+            const results: PageTypeItem[] = [];
+            const typesToSearch = criteria.type ? [criteria.type] : Object.keys(this.inMemoryCache);
+
+            for (const type of typesToSearch) {
+                if (!this.inMemoryCache[type]) continue;
+
+                for (const item of Object.values(this.inMemoryCache[type])) {
+                    let matches = true;
+
+                    // Check make_id if specified
+                    if (criteria.make_id !== undefined && item.make_id !== criteria.make_id) {
+                        matches = false;
+                    }
+
+                    // Check value if specified
+                    if (criteria.value && matches) {
+                        if (criteria.partial) {
+                            matches = item.value.toLowerCase().includes(criteria.value.toLowerCase());
+                        } else {
+                            matches = item.value.toLowerCase() === criteria.value.toLowerCase();
+                        }
+                    }
+
+                    if (matches) {
+                        results.push(item);
+                    }
                 }
-            } catch (error) {
-                this.logger.warn('Failed to warm up type', { type, error });
-            }
-        }
-
-        this.logger.info('Memory cache warm-up completed', this.getMemoryStats());
-    }
-
-    /**
-     * Private helper methods
-     */
-    private getMemoryUsageMB(): number {
-        try {
-            const memoryUsage = process.memoryUsage();
-            return Math.round(memoryUsage.heapUsed / 1024 / 1024 * 100) / 100;
-        } catch {
-            return 0;
-        }
-    }
-
-    private estimateDataSize(data: IndexedPageTypeData): number {
-        try {
-            const jsonString = JSON.stringify(data);
-            return Math.round(jsonString.length / (1024 * 1024) * 100) / 100;
-        } catch {
-            return 1; // Fallback estimate
-        }
-    }
-
-    private startMemoryMonitoring(): void {
-        const MEMORY_CHECK_INTERVAL = 30000; // 30 seconds
-
-        this.memoryCheckInterval = setInterval(() => {
-            const stats = this.getMemoryStats();
-
-            // Log memory usage if above 80% of limit
-            if (stats.memoryUtilization > 80) {
-                this.logger.warn('High memory usage detected', {
-                    memoryUsageMB: stats.memoryUsageMB,
-                    maxMemoryMB: stats.maxMemoryMB,
-                    utilization: `${stats.memoryUtilization.toFixed(1)}%`
-                });
             }
 
-            // Clear cache if above 95% of limit
-            if (stats.memoryUtilization > 95) {
-                this.logger.warn('Memory limit exceeded, clearing cache', stats);
-                this.clearMemoryCache();
-            }
+            return results;
 
-        }, MEMORY_CHECK_INTERVAL);
-    }
-
-    /**
-     * Cleanup resources
-     */
-    dispose(): void {
-        if (this.memoryCheckInterval) {
-            clearInterval(this.memoryCheckInterval);
-            this.memoryCheckInterval = undefined;
-        }
-
-        this.clearMemoryCache();
-        this.logger.info('PageTypeMemoryService disposed');
-    }
-
-    /**
-     * Search for items matching a pattern
-     */
-    search(type: string, pattern: string, limit: number = 10): PageTypeItem[] {
-        const typeData = this.inMemoryCache[type];
-        if (!typeData) {
+        } catch (error) {
+            Logger.error('[PageTypeMemoryService] Failed to search items:', { criteria, error });
             return [];
         }
-
-        const regex = new RegExp(pattern, 'i');
-        const results: PageTypeItem[] = [];
-
-        for (const item of Object.values(typeData)) {
-            if (results.length >= limit) break;
-
-            if (regex.test(item.value) || regex.test(item.key)) {
-                results.push(item);
-            }
-        }
-
-        this.logger.debug('Memory cache search completed', {
-            type,
-            pattern,
-            resultCount: results.length
-        });
-
-        return results;
     }
 
     /**
-     * Get cache efficiency metrics
+     * Get available types in cache
      */
-    getEfficiencyMetrics(): CacheEfficiencyMetrics {
-        const stats = this.getMemoryStats();
-
-        return {
-            isOptimal: stats.memoryUtilization < 80 && stats.memoryUtilization > 20,
-            utilizationPercent: stats.memoryUtilization,
-            recommendation: this.getRecommendation(stats),
-            avgItemsPerType: stats.typeCount > 0 ? Math.round(stats.totalItems / stats.typeCount) : 0
-        };
+    static getAvailableTypes(): string[] {
+        return Object.keys(this.inMemoryCache);
     }
 
-    private getRecommendation(stats: MemoryCacheStats): string {
-        if (stats.memoryUtilization > 90) {
-            return 'Consider increasing memory limit or reducing cached data';
-        } else if (stats.memoryUtilization < 10) {
-            return 'Memory limit can be reduced to optimize resource usage';
-        } else if (stats.typeCount === 0) {
-            return 'Cache is empty, consider preloading frequently accessed data';
-        } else {
-            return 'Memory usage is optimal';
+    /**
+     * Get item count for a specific type
+     */
+    static getItemCount(type: string): number {
+        if (!this.cacheLoaded || !this.inMemoryCache[type]) {
+            return 0;
+        }
+
+        return Object.keys(this.inMemoryCache[type]).length;
+    }
+
+    /**
+     * Validate cache integrity
+     */
+    static validateCacheIntegrity(): {
+        isValid: boolean;
+        errors: string[];
+        summary: {
+            totalTypes: number;
+            totalItems: number;
+            memoryUsageMB: number;
+        };
+    } {
+        const errors: string[] = [];
+        let totalItems = 0;
+
+        try {
+            // Check if cache is loaded
+            if (!this.cacheLoaded) {
+                errors.push('Cache is not loaded');
+            }
+
+            // Check each type for data integrity
+            for (const [type, typeData] of Object.entries(this.inMemoryCache)) {
+                const itemCount = Object.keys(typeData).length;
+                totalItems += itemCount;
+
+                if (itemCount === 0) {
+                    errors.push(`Type '${type}' has no items`);
+                }
+
+                // Validate sample items
+                const sampleItems = Object.values(typeData).slice(0, 5);
+                for (const item of sampleItems) {
+                    if (!item.id || !item.key || !item.value || !item.type) {
+                        errors.push(`Type '${type}' has malformed items`);
+                        break;
+                    }
+                }
+            }
+
+            // Check memory usage
+            const stats = this.getMemoryStats();
+            if (stats.cacheUsageMB > this.MAX_MEMORY_MB) {
+                errors.push(`Memory usage (${stats.cacheUsageMB}MB) exceeds limit (${this.MAX_MEMORY_MB}MB)`);
+            }
+
+            return {
+                isValid: errors.length === 0,
+                errors,
+                summary: {
+                    totalTypes: Object.keys(this.inMemoryCache).length,
+                    totalItems,
+                    memoryUsageMB: stats.cacheUsageMB
+                }
+            };
+
+        } catch (error) {
+            errors.push(`Validation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+
+            return {
+                isValid: false,
+                errors,
+                summary: {
+                    totalTypes: 0,
+                    totalItems: 0,
+                    memoryUsageMB: 0
+                }
+            };
         }
     }
-}
-
-/**
- * Type definitions for memory cache
- */
-export interface MemoryCacheStats {
-    isLoaded: boolean;
-    loadTime: number;
-    types: string[];
-    typeCount: number;
-    totalItems: number;
-    memoryUsageMB: number;
-    maxMemoryMB: number;
-    memoryUtilization: number;
-}
-
-export interface CacheEfficiencyMetrics {
-    isOptimal: boolean;
-    utilizationPercent: number;
-    recommendation: string;
-    avgItemsPerType: number;
 }

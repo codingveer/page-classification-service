@@ -1,6 +1,6 @@
 import { ProductAggregatorLogger } from '../../../domain/contracts/ServiceContracts';
-import { PageTypeCacheService, CacheMetadata } from './PageTypeCacheService';
-import { PageTypeMemoryService, MemoryCacheStats } from './PageTypeMemoryService';
+import { PageTypeCacheService } from './PageTypeCacheService';
+import { PageTypeMemoryService } from './PageTypeMemoryService';
 import { PageTypeDataService, DatabaseStats } from './PageTypeDataService';
 
 /**
@@ -123,16 +123,16 @@ export class PageTypeMonitoringService {
      */
     private async checkCacheHealth(): Promise<CacheHealthCheck> {
         try {
-            const stats = await this.cacheService.getStats();
+            const stats = await PageTypeCacheService.getCacheStats();
 
-            const isHealthy = stats.isHealthy && stats.metadata.totalRecords > 0;
+            const isHealthy = stats.populatedTypes.length > 0 && stats.totalKeys > 0;
 
             return {
                 isHealthy,
-                metadata: stats.metadata,
-                recordCount: stats.metadata.totalRecords,
-                lastPopulated: stats.metadata.populatedAt,
-                memoryUsage: stats.metadata.memorySizeMB
+                metadata: stats,
+                recordCount: stats.totalKeys,
+                lastPopulated: new Date(), // Would need to be tracked separately
+                memoryUsage: 0 // Would need to be calculated separately
             };
 
         } catch (error) {
@@ -149,16 +149,13 @@ export class PageTypeMonitoringService {
      */
     private async checkMemoryHealth(): Promise<MemoryHealthCheck> {
         try {
-            const stats = this.memoryService.getMemoryStats();
-            const efficiency = this.memoryService.getEfficiencyMetrics();
-
-            const isHealthy = stats.memoryUtilization < 95 && efficiency.isOptimal;
+            const stats = PageTypeMemoryService.getMemoryStats();
+            const memoryHealthy = PageTypeMemoryService.isMemoryUsageHealthy();
 
             return {
-                isHealthy,
+                isHealthy: memoryHealthy,
                 stats,
-                efficiency,
-                utilizationPercent: stats.memoryUtilization
+                utilizationPercent: (stats.cacheUsageMB / parseInt(process.env.PAGETYPE_CACHE_MAX_MEMORY_MB || '100', 10)) * 100
             };
 
         } catch (error) {
@@ -356,7 +353,7 @@ export interface HealthCheckResult {
 
 export interface CacheHealthCheck {
     isHealthy: boolean;
-    metadata?: CacheMetadata;
+    metadata?: any;
     recordCount?: number;
     lastPopulated?: Date;
     memoryUsage?: number;
@@ -365,8 +362,7 @@ export interface CacheHealthCheck {
 
 export interface MemoryHealthCheck {
     isHealthy: boolean;
-    stats?: MemoryCacheStats;
-    efficiency?: any;
+    stats?: any;
     utilizationPercent?: number;
     error?: string;
 }

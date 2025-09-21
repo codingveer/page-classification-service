@@ -1,324 +1,367 @@
-import { ProductCacheService, ProductAggregatorLogger } from '../../../domain/contracts/ServiceContracts';
+import { setCache, delCache, getCache } from '../../../utils/helpers/redis/redis.service';
+import Logger from '../../../utils/shared/core/Logger';
+import { PageTypeItem, GroupedPageTypeData, IndexedPageTypeData, CacheOperationResult, BulkCacheResult } from '../types/PageTypeInterfaces';
 
 /**
- * Specialized cache service for PageType data
- * Handles Redis operations with optimized patterns for PageType entities
+ * Handles Redis caching operations for PageType data
+ * Manages both grouped and indexed cache entries
  */
 export class PageTypeCacheService {
-    private readonly CACHE_PREFIX = 'pageType';
-    private readonly CACHE_VERSION = 'v1';
-    private readonly CACHE_TTL = 0; // No expiration for pageType data
-
-    constructor(
-        private cacheService: ProductCacheService,
-        private logger: ProductAggregatorLogger
-    ) {}
+    private static readonly CACHE_PREFIX = 'pageType';
+    private static readonly CACHE_TTL = 0; // 0 = No expiration (forever)
+    private static readonly CACHE_VERSION = 'v1';
 
     /**
-     * Store grouped PageType data by type
+     * Cache Architecture:
+     * - 9 Group Keys: Store all records by type (for bulk operations)
+     * - 9 Index Keys: Store records indexed by key (for fast lookups)
      */
-    async setGroupedData(type: string, data: PageTypeItem[]): Promise<void> {
-        const key = this.getGroupKey(type);
+    private static readonly CACHE_TYPES = [
+        'make', 'part', 'submodel', 'year', 'brand', 'model', 'engine', 'category', 'tlc'
+    ];
+
+    /**
+     * Store grouped data in Redis cache
+     */
+    static async setGroupedCache(type: string, data: PageTypeItem[]): Promise<CacheOperationResult> {
+        const startTime = Date.now();
 
         try {
-            await this.cacheService.set(key, data, this.CACHE_TTL);
+            const cacheKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
+            await setCache(cacheKey, JSON.stringify(data), false); // false = no TTL (persist forever)
 
-            this.logger.debug('PageType grouped data cached', {
+            const duration = Date.now() - startTime;
+            Logger.info(`[PageTypeCacheService] Cached ${data.length} ${type} records (grouped) in ${duration}ms`);
+
+            return {
+                success: true,
+                operation: 'setGroupedCache',
                 type,
-                count: data.length,
-                key
-            });
+                recordCount: data.length,
+                duration
+            };
         } catch (error) {
-            this.logger.error('Failed to cache PageType grouped data', {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error(`[PageTypeCacheService] Failed to cache grouped ${type}:`, error);
+
+            return {
+                success: false,
+                operation: 'setGroupedCache',
                 type,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
-            throw error;
+                error: errorMessage,
+                duration: Date.now() - startTime
+            };
         }
     }
 
     /**
-     * Store indexed PageType data by type
+     * Store indexed data in Redis cache
      */
-    async setIndexedData(type: string, data: IndexedPageTypeData): Promise<void> {
-        const key = this.getIndexKey(type);
+    static async setIndexedCache(type: string, data: IndexedPageTypeData): Promise<CacheOperationResult> {
+        const startTime = Date.now();
 
         try {
-            await this.cacheService.set(key, data, this.CACHE_TTL);
+            const cacheKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
+            await setCache(cacheKey, JSON.stringify(data), false); // false = no TTL (persist forever)
 
-            this.logger.debug('PageType indexed data cached', {
+            const recordCount = Object.keys(data).length;
+            const duration = Date.now() - startTime;
+            Logger.info(`[PageTypeCacheService] Cached ${recordCount} ${type} records (indexed) in ${duration}ms`);
+
+            return {
+                success: true,
+                operation: 'setIndexedCache',
                 type,
-                count: Object.keys(data).length,
-                key
-            });
+                recordCount,
+                duration
+            };
         } catch (error) {
-            this.logger.error('Failed to cache PageType indexed data', {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error(`[PageTypeCacheService] Failed to cache indexed ${type}:`, error);
+
+            return {
+                success: false,
+                operation: 'setIndexedCache',
                 type,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
-            throw error;
+                error: errorMessage,
+                duration: Date.now() - startTime
+            };
         }
     }
 
     /**
-     * Get grouped PageType data by type
+     * Retrieve grouped data from Redis cache
      */
-    async getGroupedData(type: string): Promise<PageTypeItem[] | null> {
-        const key = this.getGroupKey(type);
-
+    static async getGroupedCache(type: string): Promise<PageTypeItem[] | null> {
         try {
-            const data = await this.cacheService.get<PageTypeItem[]>(key);
+            const cacheKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
+            const cached = await getCache(cacheKey);
 
-            if (data) {
-                this.logger.debug('PageType grouped data retrieved', {
-                    type,
-                    count: data.length
-                });
+            if (cached) {
+                const data = JSON.parse(cached);
+                Logger.debug(`[PageTypeCacheService] Retrieved ${data.length} ${type} records (grouped) from cache`);
+                return data;
             }
 
-            return data;
+            return null;
         } catch (error) {
-            this.logger.error('Failed to get PageType grouped data', {
-                type,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
+            Logger.error(`[PageTypeCacheService] Failed to retrieve grouped ${type}:`, error);
             return null;
         }
     }
 
     /**
-     * Get indexed PageType data by type
+     * Retrieve indexed data from Redis cache
      */
-    async getIndexedData(type: string): Promise<IndexedPageTypeData | null> {
-        const key = this.getIndexKey(type);
-
+    static async getIndexedCache(type: string): Promise<IndexedPageTypeData | null> {
         try {
-            const data = await this.cacheService.get<IndexedPageTypeData>(key);
+            const cacheKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
+            const cached = await getCache(cacheKey);
 
-            if (data) {
-                this.logger.debug('PageType indexed data retrieved', {
-                    type,
-                    count: Object.keys(data).length
-                });
+            if (cached) {
+                const data = JSON.parse(cached);
+                const recordCount = Object.keys(data).length;
+                Logger.debug(`[PageTypeCacheService] Retrieved ${recordCount} ${type} records (indexed) from cache`);
+                return data;
             }
 
-            return data;
+            return null;
         } catch (error) {
-            this.logger.error('Failed to get PageType indexed data', {
-                type,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
+            Logger.error(`[PageTypeCacheService] Failed to retrieve indexed ${type}:`, error);
             return null;
         }
     }
 
     /**
-     * Store cache metadata
+     * Bulk cache operation for multiple types
      */
-    async setMetadata(metadata: CacheMetadata): Promise<void> {
-        const key = this.getMetadataKey();
+    static async bulkSetCache(operations: Array<{
+        type: string;
+        groupedData: PageTypeItem[];
+        indexedData: IndexedPageTypeData;
+    }>): Promise<BulkCacheResult> {
+        const startTime = Date.now();
+        const successful: CacheOperationResult[] = [];
+        const failed: CacheOperationResult[] = [];
 
+        for (const operation of operations) {
+            const [groupResult, indexResult] = await Promise.all([
+                this.setGroupedCache(operation.type, operation.groupedData),
+                this.setIndexedCache(operation.type, operation.indexedData)
+            ]);
+
+            if (groupResult.success) {
+                successful.push(groupResult);
+            } else {
+                failed.push(groupResult);
+            }
+
+            if (indexResult.success) {
+                successful.push(indexResult);
+            } else {
+                failed.push(indexResult);
+            }
+        }
+
+        return {
+            successful,
+            failed,
+            totalProcessed: operations.length * 2, // Each operation has 2 cache sets
+            totalDuration: Date.now() - startTime
+        };
+    }
+
+    /**
+     * Check if all cache types are populated
+     */
+    static async isCachePopulated(): Promise<boolean> {
         try {
-            await this.cacheService.set(key, metadata, this.CACHE_TTL);
+            // Check metadata cache first
+            const metadataExists = await getCache(this.getMetadataCacheKey());
+            if (!metadataExists) {
+                return false;
+            }
 
-            this.logger.info('PageType cache metadata stored', metadata);
+            for (const type of this.CACHE_TYPES) {
+                const groupKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
+                const indexKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
+
+                const [groupExists, indexExists] = await Promise.all([
+                    getCache(groupKey),
+                    getCache(indexKey)
+                ]);
+
+                if (!groupExists || !indexExists) {
+                    return false;
+                }
+            }
+            return true;
         } catch (error) {
-            this.logger.error('Failed to store PageType cache metadata', {
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
-            throw error;
+            Logger.error('[PageTypeCacheService] Failed to check cache population:', error);
+            return false;
         }
     }
 
     /**
-     * Get cache metadata
+     * Clear all PageType cache entries
      */
-    async getMetadata(): Promise<CacheMetadata | null> {
-        const key = this.getMetadataKey();
-
+    static async clearCache(): Promise<void> {
         try {
-            return await this.cacheService.get<CacheMetadata>(key);
-        } catch (error) {
-            this.logger.error('Failed to get PageType cache metadata', {
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
-            return null;
-        }
-    }
-
-    /**
-     * Clear all PageType cache data
-     */
-    async clearAll(): Promise<void> {
-        try {
-            // Get all possible type keys
-            const types = [
-                'make', 'model', 'year', 'engine', 'part',
-                'makemodel', 'makepart', 'makemodelpart',
-                'makemodelyear'
-            ];
-
             const deletePromises = [];
 
-            // Delete all group and index keys
-            for (const type of types) {
-                deletePromises.push(
-                    this.cacheService.delete(this.getGroupKey(type)),
-                    this.cacheService.delete(this.getIndexKey(type))
-                );
+            // Add metadata key
+            deletePromises.push(delCache(this.getMetadataCacheKey()));
+
+            for (const type of this.CACHE_TYPES) {
+                const groupKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
+                const indexKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
+
+                deletePromises.push(delCache(groupKey));
+                deletePromises.push(delCache(indexKey));
             }
 
-            // Delete metadata
-            deletePromises.push(this.cacheService.delete(this.getMetadataKey()));
-
-            await Promise.allSettled(deletePromises);
-
-            this.logger.info('PageType cache cleared successfully');
+            await Promise.all(deletePromises);
+            Logger.info('[PageTypeCacheService] Cleared all PageType cache entries including metadata');
         } catch (error) {
-            this.logger.error('Failed to clear PageType cache', { error: error instanceof Error ? error.message : 'Unknown error' });
+            Logger.error('[PageTypeCacheService] Failed to clear cache:', error);
             throw error;
-        }
-    }
-
-    /**
-     * Check if cache exists for a specific type
-     */
-    async existsForType(type: string): Promise<boolean> {
-        try {
-            const groupExists = await this.cacheService.exists(this.getGroupKey(type));
-            const indexExists = await this.cacheService.exists(this.getIndexKey(type));
-
-            return groupExists && indexExists;
-        } catch (error) {
-            this.logger.error('Failed to check PageType cache existence', {
-                type,
-                error: error instanceof Error ? error.message : 'Unknown error'
-            });
-            return false;
         }
     }
 
     /**
      * Get cache statistics
      */
-    async getStats(): Promise<PageTypeCacheStats> {
+    static async getCacheStats(): Promise<{
+        totalKeys: number;
+        populatedTypes: string[];
+        missingTypes: string[];
+    }> {
+        const populatedTypes = [];
+        const missingTypes = [];
+        let totalKeys = 0;
+
         try {
-            const metadata = await this.getMetadata();
-            const cacheStats = await this.cacheService.getStats();
+            for (const type of this.CACHE_TYPES) {
+                const groupKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
+                const indexKey = `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
+
+                const [groupExists, indexExists] = await Promise.all([
+                    getCache(groupKey),
+                    getCache(indexKey)
+                ]);
+
+                if (groupExists && indexExists) {
+                    populatedTypes.push(type);
+                    totalKeys += 2;
+                } else {
+                    missingTypes.push(type);
+                }
+            }
 
             return {
-                metadata: metadata || {
-                    version: this.CACHE_VERSION,
-                    populatedAt: new Date(),
-                    totalRecords: 0,
-                    totalCacheKeys: 0,
-                    memorySizeMB: 0
-                },
-                redisStats: cacheStats,
-                isHealthy: metadata !== null
+                totalKeys,
+                populatedTypes,
+                missingTypes
             };
         } catch (error) {
-            this.logger.error('Failed to get PageType cache stats', { error: error instanceof Error ? error.message : 'Unknown error' });
-            throw error;
+            Logger.error('[PageTypeCacheService] Failed to get cache stats:', error);
+            return {
+                totalKeys: 0,
+                populatedTypes: [],
+                missingTypes: [...this.CACHE_TYPES]
+            };
         }
     }
 
     /**
-     * Warm up cache with batch operations
+     * Store cache metadata
      */
-    async warmUp(data: GroupedPageTypeData): Promise<void> {
-        this.logger.info('Starting PageType cache warm-up');
+    static async setMetadata(metadata: {
+        totalRecords: number;
+        types: string[];
+        typeCounts: { [type: string]: number };
+        lastUpdated: string;
+        memorySizeMB: number;
+        loadTimeMs: number;
+    }): Promise<CacheOperationResult> {
+        const startTime = Date.now();
 
-        const operations = [];
+        try {
+            const cacheKey = this.getMetadataCacheKey();
+            await setCache(cacheKey, JSON.stringify(metadata), false);
 
-        // Prepare batch operations for grouped data
-        for (const [type, items] of Object.entries(data)) {
-            operations.push(this.setGroupedData(type, items));
+            Logger.info(`[PageTypeCacheService] Cached metadata with ${metadata.totalRecords} total records`);
 
-            // Create indexed version
-            const indexed: IndexedPageTypeData = {};
-            items.forEach(item => {
-                indexed[item.key] = item;
-            });
+            return {
+                success: true,
+                operation: 'setMetadata',
+                type: 'metadata',
+                recordCount: metadata.totalRecords,
+                duration: Date.now() - startTime
+            };
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error(`[PageTypeCacheService] Failed to cache metadata:`, error);
 
-            operations.push(this.setIndexedData(type, indexed));
+            return {
+                success: false,
+                operation: 'setMetadata',
+                type: 'metadata',
+                error: errorMessage,
+                duration: Date.now() - startTime
+            };
         }
+    }
 
-        // Execute all operations in parallel
-        await Promise.allSettled(operations);
+    /**
+     * Get cache metadata
+     */
+    static async getMetadata(): Promise<{
+        totalRecords: number;
+        types: string[];
+        typeCounts: { [type: string]: number };
+        lastUpdated: string;
+        memorySizeMB: number;
+        loadTimeMs: number;
+    } | null> {
+        try {
+            const cacheKey = this.getMetadataCacheKey();
+            const cached = await getCache(cacheKey);
 
-        // Store metadata
-        const metadata: CacheMetadata = {
-            version: this.CACHE_VERSION,
-            populatedAt: new Date(),
-            totalRecords: Object.values(data).reduce((sum, items) => sum + items.length, 0),
-            totalCacheKeys: Object.keys(data).length * 2 + 1, // 2 keys per type + metadata
-            memorySizeMB: this.estimateMemoryUsage(data)
+            if (cached) {
+                const metadata = JSON.parse(cached);
+                Logger.debug(`[PageTypeCacheService] Retrieved metadata for ${metadata.totalRecords} records`);
+                return metadata;
+            }
+
+            return null;
+        } catch (error) {
+            Logger.error(`[PageTypeCacheService] Failed to retrieve metadata:`, error);
+            return null;
+        }
+    }
+
+    /**
+     * Get cache keys for a specific type
+     */
+    static getCacheKeys(type: string): { groupKey: string; indexKey: string } {
+        return {
+            groupKey: `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`,
+            indexKey: `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`
         };
-
-        await this.setMetadata(metadata);
-
-        this.logger.info('PageType cache warm-up completed', metadata);
     }
 
     /**
-     * Private helper methods
+     * Get metadata cache key
      */
-    private getGroupKey(type: string): string {
-        return `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
-    }
-
-    private getIndexKey(type: string): string {
-        return `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
-    }
-
-    private getMetadataKey(): string {
+    static getMetadataCacheKey(): string {
         return `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:metadata`;
     }
 
-    private estimateMemoryUsage(data: GroupedPageTypeData): number {
-        // Rough estimation: JSON.stringify and divide by 1MB
-        try {
-            const jsonString = JSON.stringify(data);
-            return Math.round(jsonString.length / (1024 * 1024) * 100) / 100; // Round to 2 decimals
-        } catch {
-            return 0;
-        }
+    /**
+     * Get all supported cache types
+     */
+    static getSupportedTypes(): string[] {
+        return [...this.CACHE_TYPES];
     }
-}
-
-/**
- * Type definitions for PageType cache
- */
-export interface PageTypeItem {
-    id: number;
-    value: string;
-    type: string;
-    key: string;
-    make_key?: string;
-    make_id?: number;
-    cylinder?: string;
-    liter?: string;
-}
-
-export interface GroupedPageTypeData {
-    [type: string]: PageTypeItem[];
-}
-
-export interface IndexedPageTypeData {
-    [key: string]: PageTypeItem;
-}
-
-export interface CacheMetadata {
-    version: string;
-    populatedAt: Date;
-    totalRecords: number;
-    totalCacheKeys: number;
-    memorySizeMB: number;
-}
-
-export interface PageTypeCacheStats {
-    metadata: CacheMetadata;
-    redisStats: any;
-    isHealthy: boolean;
 }

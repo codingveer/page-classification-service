@@ -1,5 +1,5 @@
 import Logger from "../../utils/shared/core/Logger";
-import { PageTypePreloadService } from "./pageType.preload.service";
+import PageTypePreloadService from "./pageType.preload.service";
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 
 interface CacheStatusResponse {

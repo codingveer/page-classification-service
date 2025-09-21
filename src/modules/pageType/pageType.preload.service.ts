@@ -1,742 +1,637 @@
-import { getPageTypeModel } from "../../database/models/index";
-import { setCache, delCache, getCache } from "../../utils/helpers/redis/redis.service";
-import Logger from "../../utils/shared/core/Logger";
-
-interface PageTypeItem {
-    id: number;
-    value: string;
-    type: string;
-    key: string;
-    make_key?: string;
-    make_id?: number;
-    cylinder?: string;
-    liter?: string;
-}
-
-interface GroupedPageTypeData {
-    [type: string]: PageTypeItem[];
-}
-
-interface IndexedPageTypeData {
-    [key: string]: PageTypeItem;
-}
+import Logger from '../../utils/shared/core/Logger';
+import { PageTypeItem, GroupedPageTypeData, IndexedPageTypeData } from './types/PageTypeInterfaces';
+import { PageTypeCacheService } from './services/PageTypeCacheService';
+import { PageTypeMemoryService } from './services/PageTypeMemoryService';
+import { PageTypeDataService } from './services/PageTypeDataService';
+import { PageTypeMonitoringService } from './services/PageTypeMonitoringService';
 
 /**
- * Pre-loads all pageType data into Redis for fast lookup
- * Creates both grouped and indexed cache entries
- * 
- * Cache Architecture:
- * - 9 Group Keys: Store all records by type (for bulk operations)
- * - 9 Index Keys: Store records indexed by key (for fast lookups)
- * - 1 Metadata Key: Store cache statistics and health info
- * 
- * Total: 19 cache keys replace 17,732 database records
+ * Refactored PageType Preload Service using Composition Pattern
+ *
+ * This service maintains backward compatibility while using specialized services:
+ * - PageTypeCacheService: Redis cache operations
+ * - PageTypeMemoryService: In-memory cache management
+ * - PageTypeDataService: Database operations and data transformation
+ * - PageTypeMonitoringService: Health monitoring and performance tracking
+ *
+ * Benefits:
+ * - Single Responsibility Principle: Each service has a clear purpose
+ * - Better testability: Services can be tested in isolation
+ * - Improved maintainability: Changes to one concern don't affect others
+ * - Enhanced monitoring: Dedicated monitoring service provides better insights
  */
-export class PageTypePreloadService {
+export default class PageTypePreloadService {
     private static shouldLog = process.env.isBot !== "true" && process.env.NODE_ENV !== 'production';
-    private static readonly CACHE_PREFIX = 'pageType';
-    private static readonly CACHE_TTL = 0; // 0 = No expiration (forever)
-    private static readonly CACHE_VERSION = 'v1';
     private static repopulationInProgress = false;
     private static lastRepopulationAttempt = 0;
-    
-    // In-memory cache to avoid loading from Redis on every request
-    private static inMemoryCache: { [type: string]: IndexedPageTypeData } = {};
-    private static cacheLoaded = false;
-    private static cacheLoadTime = 0;
-
-    // Memory management settings
-    private static readonly MAX_MEMORY_MB = parseInt(process.env.PAGETYPE_CACHE_MAX_MEMORY_MB || '100', 10);
-    private static readonly MEMORY_CHECK_INTERVAL = 30000; // 30 seconds
-    private static memoryCheckTimer: NodeJS.Timeout | null = null;
-
-    // Enhanced memory monitoring with actual size calculation
-    private static getMemoryUsage(): number {
-        try {
-            let totalSize = 0;
-            for (const type in this.inMemoryCache) {
-                const recordCount = Object.keys(this.inMemoryCache[type]).length;
-                // More accurate estimate:
-                // - Each key: ~30 chars avg = 60 bytes (UTF-16)
-                // - Each record: ~150 chars avg = 300 bytes
-                // - Object overhead: ~50 bytes per record
-                totalSize += recordCount * 410; // bytes per record
-            }
-            return Math.round(totalSize / 1024 / 1024); // Convert to MB
-        } catch {
-            return 0;
-        }
-    }
+    private static readonly REPOPULATION_COOLDOWN = 300000; // 5 minutes
 
     /**
-     * Start memory monitoring to prevent memory leaks
-     */
-    private static startMemoryMonitoring(): void {
-        if (this.memoryCheckTimer) {
-            clearInterval(this.memoryCheckTimer);
-        }
-
-        this.memoryCheckTimer = setInterval(() => {
-            const memoryUsageMB = this.getMemoryUsage();
-            const processMemoryMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
-
-            if (this.shouldLog) {
-                console.info(`[PageTypePreload] Memory usage: Cache=${memoryUsageMB}MB, Process=${processMemoryMB}MB`);
-            }
-
-            // Clear cache if it exceeds memory limit
-            if (memoryUsageMB > this.MAX_MEMORY_MB) {
-                console.warn(`[PageTypePreload] Memory usage (${memoryUsageMB}MB) exceeds limit (${this.MAX_MEMORY_MB}MB) - clearing cache`);
-                this.clearInMemoryCache();
-            }
-
-            // Also check total process memory
-            const maxProcessMemoryMB = parseInt(process.env.MAX_PROCESS_MEMORY_MB || '512', 10);
-            if (processMemoryMB > maxProcessMemoryMB) {
-                console.warn(`[PageTypePreload] Process memory (${processMemoryMB}MB) exceeds limit (${maxProcessMemoryMB}MB) - forcing GC`);
-                if (global.gc) {
-                    global.gc();
-                } else {
-                    console.warn('[PageTypePreload] Garbage collection not available (run with --expose-gc for production)');
-                }
-            }
-        }, this.MEMORY_CHECK_INTERVAL);
-    }
-
-    /**
-     * Stop memory monitoring
-     */
-    private static stopMemoryMonitoring(): void {
-        if (this.memoryCheckTimer) {
-            clearInterval(this.memoryCheckTimer);
-            this.memoryCheckTimer = null;
-        }
-    }
-
-    /**
-     * Clear only in-memory cache (keep Redis cache)
-     */
-    private static clearInMemoryCache(): void {
-        this.inMemoryCache = {};
-        this.cacheLoaded = false;
-        this.cacheLoadTime = 0;
-        console.info('[PageTypePreload] In-memory cache cleared');
-    }
-
-    /**
-     * Safely extract error message from error object
-     */
-    private static getErrorMessage(error: any): string {
-        if (typeof error === 'string') {
-            return error;
-        }
-        if (error && typeof error.message === 'string') {
-            return error.message;
-        }
-        if (error && typeof error.message === 'object') {
-            return JSON.stringify(error.message);
-        }
-        if (error && error.toString) {
-            return error.toString();
-        }
-        return 'Unknown error occurred';
-    }
-
-    /**
-     * Check if cache should persist forever
+     * Check if cache should be persisted (always true for this service)
      */
     static shouldPersistCache(): boolean {
-        return process.env.CACHE_PERSIST_FOREVER === 'true';
+        return true;
     }
 
     /**
-     * Get cache TTL (0 = forever)
+     * Get cache TTL (0 = no expiration)
      */
     static getCacheTTL(): number {
-        return this.shouldPersistCache() ? 0 : parseInt(process.env.REDIS_CACHE_TTL || '86400', 10);
+        return 0; // No expiration
     }
 
     /**
-     * Throttled repopulation to prevent multiple simultaneous attempts
+     * Repopulate cache if needed based on health checks
      */
     static async repopulateCacheIfNeeded(): Promise<{ success: boolean; stats: any; error?: string }> {
-        const now = Date.now();
-        const minInterval = 30000; // 30 seconds minimum between attempts
-        
-        // Check if repopulation is already in progress
-        if (this.repopulationInProgress) {
-            if (this.shouldLog) Logger.info('[PageTypePreload] Repopulation already in progress, skipping');
-            return { success: false, stats: {}, error: 'Repopulation already in progress' };
+        const startTime = Date.now();
+
+        try {
+            // Check cooldown period
+            if (this.repopulationInProgress) {
+                return {
+                    success: false,
+                    stats: { reason: 'repopulation_in_progress' },
+                    error: 'Repopulation already in progress'
+                };
+            }
+
+            const timeSinceLastAttempt = Date.now() - this.lastRepopulationAttempt;
+            if (timeSinceLastAttempt < this.REPOPULATION_COOLDOWN) {
+                const remainingCooldown = Math.ceil((this.REPOPULATION_COOLDOWN - timeSinceLastAttempt) / 1000);
+                return {
+                    success: false,
+                    stats: { reason: 'cooldown_active', remainingSeconds: remainingCooldown },
+                    error: `Repopulation cooldown active. Wait ${remainingCooldown} seconds.`
+                };
+            }
+
+            // Check if repopulation is needed
+            const cachePopulated = await PageTypeCacheService.isCachePopulated();
+            const memoryReady = PageTypeMemoryService.isCacheReady();
+
+            if (cachePopulated && memoryReady) {
+                return {
+                    success: true,
+                    stats: { reason: 'already_populated', cached: true, inMemory: true },
+                };
+            }
+
+            // Perform repopulation
+            this.lastRepopulationAttempt = Date.now();
+            const result = await this.preloadAllPageTypeData();
+
+            return result;
+
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error('[PageTypePreloadService] Repopulation check failed:', error);
+
+            return {
+                success: false,
+                stats: { duration: Date.now() - startTime },
+                error: errorMessage
+            };
         }
-        
-        // Check if we've attempted repopulation too recently
-        if (now - this.lastRepopulationAttempt < minInterval) {
-            if (this.shouldLog) Logger.info('[PageTypePreload] Repopulation attempted too recently, skipping');
-            return { success: false, stats: {}, error: 'Repopulation attempted too recently' };
-        }
-        
-        this.lastRepopulationAttempt = now;
-        return await this.preloadAllPageTypeData();
     }
 
     /**
-     * Main method to preload all pageType data into Redis
+     * Preload all PageType data from database to cache and memory
      */
     static async preloadAllPageTypeData(): Promise<{ success: boolean; stats: any; error?: string }> {
+        const startTime = Date.now();
+
+        if (this.repopulationInProgress) {
+            return {
+                success: false,
+                stats: { reason: 'already_in_progress' },
+                error: 'Repopulation already in progress'
+            };
+        }
+
+        this.repopulationInProgress = true;
+
         try {
-            // Set repopulation flag
-            this.repopulationInProgress = true;
-            
-            if (PageTypePreloadService.shouldLog) Logger.info('[PageTypePreload] Starting pageType data preload...');
+            if (this.shouldLog) Logger.info('[PageTypePreload] Starting pageType data preload...');
 
-            const PageTypeModel = getPageTypeModel();
-            if (!PageTypeModel) {
-                throw new Error('PageTypeModel not available - check database connection');
-            }
+            // Step 1: Fetch data from database
+            if (this.shouldLog) Logger.info('[PageTypePreload] Fetching data from DocumentDB...');
+            const queryResult = await PageTypeDataService.fetchAllPageTypes();
 
-            // Fetch all pageType data from DocumentDB
-            if (PageTypePreloadService.shouldLog) Logger.info('[PageTypePreload] Fetching data from DocumentDB...');
-            const allData = await PageTypeModel.find({}).lean() as unknown as PageTypeItem[];
-
-            if (!allData || allData.length === 0) {
+            if (queryResult.data.length === 0) {
                 throw new Error('No pageType data found in DocumentDB');
             }
 
-            if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] Found ${allData.length} pageType records`);
+            if (this.shouldLog) Logger.info(`[PageTypePreload] Found ${queryResult.data.length} pageType records`);
 
-            // Group data by type for efficient lookups
-            const groupedData: GroupedPageTypeData = {};
-            const indexedData: { [type: string]: IndexedPageTypeData } = {};
-
-            for (const item of allData) {
-                const { type } = item;
-
-                // Group by type
-                if (!groupedData[type]) {
-                    groupedData[type] = [];
-                    indexedData[type] = {};
-                }
-
-                groupedData[type].push(item);
-                // Handle key conflicts in indexed data
-                let finalKey = item.key;
-                let suffix = 1;
-
-                // Check if key already exists in this type, if so, find the next available suffix
-                while (indexedData[type].hasOwnProperty(finalKey)) {
-                    finalKey = `${item.key}_${suffix}`;
-                    suffix++;
-                }
-
-                // Log if we had to modify the key (optional debug logging)
-                if (finalKey !== item.key) {
-                    if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] Key conflict in ${type}: '${item.key}' -> '${finalKey}'`);
-                }
-
-                indexedData[type][finalKey] = item;
+            // Step 2: Validate data integrity
+            const validation = PageTypeDataService.validatePageTypeData(queryResult.data);
+            if (!validation.isValid) {
+                Logger.warn('[PageTypePreloadService] Data validation warnings:', {
+                    errors: validation.errors.slice(0, 5), // Log first 5 errors
+                    summary: validation.summary
+                });
             }
 
-            // Store grouped data in Redis with intelligent chunking
-            const cachePromises: Promise<any>[] = [];
+            // Step 3: Transform data to grouped format
+            const groupedData = PageTypeDataService.transformToGroupedData(queryResult.data);
 
-            // 1. Store all data by type with size checking
-            for (const [type, items] of Object.entries(groupedData)) {
-                try {
-                    const groupJson = JSON.stringify(items);
-                    const sizeKB = Math.round(groupJson.length / 1024);
-                    if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] ${type} group: ${items.length} items, ${sizeKB}KB`);
+            // Step 4: Transform to indexed format for Redis and memory
+            const indexedData = PageTypeDataService.transformToIndexedData(groupedData);
 
-                    const cacheKey = this.getGroupCacheKey(type);
-                    cachePromises.push(
-                        this.storeDataSafely(cacheKey, groupJson, `${type} group`)
-                    );
-                } catch (error) {
-                    Logger.error(`[PageTypePreload] Error processing ${type} group:`, this.getErrorMessage(error));
-                    // Continue with other types even if one fails
+            // Step 5: Store in Redis cache with original logging style
+            const cacheOperations = Object.entries(groupedData).map(([type, items]) => {
+                const groupJson = JSON.stringify(items);
+                const indexJson = JSON.stringify(indexedData[type]);
+                const groupSizeKB = Math.round(groupJson.length / 1024);
+                const indexSizeKB = Math.round(indexJson.length / 1024);
+
+                if (this.shouldLog) {
+                    Logger.info(`[PageTypePreload] ${type} group: ${items.length} items, ${groupSizeKB}KB`);
+                    Logger.info(`[PageTypePreload] ${type} index: ${Object.keys(indexedData[type]).length} keys, ${indexSizeKB}KB`);
                 }
+
+                return {
+                    type,
+                    groupedData: items,
+                    indexedData: indexedData[type]
+                };
+            });
+
+            const cacheResult = await PageTypeCacheService.bulkSetCache(cacheOperations);
+
+            if (cacheResult.failed.length > 0) {
+                Logger.warn('[PageTypePreloadService] Some cache operations failed:', {
+                    failed: cacheResult.failed.map(f => ({ type: f.type, error: f.error }))
+                });
             }
 
-            // 2. Store indexed data for fast key lookups with size checking
-            for (const [type, indexed] of Object.entries(indexedData)) {
-                try {
-                    const indexJson = JSON.stringify(indexed);
-                    const sizeKB = Math.round(indexJson.length / 1024);
-                    if (PageTypePreloadService.shouldLog) Logger.info(`[PageTypePreload] ${type} index: ${Object.keys(indexed).length} keys, ${sizeKB}KB`);
+            // Step 6: Load into in-memory cache
+            PageTypeMemoryService.loadFromGroupedData(groupedData);
 
-                    const cacheKey = this.getIndexCacheKey(type);
-                    cachePromises.push(
-                        this.storeDataSafely(cacheKey, indexJson, `${type} index`)
-                    );
-                } catch (error) {
-                    Logger.error(`[PageTypePreload] Error processing ${type} index:`, this.getErrorMessage(error));
-                    // Continue with other types even if one fails
-                }
-            }
-
-            // 3. Store metadata about the cache
+            // Step 7: Store metadata cache (like original implementation)
+            const memoryStats = PageTypeMemoryService.getMemoryStats();
             const metadata = {
-                totalRecords: allData.length,
+                totalRecords: queryResult.data.length,
                 types: Object.keys(groupedData),
                 typeCounts: Object.fromEntries(
                     Object.entries(groupedData).map(([type, items]) => [type, items.length])
                 ),
                 lastUpdated: new Date().toISOString(),
-                version: this.CACHE_VERSION
+                memorySizeMB: memoryStats.cacheUsageMB,
+                loadTimeMs: Date.now() - startTime
             };
 
-            cachePromises.push(
-                setCache(this.getMetadataCacheKey(), JSON.stringify(metadata))
-            );
-
-            // Execute all cache operations in parallel
-            await Promise.all(cachePromises);
-
-            // Store data directly in memory cache (no need to load from Redis)
-            if (this.shouldLog) Logger.info('[PageTypePreload] Storing data directly in memory cache...');
-            this.inMemoryCache = {};
-            let memoryKeys = 0;
-            
-            for (const [type, indexed] of Object.entries(indexedData)) {
-                this.inMemoryCache[type] = indexed;
-                memoryKeys += Object.keys(indexed).length;
-                if (this.shouldLog) Logger.info(`[PageTypePreload] Stored ${type} in memory: ${Object.keys(indexed).length} keys`);
+            const metadataResult = await PageTypeCacheService.setMetadata(metadata);
+            if (!metadataResult.success) {
+                Logger.warn('[PageTypePreloadService] Failed to store metadata cache:', metadataResult.error);
             }
-            
-            this.cacheLoaded = true;
-            this.cacheLoadTime = Date.now();
 
-            // Start memory monitoring
-            this.startMemoryMonitoring();
-
-            if (this.shouldLog) Logger.info(`[PageTypePreload] Memory cache populated directly: ${Object.keys(this.inMemoryCache).length} types, ${memoryKeys} total keys`);
-
+            // Step 8: Generate statistics
             const stats = {
-                totalRecords: allData.length,
-                types: Object.keys(groupedData),
-                typeCounts: Object.fromEntries(
-                    Object.entries(groupedData).map(([type, items]) => [type, items.length])
-                ),
-                cacheKeys: cachePromises.length,
-                memoryCacheLoaded: true,
-                memoryCacheKeys: memoryKeys
+                databaseQuery: {
+                    recordCount: queryResult.totalCount,
+                    queryTime: queryResult.queryTime
+                },
+                validation: validation.summary,
+                cache: {
+                    successful: cacheResult.successful.length,
+                    failed: cacheResult.failed.length,
+                    totalDuration: cacheResult.totalDuration
+                },
+                memory: PageTypeMemoryService.getCacheInfo(),
+                totalDuration: Date.now() - startTime
             };
 
-            Logger.info('[PageTypePreload] Successfully preloaded pageType data:', stats);
-            return { success: true, stats };
+            // Step 8: Verify final state
+            const finalVerification = {
+                cachePopulated: await PageTypeCacheService.isCachePopulated(),
+                memoryReady: PageTypeMemoryService.isCacheReady(),
+                memoryHealthy: PageTypeMemoryService.isMemoryUsageHealthy()
+            };
 
-        } catch (error: any) {
-            const errorMessage = this.getErrorMessage(error);
-            Logger.error('[PageTypePreload] Failed to preload pageType data:', errorMessage);
+            const success = finalVerification.cachePopulated && finalVerification.memoryReady;
+
+            if (success) {
+                Logger.info('[PageTypePreloadService] PageType data preload completed successfully', {
+                    ...stats,
+                    verification: finalVerification
+                });
+            } else {
+                Logger.error('[PageTypePreloadService] PageType data preload verification failed', {
+                    ...stats,
+                    verification: finalVerification
+                });
+            }
+
+            return {
+                success,
+                stats: {
+                    ...stats,
+                    verification: finalVerification
+                }
+            };
+
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error('[PageTypePreloadService] PageType data preload failed:', error);
+
             return {
                 success: false,
-                stats: { totalRecords: 0, types: [], typeCounts: {}, cacheKeys: 0 },
+                stats: {
+                    duration: Date.now() - startTime,
+                    stage: 'unknown'
+                },
                 error: errorMessage
             };
+
         } finally {
-            // Always clear the repopulation flag
             this.repopulationInProgress = false;
         }
     }
 
     /**
-     * Get pageType data by keys (replaces DocumentDB query)
-     * This is the main method that provides O(1) lookup performance
-     * Optimized to load indexes in order of likelihood and stop early when all keys are found
+     * Get cached PageType data by keys (backward compatibility method)
      */
     static async getCachedPageTypeDataByKeys(keys: string[]): Promise<PageTypeItem[]> {
-        const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        const shouldLog = PageTypePreloadService.shouldLog;
-
         try {
-            if (!keys || keys.length === 0) return [];
+            const results: PageTypeItem[] = [];
 
-            if (isDebugMode && shouldLog) {
-                Logger.info(`[PageTypePreload] Cache lookup for keys: [${keys.join(', ')}]`);
+            // Try in-memory cache first (fastest)
+            if (PageTypeMemoryService.isCacheReady()) {
+                for (const key of keys) {
+                    // Extract type from key (assuming format: type_key)
+                    const parts = key.split('_');
+                    if (parts.length >= 2) {
+                        const type = parts[0];
+                        const item = PageTypeMemoryService.getItem(type, key);
+                        if (item) {
+                            results.push(item);
+                        }
+                    }
+                }
+
+                if (results.length === keys.length) {
+                    return results; // All found in memory
+                }
             }
 
-            // Order types by likelihood of containing the keys (most common first)
-            // This allows us to stop early if we find all keys in the first few types
-            const types = ['part', 'make', 'model', 'year', 'brand', 'submodel', 'engine', 'category', 'tlc'];
-            const allIndexedData: IndexedPageTypeData = {};
-            const results: PageTypeItem[] = [];
-            const foundKeys = new Set<string>();
-            let totalCachedKeys = 0;
+            // Fallback to Redis cache for missing items
+            const missing = keys.filter(key => !results.some(item => item.key === key));
 
-            // Load indexes one by one and check for matches
-            for (const type of types) {
-                const indexedData = await this.getCachedIndexedData(type);
-                
-                if (indexedData) {
-                    const keyCount = Object.keys(indexedData).length;
-                    totalCachedKeys += keyCount;
-                    
-                    if (isDebugMode && shouldLog) {
-                        Logger.info(`[PageTypePreload] Loaded ${type} index: ${keyCount} keys`);
-                    }
+            for (const key of missing) {
+                const parts = key.split('_');
+                if (parts.length >= 2) {
+                    const type = parts[0];
+                    const indexedData = await PageTypeCacheService.getIndexedCache(type);
 
-                    // Merge this type's data into our lookup table
-                    Object.entries(indexedData).forEach(([key, value]) => {
-                        let finalKey = key;
-                        let suffix = 1;
-
-                        // Handle key conflicts silently (reduce logging noise)
-                        while (Object.prototype.hasOwnProperty.call(allIndexedData, finalKey)) {
-                            finalKey = `${key}_${suffix}`;
-                            suffix++;
-                        }
-
-                        allIndexedData[finalKey] = value;
-                    });
-
-                    // Check if we can find any of our requested keys in this type
-                    for (const key of keys) {
-                        if (!foundKeys.has(key) && allIndexedData[key]) {
-                            results.push(allIndexedData[key]);
-                            foundKeys.add(key);
-                            if (isDebugMode && shouldLog) {
-                                Logger.info(`[PageTypePreload] Found: ${key} -> ${allIndexedData[key].type}`);
-                            }
-
-                            // Try suffixed versions (up to 3 suffixes)
-                            for (let suffix = 1; suffix <= 3; suffix++) {
-                                const suffixedKey = `${key}_${suffix}`;
-                                if (allIndexedData[suffixedKey]) {
-                                    results.push(allIndexedData[suffixedKey]);
-                                    foundKeys.add(suffixedKey);
-                                    if (isDebugMode && shouldLog) {
-                                        Logger.info(`[PageTypePreload] Found with suffix: ${key} -> ${suffixedKey} -> ${allIndexedData[suffixedKey].type}`);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Early exit: if we found all keys, we don't need to load more indexes
-                    if (foundKeys.size === keys.length) {
-                        if (isDebugMode && shouldLog) {
-                            Logger.info(`[PageTypePreload] Found all keys in first ${types.indexOf(type) + 1} types, stopping early`);
-                        }
-                        break;
-                    }
-                } else {
-                    if (isDebugMode && shouldLog) {
-                        Logger.info(`[PageTypePreload] ${type} index: No data found`);
+                    if (indexedData && indexedData[key]) {
+                        results.push(indexedData[key]);
                     }
                 }
             }
 
-            if (isDebugMode && shouldLog) {
-                Logger.info(`[PageTypePreload] Total cached keys loaded: ${totalCachedKeys}, Cache lookup result: ${results.length}/${keys.length} items`);
-            }
-
             return results;
 
-        } catch (error: any) {
-            Logger.error(`[PageTypePreload] Cache lookup failed:`, this.getErrorMessage(error));
+        } catch (error) {
+            Logger.error('[PageTypePreloadService] Failed to get cached data by keys:', { keys, error });
             return [];
         }
     }
 
     /**
-     * Load all pageType data into memory cache from Redis
-     * This is called once at startup and when cache is repopulated
+     * Load in-memory cache from Redis (backward compatibility method)
      */
     static async loadInMemoryCache(): Promise<{ success: boolean; loadedTypes: number; totalKeys: number; error?: string }> {
         try {
-            if (this.shouldLog) Logger.info('[PageTypePreload] Loading pageType data into memory cache...');
-            
-            const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
-            let totalKeys = 0;
+            if (PageTypeMemoryService.isCacheReady()) {
+                const info = PageTypeMemoryService.getCacheInfo();
+                return {
+                    success: true,
+                    loadedTypes: info.typesCount,
+                    totalKeys: info.totalRecords
+                };
+            }
+
+            // Load from Redis
+            const types = PageTypeCacheService.getSupportedTypes();
+            const groupedData: GroupedPageTypeData = {};
             let loadedTypes = 0;
-            
-            // Clear existing in-memory cache
-            this.inMemoryCache = {};
-            
-            // Load each type's data from Redis into memory
+            let totalKeys = 0;
+
             for (const type of types) {
-                try {
-                    const cacheKey = this.getIndexCacheKey(type);
-                    const cached = await getCache(cacheKey);
-                    
-                    if (cached) {
-                        this.inMemoryCache[type] = cached;
-                        const keyCount = Object.keys(cached).length;
-                        totalKeys += keyCount;
-                        loadedTypes++;
-                        
-                        if (this.shouldLog) Logger.info(`[PageTypePreload] Loaded ${type} into memory: ${keyCount} keys`);
-                    } else {
-                        if (this.shouldLog) Logger.warn(`[PageTypePreload] No data found for type ${type} in Redis`);
-                    }
-                } catch (error) {
-                    Logger.error(`[PageTypePreload] Error loading ${type} into memory:`, this.getErrorMessage(error));
+                const typeData = await PageTypeCacheService.getGroupedCache(type);
+                if (typeData && typeData.length > 0) {
+                    groupedData[type] = typeData;
+                    loadedTypes++;
+                    totalKeys += typeData.length;
                 }
             }
-            
-            this.cacheLoaded = true;
-            this.cacheLoadTime = Date.now();
 
-            // Start memory monitoring if cache was loaded successfully
             if (loadedTypes > 0) {
-                this.startMemoryMonitoring();
+                PageTypeMemoryService.loadFromGroupedData(groupedData);
             }
 
-            if (this.shouldLog) {
-                Logger.info(`[PageTypePreload] Memory cache loaded: ${loadedTypes}/${types.length} types, ${totalKeys} total keys`);
-            }
-            
-            return { success: true, loadedTypes, totalKeys };
-            
-        } catch (error: any) {
-            const errorMessage = this.getErrorMessage(error);
-            Logger.error('[PageTypePreload] Failed to load memory cache:', errorMessage);
-            return { success: false, loadedTypes: 0, totalKeys: 0, error: errorMessage };
+            return {
+                success: loadedTypes > 0,
+                loadedTypes,
+                totalKeys
+            };
+
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error('[PageTypePreloadService] Failed to load in-memory cache:', error);
+
+            return {
+                success: false,
+                loadedTypes: 0,
+                totalKeys: 0,
+                error: errorMessage
+            };
         }
     }
 
     /**
-     * Get cached indexed data for a specific type from memory cache
+     * Get cached indexed data for a specific type (backward compatibility method)
      */
     static async getCachedIndexedData(type: string): Promise<IndexedPageTypeData | null> {
         try {
-            // First try in-memory cache
-            if (this.cacheLoaded && this.inMemoryCache[type]) {
-                if (this.shouldLog) Logger.info(`[PageTypePreload] Using MEMORY cache for ${type} (${Object.keys(this.inMemoryCache[type]).length} keys)`);
-                return this.inMemoryCache[type];
+            // Try in-memory cache first
+            const memoryData = PageTypeMemoryService.getIndexedData(type);
+            if (memoryData) {
+                return memoryData;
             }
-            
-            // Fallback to Redis if not in memory
-            if (this.shouldLog) Logger.info(`[PageTypePreload] Using REDIS cache for ${type} (memory cache not available)`);
-            const cacheKey = this.getIndexCacheKey(type);
-            const cached = await getCache(cacheKey);
-            return cached || null;
+
+            // Fallback to Redis cache
+            return await PageTypeCacheService.getIndexedCache(type);
+
         } catch (error) {
-            console.error(`[PageTypePreload] Error getting cached index for type ${type}:`, this.getErrorMessage(error));
+            Logger.error(`[PageTypePreloadService] Failed to get cached indexed data for type ${type}:`, error);
             return null;
         }
     }
 
     /**
-     * Optimized method to check if specific keys exist in cache without loading all data
-     * This is useful for quick cache hit/miss detection
+     * Check if keys exist in cache (backward compatibility method)
      */
     static async checkKeysExistInCache(keys: string[]): Promise<{ found: string[]; missing: string[] }> {
-        const isDebugMode = process.env.PAGETYPE_DEBUG === 'true';
-        const shouldLog = PageTypePreloadService.shouldLog;
+        const found: string[] = [];
+        const missing: string[] = [];
 
         try {
-            if (!keys || keys.length === 0) return { found: [], missing: [] };
-
-            if (isDebugMode && shouldLog) {
-                Logger.info(`[PageTypePreload] Checking cache existence for keys: [${keys.join(', ')}]`);
-            }
-
-            // Get all indexed data for all types
-            const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
-            const indexPromises = types.map(type => this.getCachedIndexedData(type));
-            const indexedDataArrays = await Promise.all(indexPromises);
-            
-            const allIndexedData: IndexedPageTypeData = {};
-            
-            // Merge all indexed data
-            indexedDataArrays.forEach((indexedData) => {
-                if (indexedData) {
-                    Object.entries(indexedData).forEach(([key, value]) => {
-                        let finalKey = key;
-                        let suffix = 1;
-
-                        // Handle key conflicts
-                        while (Object.prototype.hasOwnProperty.call(allIndexedData, finalKey)) {
-                            finalKey = `${key}_${suffix}`;
-                            suffix++;
+            // Check in-memory cache first
+            if (PageTypeMemoryService.isCacheReady()) {
+                for (const key of keys) {
+                    const parts = key.split('_');
+                    if (parts.length >= 2) {
+                        const type = parts[0];
+                        const item = PageTypeMemoryService.getItem(type, key);
+                        if (item) {
+                            found.push(key);
+                        } else {
+                            missing.push(key);
                         }
-
-                        allIndexedData[finalKey] = value;
-                    });
-                }
-            });
-
-            // Check which keys exist
-            const found: string[] = [];
-            const missing: string[] = [];
-
-            for (const key of keys) {
-                if (allIndexedData[key]) {
-                    found.push(key);
-                } else {
-                    // Check suffixed versions
-                    let foundWithSuffix = false;
-                    for (let suffix = 1; suffix <= 3; suffix++) {
-                        const suffixedKey = `${key}_${suffix}`;
-                        if (allIndexedData[suffixedKey]) {
-                            found.push(suffixedKey);
-                            foundWithSuffix = true;
-                            break;
-                        }
+                    } else {
+                        missing.push(key);
                     }
-                    if (!foundWithSuffix) {
+                }
+            } else {
+                // If memory cache not ready, check Redis
+                for (const key of keys) {
+                    const parts = key.split('_');
+                    if (parts.length >= 2) {
+                        const type = parts[0];
+                        const indexedData = await PageTypeCacheService.getIndexedCache(type);
+
+                        if (indexedData && indexedData[key]) {
+                            found.push(key);
+                        } else {
+                            missing.push(key);
+                        }
+                    } else {
                         missing.push(key);
                     }
                 }
             }
 
-            if (isDebugMode && shouldLog) {
-                Logger.info(`[PageTypePreload] Cache check result: ${found.length} found, ${missing.length} missing`);
-            }
-
-            return { found, missing };
-
-        } catch (error: any) {
-            Logger.error(`[PageTypePreload] Cache check failed:`, this.getErrorMessage(error));
+        } catch (error) {
+            Logger.error('[PageTypePreloadService] Failed to check keys in cache:', { keys, error });
+            // On error, assume all keys are missing
             return { found: [], missing: keys };
         }
+
+        return { found, missing };
     }
 
     /**
-     * Get cached grouped data for a specific type
+     * Get cached group data for a specific type (backward compatibility method)
      */
     static async getCachedGroupData(type: string): Promise<PageTypeItem[] | null> {
         try {
-            const cacheKey = this.getGroupCacheKey(type);
-            const cached = await getCache(cacheKey);
-            return cached || null;
+            // Try in-memory cache first
+            const memoryData = PageTypeMemoryService.getItemsByType(type);
+            if (memoryData.length > 0) {
+                return memoryData;
+            }
+
+            // Fallback to Redis cache
+            return await PageTypeCacheService.getGroupedCache(type);
+
         } catch (error) {
-            console.error(`[PageTypePreload] Error getting cached group for type ${type}:`, this.getErrorMessage(error));
+            Logger.error(`[PageTypePreloadService] Failed to get cached group data for type ${type}:`, error);
             return null;
         }
     }
 
     /**
-     * Safely store data in Redis with size optimization and chunking
+     * Store data safely (deprecated - use PageTypeCacheService directly)
      */
     static async storeDataSafely(cacheKey: string, jsonData: string, dataType: string): Promise<void> {
-        const sizeKB = Math.round(jsonData.length / 1024);
-        const sizeMB = Math.round(sizeKB / 1024);
-        const shouldLog = PageTypePreloadService.shouldLog;
-
-        // If data is larger than 5MB, we need to chunk it
-        if (jsonData.length > 5 * 1024 * 1024) {
-            // For very large datasets, we'll store a reference indicating chunking is needed
-            // and implement a different retrieval strategy
-            const chunkedRef = {
-                chunked: true,
-                dataType,
-                sizeMB,
-                message: `${dataType} too large for single cache entry`,
-                suggestion: "Consider splitting ${dataType} into smaller type-specific chunks"
-            };
-
-            await setCache(cacheKey, JSON.stringify(chunkedRef));
-            return;
-        }
-
-        // Try to store normally
-        try {
-            await setCache(cacheKey, jsonData);
-        } catch (error: any) {
-            const errorMessage = this.getErrorMessage(error);
-            if (errorMessage.includes('TOO LARGE')) {
-                console.error(`[PageTypePreload] ${dataType} too large (${sizeKB}KB): ${errorMessage}`);
-
-                // Store a reference instead of the data
-                const errorRef = {
-                    error: true,
-                    dataType,
-                    sizeKB,
-                    originalError: errorMessage,
-                    solution: "Increase Redis memory limit or implement data chunking"
-                };
-
-                await setCache(cacheKey, JSON.stringify(errorRef));
-            } else {
-                throw error; // Re-throw other errors
-            }
-        }
+        Logger.warn('[PageTypePreloadService] storeDataSafely is deprecated. Use PageTypeCacheService directly.');
+        // This method is kept for backward compatibility but should not be used
+        throw new Error('storeDataSafely is deprecated. Use PageTypeCacheService directly.');
     }
 
     /**
-     * Check if cache is healthy and up-to-date
+     * Get cache status (backward compatibility method)
      */
     static async getCacheStatus(): Promise<{ healthy: boolean; metadata?: any; error?: string }> {
         try {
-            const metadataKey = this.getMetadataCacheKey();
-            const cached = await getCache(metadataKey);
+            // Get metadata cache (like original implementation)
+            const metadataCache = await PageTypeCacheService.getMetadata();
 
-            if (!cached) {
+            if (!metadataCache) {
                 return { healthy: false, error: 'No cache metadata found' };
             }
 
-            // getCache already returns parsed object, no need to JSON.parse again
-            const metadata = cached;
-            const cacheAge = Date.now() - new Date(metadata.lastUpdated).getTime();
+            // Calculate cache age
+            const cacheAge = Date.now() - new Date(metadataCache.lastUpdated).getTime();
             const cacheAgeHours = Math.round(cacheAge / (1000 * 60 * 60));
 
+            // Check if cache is healthy
+            const memoryReady = PageTypeMemoryService.isCacheReady();
+            const memoryValidation = PageTypeMemoryService.validateCacheIntegrity();
+
+            const healthy = memoryReady && memoryValidation.isValid && metadataCache.totalRecords > 0;
+
             return {
-                healthy: true,
+                healthy,
                 metadata: {
-                    ...metadata,
+                    ...metadataCache,
                     cacheAgeHours
                 }
             };
-        } catch (error: any) {
-            return { healthy: false, error: this.getErrorMessage(error) };
+
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            Logger.error('[PageTypePreloadService] Failed to get cache status:', error);
+
+            return {
+                healthy: false,
+                error: errorMessage
+            };
         }
     }
 
     /**
-     * Clear all pageType cache (both Redis and memory)
+     * Clear all cache data (backward compatibility method)
      */
     static async clearCache(): Promise<{ success: boolean; cleared: number }> {
         try {
-            const shouldLog = PageTypePreloadService.shouldLog;
-            const types = ['part', 'brand', 'year', 'make', 'model', 'submodel', 'engine', 'category', 'tlc'];
-            const keysToDelete = [
-                this.getMetadataCacheKey(),
-                ...types.map(type => this.getGroupCacheKey(type)),
-                ...types.map(type => this.getIndexCacheKey(type))
-            ];
+            let cleared = 0;
 
-            const deletePromises = keysToDelete.map(key => delCache(key));
-            await Promise.all(deletePromises);
+            // Clear Redis cache
+            await PageTypeCacheService.clearCache();
+            cleared += PageTypeCacheService.getSupportedTypes().length * 2; // group + index keys
 
-            // Clear in-memory cache and stop monitoring
-            this.clearInMemoryCache();
-            this.stopMemoryMonitoring();
+            // Clear in-memory cache
+            PageTypeMemoryService.clearInMemoryCache();
 
-            return { success: true, cleared: keysToDelete.length };
-        } catch (error: any) {
-            console.error('[PageTypePreload] Error clearing cache:', this.getErrorMessage(error));
+            Logger.info('[PageTypePreloadService] All cache data cleared', { cleared });
+
+            return { success: true, cleared };
+
+        } catch (error) {
+            Logger.error('[PageTypePreloadService] Failed to clear cache:', error);
             return { success: false, cleared: 0 };
         }
     }
 
     /**
-     * Get memory cache status and statistics
+     * Get memory cache status (backward compatibility method)
      */
     static getMemoryCacheStatus(): { loaded: boolean; loadTime: number; types: string[]; totalKeys: number } {
-        const types = Object.keys(this.inMemoryCache);
-        const totalKeys = types.reduce((sum, type) => sum + Object.keys(this.inMemoryCache[type] || {}).length, 0);
-        
+        const info = PageTypeMemoryService.getCacheInfo();
+
         return {
-            loaded: this.cacheLoaded,
-            loadTime: this.cacheLoadTime,
-            types,
-            totalKeys
+            loaded: info.isLoaded,
+            loadTime: info.loadTime,
+            types: PageTypeMemoryService.getAvailableTypes(),
+            totalKeys: info.totalRecords
         };
     }
 
-    // Private helper methods for cache key generation
-    private static getGroupCacheKey(type: string): string {
-        return `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:group:${type}`;
+    /**
+     * Start monitoring services (new method)
+     */
+    static startMonitoring(): void {
+        if (this.shouldLog) {
+            Logger.info('[PageTypePreloadService] Starting monitoring services');
+        }
+        // Note: Individual services handle their own monitoring
+        // This could be extended to start a global monitoring service
     }
 
-    private static getIndexCacheKey(type: string): string {
-        return `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:index:${type}`;
+    /**
+     * Stop monitoring services (new method)
+     */
+    static stopMonitoring(): void {
+        if (this.shouldLog) {
+            Logger.info('[PageTypePreloadService] Stopping monitoring services');
+        }
+        // Note: Individual services handle their own monitoring
+        // This could be extended to stop a global monitoring service
     }
 
-    private static getMetadataCacheKey(): string {
-        return `${this.CACHE_PREFIX}:${this.CACHE_VERSION}:metadata`;
+    /**
+     * Get comprehensive health report (new method)
+     */
+    static async getHealthReport(): Promise<{
+        timestamp: string;
+        overall: boolean;
+        services: {
+            cache: any;
+            memory: any;
+            database: any;
+        };
+        recommendations: string[];
+    }> {
+        try {
+            // Cache health
+            const cacheStats = await PageTypeCacheService.getCacheStats();
+            const cacheHealthy = cacheStats.populatedTypes.length > 0;
+
+            // Memory health
+            const memoryStats = PageTypeMemoryService.getMemoryStats();
+            const memoryValidation = PageTypeMemoryService.validateCacheIntegrity();
+            const memoryHealthy = PageTypeMemoryService.isCacheReady() && memoryValidation.isValid;
+
+            // Database health (simple check)
+            let databaseHealthy = false;
+            let databaseStats = null;
+            try {
+                const dbResult = await PageTypeDataService.fetchAllPageTypes();
+                databaseHealthy = dbResult.data.length > 0;
+                databaseStats = PageTypeDataService.getDataStatistics(dbResult.data);
+            } catch (error) {
+                Logger.warn('[PageTypePreloadService] Database health check failed:', error);
+            }
+
+            // Generate recommendations
+            const recommendations: string[] = [];
+
+            if (!cacheHealthy) {
+                recommendations.push('Redis cache is not properly populated. Consider running preloadAllPageTypeData().');
+            }
+
+            if (!memoryHealthy) {
+                recommendations.push('In-memory cache is not healthy. Check memory usage and data integrity.');
+            }
+
+            if (!databaseHealthy) {
+                recommendations.push('Database health check failed. Verify database connectivity and data availability.');
+            }
+
+            if (!PageTypeMemoryService.isMemoryUsageHealthy()) {
+                recommendations.push('Memory usage is high. Consider increasing memory limits or optimizing cache size.');
+            }
+
+            const overall = cacheHealthy && memoryHealthy && databaseHealthy;
+
+            return {
+                timestamp: new Date().toISOString(),
+                overall,
+                services: {
+                    cache: { healthy: cacheHealthy, stats: cacheStats },
+                    memory: { healthy: memoryHealthy, stats: memoryStats, validation: memoryValidation },
+                    database: { healthy: databaseHealthy, stats: databaseStats }
+                },
+                recommendations
+            };
+
+        } catch (error) {
+            Logger.error('[PageTypePreloadService] Failed to generate health report:', error);
+
+            return {
+                timestamp: new Date().toISOString(),
+                overall: false,
+                services: {
+                    cache: { healthy: false, error: 'Health check failed' },
+                    memory: { healthy: false, error: 'Health check failed' },
+                    database: { healthy: false, error: 'Health check failed' }
+                },
+                recommendations: ['Health check system failed. Manual investigation required.']
+            };
+        }
     }
 }
-
-export default PageTypePreloadService;

@@ -3,7 +3,7 @@ import patternPriority from "./pattern.priority";
 import { getProductModel, getPageTypeModel } from "../../database/models/index";
 import { decodeForPageType } from "../../utils/shared/decode";
 import productsHandler from "../products/products.service";
-import { PageTypePreloadService } from "./pageType.preload.service";
+import PageTypePreloadService from "./pageType.preload.service";
 import { decodeSpecialCharacters, encodeSpecialCharacters } from "./pageType.helper";
 import Logger from "../../utils/shared/core/Logger";
 

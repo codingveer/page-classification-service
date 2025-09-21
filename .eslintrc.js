@@ -8,14 +8,19 @@ module.exports = {
     "extends": [
         "eslint:recommended",
         "plugin:@typescript-eslint/eslint-recommended",
-        "plugin:@typescript-eslint/recommended"
+        "plugin:@typescript-eslint/recommended",
+        "prettier"
+    ],
+    "plugins": [
+        "@typescript-eslint",
+        "prettier"
     ],
     "overrides": [
         {
             "env": {
                 "node": true
             },
-            files: ["*.ts"],
+            files: ["*.ts", "*.js"],
             parserOptions: {
                 project: "./tsconfig.json",
             },
@@ -30,12 +35,69 @@ module.exports = {
         SharedArrayBuffer: "readonly",
     },
     "rules": {
-        "@typescript-eslint/no-floating-promises": "off",
+        // Prettier integration
+        "prettier/prettier": "error",
+
+        // TypeScript specific rules
+        "@typescript-eslint/no-floating-promises": "warn",
         "@typescript-eslint/strict-boolean-expressions": "off",
-        "@typescript-eslint/indent": ["warn", 4],
-        "@typescript-eslint/no-explicit-any": "off",
-        "@typescript-eslint/no-unused-vars": "off",
-        "no-async-promise-executor": "off",
-        "no-prototype-builtins": "off",
-    }
+        "@typescript-eslint/indent": "off", // Let prettier handle indentation
+        "@typescript-eslint/no-explicit-any": "warn",
+        "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+        "@typescript-eslint/explicit-function-return-type": "off",
+        "@typescript-eslint/explicit-module-boundary-types": "off",
+        "@typescript-eslint/no-non-null-assertion": "warn",
+        "@typescript-eslint/prefer-const": "error",
+        "@typescript-eslint/no-var-requires": "error",
+
+        // Code quality rules
+        "no-async-promise-executor": "warn",
+        "no-prototype-builtins": "warn",
+        "no-console": "warn",
+        "no-debugger": "error",
+        "no-duplicate-imports": "error",
+        "no-unreachable": "error",
+        "no-unused-expressions": "error",
+        "prefer-const": "error",
+        "prefer-template": "error",
+        "no-var": "error",
+
+        // Best practices
+        "eqeqeq": ["error", "always"],
+        "curly": ["error", "all"],
+        "no-eval": "error",
+        "no-implied-eval": "error",
+        "no-new-func": "error",
+        "no-return-assign": "error",
+        "no-sequences": "error",
+        "no-throw-literal": "error",
+        "no-unmodified-loop-condition": "error",
+        "no-unused-labels": "error",
+        "no-useless-call": "error",
+        "no-useless-concat": "error",
+        "no-useless-escape": "error",
+        "no-useless-return": "error",
+        "radix": "error",
+        "require-await": "error",
+
+        // Node.js specific
+        "no-path-concat": "error",
+        "no-process-exit": "error",
+
+        // Style (handled by prettier, but some logical rules)
+        "max-len": ["warn", { "code": 120, "ignoreComments": true, "ignoreStrings": true }],
+        "max-lines": ["warn", { "max": 500, "skipComments": true }],
+        "max-lines-per-function": ["warn", { "max": 100, "skipComments": true }],
+        "complexity": ["warn", 15],
+        "max-depth": ["warn", 4],
+        "max-nested-callbacks": ["warn", 4],
+        "max-params": ["warn", 5]
+    },
+    "ignorePatterns": [
+        "node_modules/",
+        "dist/",
+        "build/",
+        "coverage/",
+        "*.min.js"
+    ]
 }

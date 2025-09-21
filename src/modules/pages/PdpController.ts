@@ -107,11 +107,21 @@ export default class PdpController extends BaseController {
         result.productDetails = result?.productDetails ? result.productDetails : pageData?.productDetails || productDetails;
 
         if (productsData) {
-            const productAttributes = [...(result?.productDetails?.productAttributes || [])];
+            const existingProductAttributes = result?.productDetails?.productAttributes;
+            const productAttributes = Array.isArray(existingProductAttributes) ? [...existingProductAttributes] : [];
             const skuTitle = result?.productDetails?.skuTitle;
             result.productDetails = {...(result?.productDetails || {}), ...productsData};
             result.productDetails.productAttributes = productAttributes.length ? productAttributes : productsData?.productAttributes;
             result.productDetails.skuTitle = productsData?.skuTitle ? productsData.skuTitle : skuTitle;
+        }
+
+        // Convert productAttributes from object to array format if needed
+        if (result?.productDetails?.productAttributes && !Array.isArray(result.productDetails.productAttributes)) {
+            const attributesObject = result.productDetails.productAttributes;
+            result.productDetails.productAttributes = Object.entries(attributesObject).map(([label, value]) => ({
+                label,
+                value
+            }));
         }
 
         result.headings = {}
@@ -178,11 +188,13 @@ export default class PdpController extends BaseController {
                     }
                 });
 
-                (result as any).productDetails.productAttributes.forEach((item) => {
-                    if (item.label === 'Location' && result?.productDetails?.fitNotes?.[0]?.location) {
-                        item.value = result?.productDetails?.fitNotes[0].location;
-                    }
-                });
+                if (Array.isArray((result as any).productDetails.productAttributes)) {
+                    (result as any).productDetails.productAttributes.forEach((item) => {
+                        if (item.label === 'Location' && result?.productDetails?.fitNotes?.[0]?.location) {
+                            item.value = result?.productDetails?.fitNotes[0].location;
+                        }
+                    });
+                }
 
                 if (!(result as any).productDetails.seRequired) {
                     (result as any).productDetails.seRequired = result.vehicleFitments?.seRequired ?? false
