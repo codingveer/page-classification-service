@@ -368,23 +368,25 @@ async function getPageTypeDataWithFallback(urlParams: string[]): Promise<ParamTy
                 Logger.warn(`[PageType-${requestId}] Complete cache miss: No items found in cache`);
             }
             
-            // Only trigger repopulation if cache is actually unhealthy
-            setImmediate(async () => {
-                try {
-                    const cacheStatus = await PageTypePreloadService.getCacheStatus();
-                    if (!cacheStatus.healthy) {
-                        if (shouldLog) Logger.info(`[PageType-${requestId}] Background repopulation: Cache not healthy, preloading...`);
-                        const result = await PageTypePreloadService.repopulateCacheIfNeeded();
-                        if (result.success) {
-                            if (shouldLog) Logger.info(`[PageType-${requestId}] Background repopulation completed successfully`);
-                        } else if (result.error !== 'Repopulation already in progress' && result.error !== 'Repopulation attempted too recently') {
-                            Logger.error(`[PageType-${requestId}] Background repopulation failed:`, result.error);
+            // Only trigger repopulation if cache is actually unhealthy (skip during tests)
+            if (process.env.NODE_ENV !== 'test') {
+                setImmediate(async () => {
+                    try {
+                        const cacheStatus = await PageTypePreloadService.getCacheStatus();
+                        if (!cacheStatus.healthy) {
+                            if (shouldLog) Logger.info(`[PageType-${requestId}] Background repopulation: Cache not healthy, preloading...`);
+                            const result = await PageTypePreloadService.repopulateCacheIfNeeded();
+                            if (result.success) {
+                                if (shouldLog) Logger.info(`[PageType-${requestId}] Background repopulation completed successfully`);
+                            } else if (result.error !== 'Repopulation already in progress' && result.error !== 'Repopulation attempted too recently') {
+                                Logger.error(`[PageType-${requestId}] Background repopulation failed:`, result.error);
+                            }
                         }
+                    } catch (error: any) {
+                        Logger.error(`[PageType-${requestId}] Background repopulation error:`, error.message);
                     }
-                } catch (error: any) {
-                    Logger.error(`[PageType-${requestId}] Background repopulation error:`, error.message);
-                }
-            });
+                });
+            }
         }
         
     } catch (redisError: any) {

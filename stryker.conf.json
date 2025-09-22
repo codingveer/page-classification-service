@@ -4,13 +4,17 @@
   "reporters": ["html", "clear-text", "progress", "json"],
   "testRunner": "tap",
   "testRunnerNodeArgs": ["--max-old-space-size=4096"],
+  "testRunnerCommand": "npx tap src/test/mutation-test-runner.ts",
   "coverageAnalysis": "perTest",
   "mutate": [
     "src/**/*.ts",
     "!src/**/*.test.ts",
     "!src/**/*.spec.ts",
     "!src/test/**/*",
-    "!src/**/*.d.ts"
+    "!src/**/*.d.ts",
+    "!src/integration.test.ts",
+    "!src/app.ts",
+    "!src/server.ts"
   ],
   "thresholds": {
     "high": 80,
@@ -19,7 +23,7 @@
   },
   "timeoutMS": 60000,
   "timeoutFactor": 1.5,
-  "maxConcurrentTestRunners": 4,
+  "concurrency": 4,
   "tempDirName": "stryker-tmp",
   "cleanTempDir": true,
   "buildCommand": "npm run build",
@@ -32,7 +36,7 @@
     ".git"
   ],
   "htmlReporter": {
-    "baseDir": "reports/mutation"
+    "fileName": "reports/mutation/mutation-report.html"
   },
   "jsonReporter": {
     "fileName": "reports/mutation/mutation-report.json"
