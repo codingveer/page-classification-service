@@ -6,7 +6,8 @@ import { getStaticSavingAmount, getUpdatedPricing } from "../../utils/shared/cor
 import stkProducts from "../../utils/helpers/stkProducts";
 import stkVariants from "../../utils/helpers/stkVariants";
 import { productConstants } from "../../utils/data/product-constants";
-import { generateHighlightsCacheKey } from "../highlights/highlights.helper";
+// Replacement for removed highlights module
+const generateHighlightsCacheKey = (sku: string) => `highlights:${sku}`;
 import { getCache } from "../../utils/helpers/redis/redis.service";
 import Logger from "../../utils/shared/core/Logger";
 

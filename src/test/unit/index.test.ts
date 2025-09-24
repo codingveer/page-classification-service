@@ -12,7 +12,7 @@ import './shared/core/helpers.test'
 import './middleware/domain-validator.test'
 import './database/schema/pageType.model.test'
 import './database/schema/product.schema.test'
-import './database/schema/fitment.schema.test'
+// Removed: fitment schema test (module deleted)
 import './database/schema/liveCollection.schema.test'
 import './database/schema/index.test'
 

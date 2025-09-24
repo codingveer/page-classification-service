@@ -1,7 +1,6 @@
 import Page from "../../utils/shared/Page";
 import PageNotFound from "./PagenotfoundController.controller";
 import PageRedirect from "./PageredirectController.controller";
-import PdpControllerV2 from "./PdpController";
 import Config from "../../utils/shared/configs/pages";
 import pdpPageTypes from "../../utils/shared/configs/pdp";
 import BaseController from "../../utils/shared/BaseController";
@@ -13,7 +12,6 @@ import pageTypeHandler from "../pageType/pageType.service";
 const page = new Page();
 const pageNotFound = new PageNotFound();
 const pageRedirect = new PageRedirect();
-const PdpController = new PdpControllerV2();
 
 /**
  * Construct a class mapping based from the request uri submitted.
@@ -100,15 +98,10 @@ const PagesController = async (request: FastifyRequest<{
             case "ymms_sku_pla":
             case "ymmse_sku_pla":
             case "ymms_pla_sku_pla":
-                result = await PdpController.index(request, pages);
-
-                if (typeof result.error != "undefined") {
-                    result = await pageNotFound.index(request);
-                    const response = { data: result };
-                    return reply.code(404).send(response);
-                }
-
-                return reply.code(200).send({ data: result });
+                // PDP functionality temporarily disabled - redirect to pageNotFound
+                result = await pageNotFound.index(request);
+                const response = { data: result };
+                return reply.code(404).send(response);
             case "page_notfound": {
                 const pageNotFoundResponse = await pageNotFound.index(request);
                 const notFoundResponse = { data: pageNotFoundResponse };

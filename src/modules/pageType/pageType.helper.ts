@@ -1,7 +1,7 @@
 const exludedSKUFromDOTFilter = ["YUKYPDOT8", "YUKYPDOTV6", "YUKYPDOTLCREV"]
 
 const encodeSpecialCharacters = (url: string) => {
-    return url.replace(/\./g, 'dot')
+    return url.replace(/\./g, 'dot').toLowerCase()  
 }
 
 const decodeSpecialCharacters = (sku: string) => {

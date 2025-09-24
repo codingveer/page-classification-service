@@ -1,21 +1,14 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import productsHandler from "./products.service";
 import { QueryType } from "./products.type";
-import { PdpQuery } from "./middleware/pdpValidator";
 
-const productsController = async (req: FastifyRequest<{ Querystring: PdpQuery }>, reply: FastifyReply) => {
+const ProductsController = async (req: FastifyRequest<{ Querystring: QueryType }>, reply: FastifyReply) => {
     try {
-
         const response = await productsHandler(req.query);
-        let productData = response
-        if (!Array.isArray(response)) {
-            productData = [response]
-        }
-        return reply.code(200).send({ data: { products: productData } });
+        return reply.code(200).send(response);
     } catch (error) {
-        return reply.code(500).send(error)
+        return reply.code(500).send({ error: "Internal server error" });
     }
+};
 
-}
-
-export default productsController;
+export default ProductsController;

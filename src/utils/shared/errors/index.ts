@@ -8,12 +8,6 @@ import ServiceDownError from './classes/ServiceDownError';
 import FailedOperationError from './classes/FailedOperationError';
 import InvalidParameterError from './classes/InvalidParameterError';
 import ExistingDataError from './classes/ExistingDataError';
-import InvalidEmailError from './classes/InvalidEmailError';
-import InvalidZipCodeError from './classes/InvalidZipCodeError';
-import InvalidPhoneNumberError from './classes/InvalidPhoneNumberError';
-import InvalidCreditCardError from './classes/InvalidCreditCardError';
-import InvalidDateFormatError from './classes/InvalidDateFormatError';
-import InvalidTokenError from './classes/InvalidTokenError';
 import InvalidInputSecretError from './classes/InvalidInputSecretError';
 import InvalidInputResponseError from './classes/InvalidInputResponseError';
 import BadRequestError from './classes/BadRequestError';
@@ -31,12 +25,6 @@ export {
     FailedOperationError,
     InvalidParameterError,
     ExistingDataError,
-    InvalidEmailError,
-    InvalidZipCodeError,
-    InvalidPhoneNumberError,
-    InvalidCreditCardError,
-    InvalidDateFormatError,
-    InvalidTokenError,
     InvalidInputSecretError,
     InvalidInputResponseError,
     BadRequestError,

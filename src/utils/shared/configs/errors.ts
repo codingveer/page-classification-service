@@ -47,39 +47,11 @@ export default {
         message: 'Data already exists.',
         status: HTTP.UNPROCESSABLE_ENTITY,
     },
-    SUCC5002: {
-        class: errors.InvalidEmailError,
-        message: 'Invalid email.',
-        status: HTTP.UNPROCESSABLE_ENTITY,
-    },
-    SUCC5003: {
-        class: errors.InvalidZipCodeError,
-        message: 'Invalid zipcode.',
-        status: HTTP.UNPROCESSABLE_ENTITY,
-    },
-    SUCC5004: {
-        class: errors.InvalidPhoneNumberError,
-        message: 'Invalid phone number.',
-        status: HTTP.UNPROCESSABLE_ENTITY,
-    },
-    SUCC5005: {
-        class: errors.InvalidCreditCardError,
-        message: 'Invalid credit card.',
-        status: HTTP.UNPROCESSABLE_ENTITY,
-    },
+    // Removed unused error configurations
     SUCC5006: {
         class: TypeError,
         message: 'Must be numeric.',
         status: HTTP.UNPROCESSABLE_ENTITY,
     },
-    SUCC5007: {
-        class: errors.InvalidDateFormatError,
-        message: 'Invalid date format.',
-        status: HTTP.UNPROCESSABLE_ENTITY,
-    },
-    SUCC5008: {
-        class: errors.InvalidTokenError,
-        message: 'Token is invalid or already expired.',
-        status: HTTP.UNPROCESSABLE_ENTITY,
-    },
+    // Removed unused error configurations
 };
